@@ -16,6 +16,7 @@ import type { SystemInfoData, SystemLogEntry } from '../../types/system.ts';
 // Import system components
 import { SystemControls } from './system/SystemControls.tsx';
 import { SystemInfo } from './system/SystemInfo.tsx';
+import { HostInventory } from './system/HostInventory.tsx';
 import { MemoryStorage } from './system/MemoryStorage.tsx';
 import { StreamStorage } from './system/StreamStorage.tsx';
 import { ObservationPipeline } from './system/ObservationPipeline.tsx';
@@ -330,6 +331,8 @@ export function SystemView() {
               <SystemInfo systemInfo={systemInfo} formatUptime={formatUptime} />
               <MemoryStorage systemInfo={systemInfo} formatBytes={formatBytes} />
             </div>
+
+            {canViewSystemHealth && <HostInventory formatBytes={formatBytes} />}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <StreamsInfo systemInfo={systemInfo} formatBytes={formatBytes} />

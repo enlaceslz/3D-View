@@ -44,6 +44,17 @@ descreve a instalação do backend e as opções de configuração.
   A gravação exige um disco dedicado montado; sem ele, a visualização
   continua e o destino de gravação fica somente leitura.
 
+## Inventário físico e recursos
+
+**Sistema → Hardware do servidor** separa o equipamento físico dos
+limites do contêiner. Em um host Linux, `scripts/host-inventory.py` recebe o
+caminho de saída e coleta DMI, CPU, RAM utilizável, GPU/driver, discos e
+estado HDMI. A implantação atualiza o JSON a cada minuto e o serve em
+`/api/3d-view/host-inventory`, no mesmo domínio do painel, com autorização
+administrativa. Sem coleta recente, o painel informa indisponibilidade.
+O inventário não lê SMART, número de série, MAC ou credenciais e não
+precisa expor os dispositivos de bloco ao contêiner.
+
 O código mantém a licença GPL-3.0 do upstream. Credenciais, certificados
 privados, configuração local, bancos e inventário de câmeras não fazem
 parte do repositório.

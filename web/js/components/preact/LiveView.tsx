@@ -304,9 +304,15 @@ export function LiveView({ variant = 'hls', audioDisabled = false, isAutoDisable
       surface: 'live', signal,
     }),
     staleTime: 15000,
-    // During backend startup the live API can return an empty catalog
-    // before stream registration finishes.
-    refetchInterval: (catalog) => catalog?.length === 0 ? 5000 : 30000,
+    // During backend startup the live API can return an empty catalog or
+    // report Unknown before the default live filter can show the cameras.
+    refetchInterval: (catalog) => {
+      const waitingForStreams = catalog?.length === 0 || (
+        catalog?.some(stream => stream.enabled && stream.streaming_enabled && stream.status === 'Unknown') &&
+        !catalog.some(stream => stream.availability === 'live')
+      );
+      return waitingForStreams ? 5000 : 30000;
+    },
   });
 
   const refreshLiveGrid = useCallback(async () => {

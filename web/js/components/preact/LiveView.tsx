@@ -1094,8 +1094,8 @@ export function LiveView({ variant = 'hls', audioDisabled = false, isAutoDisable
                     }}
                     defaultTransport="webrtc"
                     forcedTransport={forcedTransport}
-                    useSubStream={!isSingleStream && fullscreenCellStream !== stream.name && (stream.has_sub_stream || !!stream.sub_stream_url)}
-                    fullscreenUpgraded={!isSingleStream && fullscreenCellStream === stream.name && (stream.has_sub_stream || !!stream.sub_stream_url)}
+                    useSubStream={streams.length > 1 && !isSingleStream && fullscreenCellStream !== stream.name && (stream.has_sub_stream || !!stream.sub_stream_url)}
+                    fullscreenUpgraded={streams.length > 1 && !isSingleStream && fullscreenCellStream === stream.name && (stream.has_sub_stream || !!stream.sub_stream_url)}
                     onToggleFullscreen={toggleStreamFullscreen}
                     streamId={stream.name}
                     showLabels={showLabels}

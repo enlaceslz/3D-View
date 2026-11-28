@@ -55,6 +55,29 @@ administrativa. Sem coleta recente, o painel informa indisponibilidade.
 O inventário não lê SMART, número de série, MAC ou credenciais e não
 precisa expor os dispositivos de bloco ao contêiner.
 
+## Capacidade e 16 câmeras
+
+O limite do backend é definido na implantação, não na imagem. Como
+referência para um host de 6 CPUs e 7,6 GiB com quiosque local, use
+**4 CPUs, 4 GiB de RAM e 512 processos**. É um teto: com uma câmera o
+consumo fica abaixo de 100 MiB e não há estrangulamento relevante.
+
+O número de fluxos simultâneos depende mais da rede e da origem do que
+da CPU:
+
+- Cadastre o **substream** de cada câmera para o Mural e use o stream
+  principal apenas em tela cheia. Dezesseis fluxos 1080p principais
+  não cabem em um enlace de 100 Mbps.
+- Prefira cabeamento Gigabit. Wi‑Fi com perda ou jitter produz pausas
+  que nenhum aumento de CPU ou RAM corrige.
+- Ajuste `max_streams` (padrão 32) e `proxy_max_inflight` (padrão 16;
+  use 32 para 16 telas HLS) em `lightnvr.ini`.
+- Valide em etapas, com o Mural no HDMI: 1 câmera/5 min, 2/15 min,
+  4/30 min, depois 8 e 16. Exija ≥95% de avanço, pausas ≤3 s, zero
+  reconexões espontâneas e recuperação ≤15 s.
+- A gravação continua condicionada a um disco dedicado validado.
+
+
 O código mantém a licença GPL-3.0 do upstream. Credenciais, certificados
 privados, configuração local, bancos e inventário de câmeras não fazem
 parte do repositório.

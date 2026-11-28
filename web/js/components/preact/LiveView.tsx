@@ -304,7 +304,9 @@ export function LiveView({ variant = 'hls', audioDisabled = false, isAutoDisable
       surface: 'live', signal,
     }),
     staleTime: 15000,
-    refetchInterval: 30000,
+    // During backend startup the live API can return an empty catalog
+    // before stream registration finishes.
+    refetchInterval: (catalog) => catalog?.length === 0 ? 5000 : 30000,
   });
 
   const refreshLiveGrid = useCallback(async () => {

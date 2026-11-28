@@ -100,7 +100,7 @@ function App() {
 
     // Prefer the WebRTC-first variant, fall back to the HLS one. LiveView
     // hides the tabs for disabled methods. #397
-    document.title = 'Live View - LightNVR';
+    document.title = 'Live View - 3D-View';
 
     return (
         <>

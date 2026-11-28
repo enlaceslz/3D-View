@@ -392,7 +392,7 @@ export function Header({ version = VERSION }: { version?: string }) {
               }
             }}
           >
-            <h1 className="text-xl font-bold m-0">LightNVR</h1>
+            <h1 className="text-xl font-bold m-0">3D-View</h1>
             <span className="version text-xs ms-2" style={{color: 'hsl(var(--muted-foreground))'}}>v{version}</span>
           </a>
 

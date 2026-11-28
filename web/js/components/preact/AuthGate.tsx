@@ -23,7 +23,7 @@ export function RequiredPasswordChange({ session }: { session: SessionInfo }) {
   useEffect(() => () => requestRef.current?.abort(), [session.id]);
 
   useEffect(() => {
-    document.title = `${t('passwordChangeRequired.title')} - LightNVR`;
+    document.title = `${t('passwordChangeRequired.title')} - 3D-View`;
   }, [t]);
 
   const handleSubmit = async (event: Event) => {

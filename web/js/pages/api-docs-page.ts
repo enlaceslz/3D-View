@@ -38,7 +38,7 @@ function updateLabels(): void {
   document.querySelectorAll<HTMLElement>('[data-text]').forEach(element => {
     element.textContent = text(element.dataset.text ?? '');
   });
-  document.title = `${text('apiDocs.title')} — LightNVR`;
+  document.title = `${text('apiDocs.title')} — 3D-View`;
   referenceHost.setAttribute('aria-label', text('apiDocs.title'));
   setStatus(currentStatus);
 }

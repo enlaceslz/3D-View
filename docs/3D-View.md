@@ -43,6 +43,7 @@ descreve a instalação do backend e as opções de configuração.
   cliente RTSP nativo do go2rtc recusa a autenticação, o campo de
   substream aceita o prefixo `ffmpeg:rtsp://...`; o Mural usa
   `<nome>_sub` nas telas e volta ao stream principal em tela cheia.
+  Com uma única câmera, usa o principal mesmo em grade.
 - **Gravações:** na instalação ao vivo, o SSD é reservado ao sistema.
   A gravação exige um disco dedicado montado; sem ele, a visualização
   continua e o destino de gravação fica somente leitura.

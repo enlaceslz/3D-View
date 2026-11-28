@@ -61,19 +61,17 @@ precisa expor os dispositivos de bloco ao contêiner.
 
 ## Capacidade e 16 câmeras
 
-O limite do backend é definido na implantação, não na imagem. Como
-referência para um host de 6 CPUs e 7,6 GiB com quiosque local, use
-**4 CPUs, 4 GiB de RAM e 512 processos**. É um teto: com uma câmera o
-consumo fica abaixo de 100 MiB e não há estrangulamento relevante.
-
-O número de fluxos simultâneos depende mais da rede e da origem do que
-da CPU:
+No Dell com 6 CPUs e 7,6 GiB e quiosque local, o teto configurado para
+o backend é de **4 CPUs, 4 GiB de RAM e 512 processos**. A capacidade
+para 16 câmeras simultâneas ainda requer homologação. Dimensione rede,
+backend e navegador com a carga real:
 
 - Cadastre o **substream** de cada câmera para o Mural e use o stream
-  principal apenas em tela cheia. Dezesseis fluxos 1080p principais
-  não cabem em um enlace de 100 Mbps.
-- Prefira cabeamento Gigabit. Wi‑Fi com perda ou jitter produz pausas
-  que nenhum aumento de CPU ou RAM corrige.
+  principal em tela cheia. Compare a soma das taxas de bits e seus picos
+  com a capacidade útil do enlace; a resolução sozinha não determina
+  a largura de banda necessária.
+- Prefira cabeamento Gigabit. Monitore perdas e variações de latência
+  durante o teste de vídeo.
 - Ajuste `max_streams` (padrão 32) e `proxy_max_inflight` (padrão 16;
   use 32 para 16 telas HLS) em `lightnvr.ini`.
 - Valide em etapas, com o Mural no HDMI: 1 câmera/5 min, 2/15 min,

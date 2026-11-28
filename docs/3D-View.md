@@ -39,7 +39,10 @@ descreve a instalação do backend e as opções de configuração.
   de câmeras. Descobrir um dispositivo não valida suas credenciais.
 - **Cadastro Intelbras:** no cadastro manual, use a chave do dispositivo
   na URL RTSP. Se for usar ONVIF, preencha a credencial ONVIF no campo
-  separado. A senha do painel não autentica na câmera.
+  separado. A senha do painel não autentica na câmera. Em modelos cujo
+  cliente RTSP nativo do go2rtc recusa a autenticação, o campo de
+  substream aceita o prefixo `ffmpeg:rtsp://...`; o Mural usa
+  `<nome>_sub` nas telas e volta ao stream principal em tela cheia.
 - **Gravações:** na instalação ao vivo, o SSD é reservado ao sistema.
   A gravação exige um disco dedicado montado; sem ele, a visualização
   continua e o destino de gravação fica somente leitura.

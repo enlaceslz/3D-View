@@ -4,8 +4,9 @@ import {
   installReduceMotionMediaListener,
 } from './utils/reduceMotion.ts';
 
-export const DEFAULT_LOCALE = 'en';
+export const DEFAULT_LOCALE = 'pt-BR';
 export const AUTO_LOCALE = 'auto';
+const FALLBACK_LOCALE = 'en';
 
 export interface LocaleInfo {
   code: string;
@@ -113,7 +114,7 @@ export function getBrowserPreferredLocale() {
 function getStoredLocalePreference() {
   try {
     const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-    return stored ? resolveSupportedLocale(stored) : null;
+    return stored === AUTO_LOCALE ? AUTO_LOCALE : stored ? resolveSupportedLocale(stored) : null;
   } catch {
     return null;
   }
@@ -159,9 +160,9 @@ async function fetchTranslations(locale: string) {
 }
 
 async function loadTranslations(locale: string): Promise<TranslationTable> {
-  const fallbackTranslations = await fetchTranslations(DEFAULT_LOCALE) || {};
+  const fallbackTranslations = await fetchTranslations(FALLBACK_LOCALE) || {};
 
-  if (locale === DEFAULT_LOCALE) {
+  if (locale === FALLBACK_LOCALE) {
     return fallbackTranslations;
   }
 
@@ -196,7 +197,7 @@ function ensureLanguageChangeListener() {
   }
 
   window.addEventListener('languagechange', () => {
-    if (!localePreference) {
+    if (localePreference === AUTO_LOCALE) {
       void applyLocale(getBrowserPreferredLocale());
     }
   });
@@ -218,7 +219,7 @@ export async function initI18n() {
       await loadManifest();
       ensureLanguageChangeListener();
       localePreference = getStoredLocalePreference();
-      const initialLocale = localePreference || getBrowserPreferredLocale();
+      const initialLocale = localePreference === AUTO_LOCALE ? getBrowserPreferredLocale() : localePreference || DEFAULT_LOCALE;
       await applyLocale(initialLocale);
       return currentLocale;
     })().catch(async () => {
@@ -233,9 +234,9 @@ export async function initI18n() {
 
 export async function setLocalePreference(preference?: string | null): Promise<string> {
   await loadManifest();
-  localePreference = preference ? resolveSupportedLocale(preference) : null;
+  localePreference = preference === AUTO_LOCALE ? AUTO_LOCALE : preference ? resolveSupportedLocale(preference) : null;
   persistLocalePreference(localePreference);
-  return applyLocale(localePreference || getBrowserPreferredLocale());
+  return applyLocale(localePreference === AUTO_LOCALE ? getBrowserPreferredLocale() : localePreference || DEFAULT_LOCALE);
 }
 
 /**

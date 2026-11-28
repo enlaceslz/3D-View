@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  AUTO_LOCALE,
   __resetI18nStateForTests,
   getBrowserPreferredLocale,
   getLocale,
@@ -79,13 +80,13 @@ test('pt-BR includes the reported operator workspace translations', () => {
   expect(ptBrCatalog).toMatchObject(REPORTED_PT_BR_TRANSLATIONS);
 });
 
-test('the footer keeps the LightNVR brand out of localization', () => {
+test('the footer keeps the 3D-View brand out of localization', () => {
   const footerSource = fs.readFileSync(
     path.resolve(__dirname, '../js/components/preact/Footer.tsx'),
     'utf8',
   );
 
-  expect(footerSource).toContain('LightNVR © {year}');
+  expect(footerSource).toContain('3D-View © {year}');
   expect(footerSource).not.toContain("t('footer.tagline')");
 });
 
@@ -186,10 +187,11 @@ describe('i18n locale selection', () => {
     expect(resolveSupportedLocale('de-DE')).toBe('de');
   });
 
-  test('defaults to browser preference on initialization', async () => {
+  test('defaults to Brazilian Portuguese independently of the browser', async () => {
+    navigator.languages = ['en-US'];
     await initI18n();
 
-    expect(getBrowserPreferredLocale()).toBe('pt-BR');
+    expect(getBrowserPreferredLocale()).toBe('en');
     expect(getLocale()).toBe('pt-BR');
     expect(getLocalePreference()).toBeNull();
     expect(document.documentElement.lang).toBe('pt-BR');
@@ -200,11 +202,12 @@ describe('i18n locale selection', () => {
   test.each(['fil', 'fil-PH', 'FIL_ph', 'tl', 'tl-PH', 'TL_ph'])(
     'recognizes Filipino or Tagalog browser preference %s', async (language) => {
       navigator.languages = [language, 'en-US'];
+      localStorage.setItem('lightnvr-locale-preference', AUTO_LOCALE);
       await initI18n();
 
       expect(getBrowserPreferredLocale()).toBe('fil');
       expect(getLocale()).toBe('fil');
-      expect(getLocalePreference()).toBeNull();
+      expect(getLocalePreference()).toBe(AUTO_LOCALE);
       expect(document.documentElement.lang).toBe('fil');
       expect(t('nav.settings')).toBe('Mga Setting');
       expect(t('login.rememberDevice', { days: 30 })).toBe('Tandaan ang device na ito sa loob ng 30 araw');
@@ -217,7 +220,7 @@ describe('i18n locale selection', () => {
     expect(resolveSupportedLocale(['tl-PH', 'en-US'])).toBe('fil');
     expect(resolveSupportedLocale(['en-US', 'tl-PH'])).toBe('en');
     expect(resolveSupportedLocale(['ceb-PH', 'fil-PH'])).toBe('fil');
-    expect(resolveSupportedLocale('ceb-PH')).toBe('en');
+    expect(resolveSupportedLocale('ceb-PH')).toBe('pt-BR');
   });
 
   test('persists Filipino selected via Tagalog and restores it on initialization', async () => {
@@ -242,13 +245,14 @@ describe('i18n locale selection', () => {
       ? Promise.reject(new Error('manifest unavailable'))
       : originalFetch(url, options));
     navigator.languages = ['tl-PH', 'en-US'];
+    localStorage.setItem('lightnvr-locale-preference', AUTO_LOCALE);
 
     await initI18n();
     expect(getLocale()).toBe('fil');
     expect(t('nav.settings')).toBe('Mga Setting');
   });
 
-  test('stores manual overrides and can return to browser default', async () => {
+  test('stores explicit browser preference and can return to the application default', async () => {
     await initI18n();
     await setLocalePreference('en');
 
@@ -256,6 +260,11 @@ describe('i18n locale selection', () => {
     expect(getLocalePreference()).toBe('en');
     expect(localStorage.setItem).toHaveBeenCalledWith('lightnvr-locale-preference', 'en');
     expect(t('nav.settings')).toBe('Settings');
+
+    navigator.languages = ['en-US'];
+    await setLocalePreference(AUTO_LOCALE);
+    expect(getLocale()).toBe('en');
+    expect(localStorage.setItem).toHaveBeenCalledWith('lightnvr-locale-preference', AUTO_LOCALE);
 
     await setLocalePreference(null);
 
@@ -303,7 +312,7 @@ describe('i18n locale selection', () => {
       });
     });
 
-    await expect(initI18n()).resolves.toBe('en');
+    await expect(initI18n()).resolves.toBe('pt-BR');
 
     // Even if translations fail to load, t should still be callable without throwing.
     expect(() => t('nav.settings')).not.toThrow();

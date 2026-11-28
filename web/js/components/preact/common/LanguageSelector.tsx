@@ -1,4 +1,4 @@
-import { getLocalesUrl, useI18n } from '../../../i18n.ts';
+import { AUTO_LOCALE, getLocalesUrl, useI18n } from '../../../i18n.ts';
 
 type LocaleOption = ReturnType<typeof useI18n>['availableLocales'][number];
 
@@ -51,7 +51,7 @@ export default function LanguageSelector({ mobile = false }: { mobile?: boolean 
             type="button"
             className={`flex w-full cursor-pointer border-0 font-medium items-center ${baseClasses} py-1 ${activeClass}`}
             onClick={() => {
-              setLocalePreference(null);
+              setLocalePreference(AUTO_LOCALE);
               (document.activeElement as HTMLElement).blur();
             }}
           >
@@ -82,4 +82,3 @@ export default function LanguageSelector({ mobile = false }: { mobile?: boolean 
 
   return <li className="mx-1">{inner}</li>;
 }
-

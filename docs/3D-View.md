@@ -7,12 +7,42 @@ em [enlaceslz/3D-View](https://github.com/enlaceslz/3D-View).
 A implantação inicial usa a imagem oficial LightNVR **0.48.2**. Este ramo
 parte do tag `v0.48.2` para manter a correspondência com a versão implantada.
 O painel exibe a marca 3D-View e aponta o link do GitHub para este fork.
-O backend continua sendo o LightNVR oficial. Para gerar a interface,
-use a versão de Node definida em `web/package.json`, execute
-`./scripts/extract_version.sh` na raiz e, em `web/`, execute
-`npm ci --ignore-scripts` e `npm run build`. O conteúdo de `web/dist/`
-pode ser montado em leitura em `/var/lib/lightnvr/www`, usando a mesma
-versão do backend.
+O backend continua sendo o LightNVR oficial.
+
+## Interface e idioma
+
+O primeiro acesso abre em português do Brasil, mesmo se o navegador
+estiver em outro idioma. A referência da API também abre em português.
+O seletor registra escolhas explícitas por navegador; a opção de usar o
+idioma do navegador precisa ser selecionada para seguir essa preferência.
+
+## Gerar a interface
+
+Use a versão do Node indicada em `web/package.json`:
+
+```sh
+./scripts/extract_version.sh
+cd web
+npm ci --ignore-scripts
+npm run build
+```
+
+Monte `web/dist/` em somente leitura em `/var/lib/lightnvr/www`, usando a
+mesma versão do backend. A [documentação de Docker do upstream](DOCKER.md)
+descreve a instalação do backend e as opções de configuração.
+
+## Operação
+
+- **Ao vivo:** WebRTC, MSE ou HLS no navegador. Ative o som pelo
+  alto-falante da câmera. O quiosque pode abrir direto no Mural.
+- **Descoberta ONVIF:** a instalação consulta a rede cabeada e o Wi‑Fi
+  de câmeras. Descobrir um dispositivo não valida suas credenciais.
+- **Cadastro Intelbras:** no cadastro manual, use a chave do dispositivo
+  na URL RTSP. Se for usar ONVIF, preencha a credencial ONVIF no campo
+  separado. A senha do painel não autentica na câmera.
+- **Gravações:** na instalação ao vivo, o SSD é reservado ao sistema.
+  A gravação exige um disco dedicado montado; sem ele, a visualização
+  continua e o destino de gravação fica somente leitura.
 
 O código mantém a licença GPL-3.0 do upstream. Credenciais, certificados
 privados, configuração local, bancos e inventário de câmeras não fazem

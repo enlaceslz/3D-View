@@ -25,13 +25,13 @@ const statusKeys: Record<ExplorerStatus, string> = {
   partial: 'apiDocs.partial', empty: 'apiDocs.empty',
 };
 const fallback: Record<string, string> = {
-  'apiDocs.title': 'API reference', 'apiDocs.intro': 'Read-only API documentation for your current session.',
-  'apiDocs.loading': 'Verifying your session and loading available operations…',
-  'apiDocs.denied': 'Sign in with an account permitted to view the API reference.',
-  'apiDocs.unavailable': 'Unable to load the API reference. Try again.',
-  'apiDocs.partial': 'This reference covers selected APIs. Missing operations do not indicate denied access.',
-  'apiDocs.empty': 'No API operations are available in this reference for the current session.',
-  'common.refresh': 'Refresh', 'nav.live': 'Live View', 'auth.login': 'Login', 'auth.logout': 'Logout',
+  'apiDocs.title': 'Referência da API', 'apiDocs.intro': 'Documentação da API somente para leitura na sua sessão.',
+  'apiDocs.loading': 'Verificando sua sessão e carregando as operações disponíveis…',
+  'apiDocs.denied': 'Entre com uma conta autorizada a visualizar a referência da API.',
+  'apiDocs.unavailable': 'Não foi possível carregar a referência da API. Tente novamente.',
+  'apiDocs.partial': 'Esta referência cobre parte da API. A ausência de uma operação não significa que o acesso foi negado.',
+  'apiDocs.empty': 'Nenhuma operação da API está disponível nesta referência para a sessão atual.',
+  'common.refresh': 'Atualizar', 'nav.live': 'Ao vivo', 'auth.login': 'Entrar', 'auth.logout': 'Sair',
 };
 function text(key: string): string { return strings[key] ?? fallback[key] ?? key; }
 function updateLabels(): void {
@@ -94,12 +94,12 @@ async function loadLanguage(): Promise<void> {
   try {
     const manifest = await fetchJson('manifest.json');
     const locales = manifest !== null && typeof manifest === 'object' && 'locales' in manifest && Array.isArray(manifest.locales)
-      ? manifest.locales.flatMap((item: unknown) => item !== null && typeof item === 'object' && 'code' in item && typeof item.code === 'string' && /^[A-Za-z-]+$/.test(item.code) ? [item.code] : []) : ['en'];
+      ? manifest.locales.flatMap((item: unknown) => item !== null && typeof item === 'object' && 'code' in item && typeof item.code === 'string' && /^[A-Za-z-]+$/.test(item.code) ? [item.code] : []) : ['pt-BR', 'en'];
     let preference: string | null = null;
     try { preference = localStorage.getItem('lightnvr-locale-preference'); } catch { /* Browser storage can be disabled. */ }
-    const candidates = preference && preference !== 'auto' ? [preference] : [...navigator.languages];
+    const candidates = preference === 'auto' ? [...navigator.languages] : [preference || 'pt-BR'];
     const locale = candidates.map(candidate => locales.find(code => code.toLowerCase() === candidate.toLowerCase()) ??
-      locales.find(code => code.toLowerCase().split('-')[0] === candidate.toLowerCase().split('-')[0])).find(Boolean) ?? 'en';
+      locales.find(code => code.toLowerCase().split('-')[0] === candidate.toLowerCase().split('-')[0])).find(Boolean) ?? 'pt-BR';
     const english = table(await fetchJson('en.json'));
     strings = locale === 'en' ? english : { ...english, ...table(await fetchJson(`${locale}.json`)) };
     document.documentElement.lang = locale;

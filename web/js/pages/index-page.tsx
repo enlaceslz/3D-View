@@ -16,7 +16,7 @@ import { ToastContainer } from "../components/preact/ToastContainer.tsx";
 import { setupSessionValidation } from '../utils/auth-utils.ts';
 import { SetupWizard } from '../components/preact/SetupWizard.tsx';
 import { AuthGate } from '../components/preact/AuthGate.tsx';
-import { initI18n } from '../i18n.ts';
+import { initI18n, subscribeToLocaleChange, t } from '../i18n.ts';
 import type { ClientConfig } from '../types/core.ts';
 
 /**
@@ -46,6 +46,15 @@ function App() {
     });
     const [isLoading, setIsLoading] = useState(true);
     const [showWizard, setShowWizard] = useState(false);
+
+    useEffect(() => {
+        const setTitle = () => {
+            const title = t('nav.live');
+            if (title !== 'nav.live') document.title = `${title} - 3D-View`;
+        };
+        setTitle();
+        return subscribeToLocaleChange(setTitle);
+    }, []);
 
     useEffect(() => {
         // Check setup wizard status and view-method settings in parallel.
@@ -100,8 +109,6 @@ function App() {
 
     // Prefer the WebRTC-first variant, fall back to the HLS one. LiveView
     // hides the tabs for disabled methods. #397
-    document.title = 'Live View - 3D-View';
-
     return (
         <>
             {showWizard && <SetupWizard onClose={() => setShowWizard(false)} />}

@@ -1,4 +1,15 @@
-# LightNVR
+# 3D-View
+
+3D-View é um fork do [LightNVR](https://github.com/opensensor/lightNVR) para
+visualização de câmeras IP pelo navegador e em quiosque HDMI. A interface
+abre em **português do Brasil (`pt-BR`)** por padrão. O seletor de idiomas
+permite escolher outro idioma ou seguir a preferência do navegador.
+
+- [Guia do 3D-View: instalação, operação e limites](docs/3D-View.md)
+- [Código e histórico do fork](https://github.com/enlaceslz/3D-View)
+- [Documentação original do LightNVR](docs/README.md)
+
+## Referência do projeto original (em inglês)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Container Image](https://img.shields.io/badge/container-ghcr.io-blue?logo=docker)](https://github.com/opensensor/lightNVR/pkgs/container/lightnvr)

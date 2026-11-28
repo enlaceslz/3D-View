@@ -65,6 +65,7 @@ const configuredLocales = new Set(
 if (configuredLocales.size > 0) {
   // English is the runtime fallback and must always be present.
   configuredLocales.add('en');
+  configuredLocales.add('pt-BR');
 }
 
 /**

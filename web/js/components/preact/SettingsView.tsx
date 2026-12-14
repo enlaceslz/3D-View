@@ -97,14 +97,14 @@ export function SettingsView() {
     syslogEnabled: false,
     syslogIdent: 'lightnvr',
     syslogFacility: 'LOG_USER',
-    storagePath: '/var/lib/lightnvr/recordings',
+    storagePath: '/var/lib/lightnvr/data/recordings',
     storagePathHls: '',
     maxStorage: '0',
     retention: '30',
     autoDelete: true,
     generateThumbnails: true,
     thumbnailsPerRecording: 3,
-    dbPath: '/var/lib/lightnvr/lightnvr.db',
+    dbPath: '/var/lib/lightnvr/data/database/lightnvr.db',
     dbBackupIntervalMinutes: '60',
     dbBackupRetentionCount: '24',
     dbBackupVerify: 'full',
@@ -147,6 +147,8 @@ export function SettingsView() {
     detectionEngineDelegate: 'xnnpack',
     // go2rtc settings
     go2rtcEnabled: true,
+    go2rtcDirectPlayback: false,
+    go2rtcDirectPlaybackDemo: false,
     go2rtcBinaryPath: '/usr/local/bin/go2rtc',
     go2rtcConfigDir: '/etc/lightnvr/go2rtc',
     go2rtcApiPort: '1984',
@@ -190,6 +192,9 @@ export function SettingsView() {
   // The save button is disabled until `settings` differs from this reference.
   const baselineRef = useRef<SettingsFormState | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const saveInFlightRef = useRef(false);
+  const saveAcceptedRef = useRef(false);
+  const submittedSnapshotRef = useRef<SettingsFormState | null>(null);
 
   // Active tab (synced to window.location.hash) and search query.
   const [activeTab, setActiveTab] = useState(readTabFromHash);
@@ -245,13 +250,18 @@ export function SettingsView() {
       } else {
         showStatusMessage(t('settings.saved'));
       }
-      // Re-baseline: the server accepted our payload, so the current in-memory
-      // `settings` is the new ground truth until the user edits again.
-      baselineRef.current = settings;
-      setIsDirty(false);
-      refetch();
+      saveAcceptedRef.current = true;
+      baselineRef.current = submittedSnapshotRef.current;
+      void refetch().finally(() => {
+        saveInFlightRef.current = false;
+        saveAcceptedRef.current = false;
+        submittedSnapshotRef.current = null;
+      });
     },
     onError: (error) => {
+      saveInFlightRef.current = false;
+      saveAcceptedRef.current = false;
+      submittedSnapshotRef.current = null;
       console.error('Error saving settings:', error);
       showStatusMessage(t('settings.saveError', { message: error.message }));
     }
@@ -325,8 +335,9 @@ export function SettingsView() {
       mp4DirectoryFormat: settingsData.mp4_directory_format || 'year_month_day',
       // max_storage_size is stored in bytes; the UI field is in GB. Convert on
       // load (0/unset => empty = unlimited).
+      // Preserve fractional GiB values, including limits below 1 GiB.
       maxStorage: settingsData.max_storage_size
-        ? String(Math.round(settingsData.max_storage_size / (1024 * 1024 * 1024)))
+        ? String(settingsData.max_storage_size / (1024 * 1024 * 1024))
         : '',
       retention: settingsData.retention_days?.toString() || '',
       autoDelete: settingsData.auto_delete_oldest || false,
@@ -355,7 +366,7 @@ export function SettingsView() {
       mseDisabled:    settingsData.mse_disabled    || false,
       authTimeoutHours: settingsData.auth_timeout_hours?.toString() || '24',
       authAbsoluteTimeoutHours: settingsData.auth_absolute_timeout_hours?.toString() || '168',
-      trustedDeviceDays: settingsData.trusted_device_days?.toString() || '30',
+      trustedDeviceDays: (settingsData.trusted_device_days ?? 30).toString(),
       trustedProxyCidrs: settingsData.trusted_proxy_cidrs || '',
       forceMfaOnLogin: settingsData.force_mfa_on_login || false,
       loginRateLimitEnabled: settingsData.login_rate_limit_enabled !== undefined ? settingsData.login_rate_limit_enabled : true,
@@ -378,6 +389,8 @@ export function SettingsView() {
       detectionEngineThreads: settingsData.detection_engine_threads ?? 1,
       detectionEngineDelegate: settingsData.detection_engine_delegate || 'xnnpack',
       go2rtcEnabled: settingsData.go2rtc_enabled !== undefined ? settingsData.go2rtc_enabled : true,
+      go2rtcDirectPlayback: settingsData.go2rtc_direct_playback ?? false,
+      go2rtcDirectPlaybackDemo: settingsData.go2rtc_direct_playback_demo ?? false,
       go2rtcBinaryPath: settingsData.go2rtc_binary_path || '/usr/local/bin/go2rtc',
       go2rtcConfigDir: settingsData.go2rtc_config_dir || '/etc/lightnvr/go2rtc',
       go2rtcApiPort: settingsData.go2rtc_api_port?.toString() || '1984',
@@ -417,11 +430,27 @@ export function SettingsView() {
       ...healthSettingsFromResponse(settingsData),
     };
     setSettings(prev => {
-      const merged = { ...prev, ...mappedData };
-      baselineRef.current = merged;
-      return merged;
+      const serverMerged = { ...prev, ...mappedData };
+      baselineRef.current = serverMerged;
+
+      if (!saveInFlightRef.current || !submittedSnapshotRef.current) {
+        return serverMerged;
+      }
+
+      const submitted = submittedSnapshotRef.current;
+      const preserved = { ...serverMerged };
+      for (const key of Object.keys(preserved) as Array<keyof SettingsFormState>) {
+        if (prev[key] !== submitted[key]) {
+          Object.assign(preserved, { [key]: prev[key] });
+        }
+      }
+      return preserved;
     });
-    setIsDirty(false);
+    if (saveAcceptedRef.current) {
+      saveInFlightRef.current = false;
+      saveAcceptedRef.current = false;
+      submittedSnapshotRef.current = null;
+    }
   }, [settingsData]);
 
   // Shallow-diff settings vs baseline to drive the sticky-save enabled state.
@@ -449,6 +478,8 @@ export function SettingsView() {
   // Save.
   // Returns a promise so <AsyncButton> can track pending state and guard
   // against rapid-tap double-submits (#399 / PRD UXD_01 §5.1).
+  // Capture submitted snapshot so refetch hydration can preserve edits made
+  // while save/refetch is pending.
   const saveSettings = () => {
     if (healthValidationErrors.length > 0) {
       showStatusMessage(t(`settings.health.validation.${healthValidationErrors[0]}`), 'error');
@@ -467,7 +498,7 @@ export function SettingsView() {
       storage_path_hls: settings.storagePathHls,
       mp4_directory_format: settings.mp4DirectoryFormat,
       // UI field is GB; API expects bytes. Empty/0 => unlimited.
-      max_storage_size: (parseInt(settings.maxStorage, 10) || 0) * 1024 * 1024 * 1024,
+      max_storage_size: Math.round((Number.parseFloat(settings.maxStorage) || 0) * 1024 * 1024 * 1024),
       retention_days: parseInt(settings.retention, 10),
       auto_delete_oldest: settings.autoDelete,
       storage_min_free_pct: Number.isNaN(parseInt(settings.minFreePct as string, 10)) ? 10 : parseInt(settings.minFreePct as string, 10),
@@ -517,6 +548,8 @@ export function SettingsView() {
       detection_engine_threads: parseInt(settings.detectionEngineThreads as string, 10) || 1,
       detection_engine_delegate: settings.detectionEngineDelegate || 'xnnpack',
       go2rtc_enabled: settings.go2rtcEnabled,
+      go2rtc_direct_playback: settings.go2rtcDirectPlayback,
+      go2rtc_direct_playback_demo: settings.go2rtcDirectPlaybackDemo,
       go2rtc_binary_path: settings.go2rtcBinaryPath,
       go2rtc_config_dir: settings.go2rtcConfigDir,
       go2rtc_api_port: parseInt(settings.go2rtcApiPort, 10),
@@ -552,6 +585,9 @@ export function SettingsView() {
       onvif_discovery_network: settings.onvifDiscoveryNetwork,
       ...healthSettingsToPayload(settings),
     };
+    submittedSnapshotRef.current = settings;
+    saveInFlightRef.current = true;
+    saveAcceptedRef.current = false;
     return saveSettingsMutation.mutateAsync(mappedSettings);
   };
 

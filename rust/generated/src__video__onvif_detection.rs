@@ -1,5 +1,17 @@
 unsafe extern "C" {
     pub type Curl_URL;
+    unsafe fn inet_pton(
+        __af: ::core::ffi::c_int,
+        __cp: *const ::core::ffi::c_char,
+        __buf: *mut ::core::ffi::c_void,
+    ) -> ::core::ffi::c_int;
+    unsafe fn getaddrinfo(
+        __name: *const ::core::ffi::c_char,
+        __service: *const ::core::ffi::c_char,
+        __req: *const addrinfo,
+        __pai: *mut *mut addrinfo,
+    ) -> ::core::ffi::c_int;
+    unsafe fn freeaddrinfo(__ai: *mut addrinfo);
     unsafe fn snprintf(
         __s: *mut ::core::ffi::c_char,
         __maxlen: size_t,
@@ -47,6 +59,11 @@ unsafe extern "C" {
         part: *const ::core::ffi::c_char,
         flags: ::core::ffi::c_uint,
     ) -> CURLUcode;
+    unsafe fn url_redact_for_logging(
+        url: *const ::core::ffi::c_char,
+        out_url: *mut ::core::ffi::c_char,
+        out_size: size_t,
+    ) -> ::core::ffi::c_int;
     unsafe fn url_is_http_endpoint(url: *const ::core::ffi::c_char) -> bool;
     unsafe fn pthread_once(
         __once_control: *mut pthread_once_t,
@@ -137,6 +154,11 @@ unsafe extern "C" {
     unsafe fn ezxml_error(xml: ezxml_t) -> *const ::core::ffi::c_char;
     unsafe fn ezxml_new(name: *const ::core::ffi::c_char) -> ezxml_t;
     unsafe fn ezxml_set_txt(xml: ezxml_t, txt: *const ::core::ffi::c_char) -> ezxml_t;
+    unsafe fn ezxml_set_attr(
+        xml: ezxml_t,
+        name: *const ::core::ffi::c_char,
+        value: *const ::core::ffi::c_char,
+    ) -> ezxml_t;
     unsafe fn db_lpr_read_insert(
         input: *const lpr_read_input_t,
         uuid_out: *mut ::core::ffi::c_char,
@@ -155,6 +177,16 @@ unsafe extern "C" {
     ) -> *mut ::core::ffi::c_void;
     unsafe fn memset(
         __s: *mut ::core::ffi::c_void,
+        __c: ::core::ffi::c_int,
+        __n: size_t,
+    ) -> *mut ::core::ffi::c_void;
+    unsafe fn memcmp(
+        __s1: *const ::core::ffi::c_void,
+        __s2: *const ::core::ffi::c_void,
+        __n: size_t,
+    ) -> ::core::ffi::c_int;
+    unsafe fn memchr(
+        __s: *const ::core::ffi::c_void,
         __c: ::core::ffi::c_int,
         __n: size_t,
     ) -> *mut ::core::ffi::c_void;
@@ -200,6 +232,7 @@ unsafe extern "C" {
         __base: ::core::ffi::c_int,
     ) -> ::core::ffi::c_long;
     unsafe fn malloc(__size: size_t) -> *mut ::core::ffi::c_void;
+    unsafe fn calloc(__nmemb: size_t, __size: size_t) -> *mut ::core::ffi::c_void;
     unsafe fn realloc(__ptr: *mut ::core::ffi::c_void, __size: size_t) -> *mut ::core::ffi::c_void;
     unsafe fn free(__ptr: *mut ::core::ffi::c_void);
     unsafe fn getenv(__name: *const ::core::ffi::c_char) -> *mut ::core::ffi::c_char;
@@ -207,6 +240,7 @@ unsafe extern "C" {
 pub type size_t = usize;
 pub type __time_t = ::core::ffi::c_long;
 pub type __useconds_t = ::core::ffi::c_uint;
+pub type __socklen_t = ::core::ffi::c_uint;
 pub type time_t = __time_t;
 pub type int64_t = i64;
 #[derive(Copy, Clone)]
@@ -257,10 +291,84 @@ pub struct tm {
     pub tm_gmtoff: ::core::ffi::c_long,
     pub tm_zone: *const ::core::ffi::c_char,
 }
+pub type uint8_t = u8;
+pub type uint16_t = u16;
+pub type uint32_t = u32;
+pub type uint64_t = u64;
+pub type socklen_t = __socklen_t;
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
-pub struct C2Rust_Unnamed(pub ::core::ffi::c_uint);
-impl C2Rust_Unnamed {
+pub struct __socket_type(pub ::core::ffi::c_uint);
+impl __socket_type {
+    pub const SOCK_STREAM: Self = Self(1);
+    pub const SOCK_DGRAM: Self = Self(2);
+    pub const SOCK_RAW: Self = Self(3);
+    pub const SOCK_RDM: Self = Self(4);
+    pub const SOCK_SEQPACKET: Self = Self(5);
+    pub const SOCK_DCCP: Self = Self(6);
+    pub const SOCK_PACKET: Self = Self(10);
+    pub const SOCK_CLOEXEC: Self = Self(524288);
+    pub const SOCK_NONBLOCK: Self = Self(2048);
+}
+pub type sa_family_t = ::core::ffi::c_ushort;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct sockaddr {
+    pub sa_family: sa_family_t,
+    pub sa_data: [::core::ffi::c_char; 14],
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct sockaddr_in6 {
+    pub sin6_family: sa_family_t,
+    pub sin6_port: in_port_t,
+    pub sin6_flowinfo: uint32_t,
+    pub sin6_addr: in6_addr,
+    pub sin6_scope_id: uint32_t,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct in6_addr {
+    pub __in6_u: C2Rust_Unnamed,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub union C2Rust_Unnamed {
+    pub __u6_addr8: [uint8_t; 16],
+    pub __u6_addr16: [uint16_t; 8],
+    pub __u6_addr32: [uint32_t; 4],
+}
+pub type in_port_t = uint16_t;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct sockaddr_in {
+    pub sin_family: sa_family_t,
+    pub sin_port: in_port_t,
+    pub sin_addr: in_addr,
+    pub sin_zero: [::core::ffi::c_uchar; 8],
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct in_addr {
+    pub s_addr: in_addr_t,
+}
+pub type in_addr_t = uint32_t;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct addrinfo {
+    pub ai_flags: ::core::ffi::c_int,
+    pub ai_family: ::core::ffi::c_int,
+    pub ai_socktype: ::core::ffi::c_int,
+    pub ai_protocol: ::core::ffi::c_int,
+    pub ai_addrlen: socklen_t,
+    pub ai_addr: *mut sockaddr,
+    pub ai_canonname: *mut ::core::ffi::c_char,
+    pub ai_next: *mut addrinfo,
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct C2Rust_Unnamed_0(pub ::core::ffi::c_uint);
+impl C2Rust_Unnamed_0 {
     pub const _ISupper: Self = Self(256);
     pub const _ISlower: Self = Self(512);
     pub const _ISalpha: Self = Self(1024);
@@ -864,8 +972,8 @@ pub type CURLU = Curl_URL;
 pub type ptrdiff_t = isize;
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
-pub struct C2Rust_Unnamed_0(pub ::core::ffi::c_uint);
-impl C2Rust_Unnamed_0 {
+pub struct C2Rust_Unnamed_1(pub ::core::ffi::c_uint);
+impl C2Rust_Unnamed_1 {
     pub const PTHREAD_MUTEX_TIMED_NP: Self = Self(0);
     pub const PTHREAD_MUTEX_RECURSIVE_NP: Self = Self(1);
     pub const PTHREAD_MUTEX_ERRORCHECK_NP: Self = Self(2);
@@ -876,8 +984,6 @@ impl C2Rust_Unnamed_0 {
     pub const PTHREAD_MUTEX_DEFAULT: Self = Self(0);
     pub const PTHREAD_MUTEX_FAST_NP: Self = Self(0);
 }
-pub type uint8_t = u8;
-pub type uint64_t = u64;
 pub type atomic_bool = bool;
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
@@ -984,6 +1090,10 @@ pub struct detection_result_t {
 pub struct onvif_subscription_t {
     pub camera_url: [::core::ffi::c_char; 512],
     pub subscription_address: [::core::ffi::c_char; 512],
+    pub reference_parameters: [::core::ffi::c_char; 2048],
+    pub reference_namespaces: [::core::ffi::c_char; 1024],
+    pub service_url: [::core::ffi::c_char; 512],
+    pub subscription_ip: [::core::ffi::c_char; 48],
     pub username: [::core::ffi::c_char; 64],
     pub password: [::core::ffi::c_char; 64],
     pub creation_time: time_t,
@@ -991,7 +1101,8 @@ pub struct onvif_subscription_t {
     pub expiration_time: time_t,
     pub first_pull_failure_time: time_t,
     pub consecutive_pull_failures: ::core::ffi::c_int,
-    pub active: bool,
+    pub active: atomic_bool,
+    pub reserved: bool,
     pub curl: *mut ::core::ffi::c_void,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1093,6 +1204,17 @@ pub struct lpr_read_input_t {
     pub bbox_bottom: ::core::ffi::c_float,
     pub recording_id: uint64_t,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct C2Rust_Unnamed_2(pub ::core::ffi::c_uint);
+impl C2Rust_Unnamed_2 {
+    pub const MAX_LPR_EVENTS_PER_PULL: Self = Self(100);
+}
+pub const PF_INET: ::core::ffi::c_int = 2 as ::core::ffi::c_int;
+pub const PF_INET6: ::core::ffi::c_int = 10 as ::core::ffi::c_int;
+pub const AF_INET: ::core::ffi::c_int = PF_INET;
+pub const AF_INET6: ::core::ffi::c_int = PF_INET6;
+pub const INET6_ADDRSTRLEN: ::core::ffi::c_int = 46 as ::core::ffi::c_int;
 pub const CURLU_DEFAULT_PORT: ::core::ffi::c_int =
     (1 as ::core::ffi::c_int) << 0 as ::core::ffi::c_int;
 pub const PTHREAD_ONCE_INIT: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -1127,6 +1249,37 @@ unsafe extern "C" fn onvif_operation_action(
         ::core::ptr::null::<::core::ffi::c_char>()
     };
 }
+unsafe extern "C" fn has_uri_scheme_prefix(mut reference: *const ::core::ffi::c_char) -> bool {
+    if reference.is_null()
+        || *(*__ctype_b_loc()).offset(
+            *reference.offset(0isize) as ::core::ffi::c_uchar as ::core::ffi::c_int as isize
+        ) as ::core::ffi::c_int
+            & C2Rust_Unnamed_0::_ISalpha.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                as ::core::ffi::c_int
+            == 0
+    {
+        return r#false != 0;
+    }
+    let mut i: size_t = 1 as size_t;
+    while *reference.offset(i as isize) as ::core::ffi::c_int != '\0' as ::core::ffi::c_int {
+        let mut ch: ::core::ffi::c_uchar = *reference.offset(i as isize) as ::core::ffi::c_uchar;
+        if ch as ::core::ffi::c_int == ':' as ::core::ffi::c_int {
+            return r#true != 0;
+        }
+        if !(*(*__ctype_b_loc()).offset(ch as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+            & C2Rust_Unnamed_0::_ISalnum.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                as ::core::ffi::c_int
+            != 0
+            || ch as ::core::ffi::c_int == '+' as ::core::ffi::c_int
+            || ch as ::core::ffi::c_int == '-' as ::core::ffi::c_int
+            || ch as ::core::ffi::c_int == '.' as ::core::ffi::c_int)
+        {
+            return r#false != 0;
+        }
+        i = i.wrapping_add(1);
+    }
+    return r#false != 0;
+}
 pub const ONVIF_SUBSCRIPTION_LEASE_SECONDS: ::core::ffi::c_int = 600 as ::core::ffi::c_int;
 pub const ONVIF_RENEW_NUMERATOR: ::core::ffi::c_int = 4 as ::core::ffi::c_int;
 pub const ONVIF_RENEW_DENOMINATOR: ::core::ffi::c_int = 5 as ::core::ffi::c_int;
@@ -1140,7 +1293,7 @@ static mut curl_mutex: pthread_mutex_t = pthread_mutex_t {
         __count: 0 as ::core::ffi::c_uint,
         __owner: 0 as ::core::ffi::c_int,
         __nusers: 0 as ::core::ffi::c_uint,
-        __kind: C2Rust_Unnamed_0::PTHREAD_MUTEX_TIMED_NP.0 as ::core::ffi::c_int,
+        __kind: C2Rust_Unnamed_1::PTHREAD_MUTEX_TIMED_NP.0 as ::core::ffi::c_int,
         __spins: 0 as ::core::ffi::c_short,
         __glibc_reserved: 0 as ::core::ffi::c_short,
         __list: __pthread_internal_list {
@@ -1152,22 +1305,27 @@ static mut curl_mutex: pthread_mutex_t = pthread_mutex_t {
 pub const ONVIF_RESPONSE_MAX_BYTES: ::core::ffi::c_uint = (4 as ::core::ffi::c_uint)
     .wrapping_mul(1024 as ::core::ffi::c_uint)
     .wrapping_mul(1024 as ::core::ffi::c_uint);
+pub const ONVIF_IP_HOST_SIZE: ::core::ffi::c_int = INET6_ADDRSTRLEN + 2 as ::core::ffi::c_int;
 unsafe extern "C" fn secure_clear(mut data: *mut ::core::ffi::c_void, mut size: size_t) {
     let mut bytes: *mut ::core::ffi::c_uchar = data as *mut ::core::ffi::c_uchar;
     while !bytes.is_null() && {
-        let c2rust_fresh2 = size;
+        let c2rust_fresh5 = size;
         size = size.wrapping_sub(1);
-        c2rust_fresh2 > 0 as size_t
+        c2rust_fresh5 > 0 as size_t
     } {
-        let c2rust_fresh3 = bytes;
+        let c2rust_fresh6 = bytes;
         bytes = bytes.offset(1);
-        ::core::ptr::write_volatile(c2rust_fresh3, 0 as ::core::ffi::c_uchar);
+        ::core::ptr::write_volatile(c2rust_fresh6, 0 as ::core::ffi::c_uchar);
     }
 }
 pub const MAX_SUBSCRIPTIONS: ::core::ffi::c_int = 100 as ::core::ffi::c_int;
 static mut subscriptions: [onvif_subscription_t; 100] = [onvif_subscription_t {
     camera_url: [0; 512],
     subscription_address: [0; 512],
+    reference_parameters: [0; 2048],
+    reference_namespaces: [0; 1024],
+    service_url: [0; 512],
+    subscription_ip: [0; 48],
     username: [0; 64],
     password: [0; 64],
     creation_time: 0,
@@ -1176,6 +1334,7 @@ static mut subscriptions: [onvif_subscription_t; 100] = [onvif_subscription_t {
     first_pull_failure_time: 0,
     consecutive_pull_failures: 0,
     active: false,
+    reserved: false,
     curl: ::core::ptr::null_mut::<::core::ffi::c_void>(),
 }; 100];
 static mut subscription_count: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -1185,7 +1344,7 @@ static mut subscription_mutex: pthread_mutex_t = pthread_mutex_t {
         __count: 0 as ::core::ffi::c_uint,
         __owner: 0 as ::core::ffi::c_int,
         __nusers: 0 as ::core::ffi::c_uint,
-        __kind: C2Rust_Unnamed_0::PTHREAD_MUTEX_TIMED_NP.0 as ::core::ffi::c_int,
+        __kind: C2Rust_Unnamed_1::PTHREAD_MUTEX_TIMED_NP.0 as ::core::ffi::c_int,
         __spins: 0 as ::core::ffi::c_short,
         __glibc_reserved: 0 as ::core::ffi::c_short,
         __list: __pthread_internal_list {
@@ -1195,6 +1354,56 @@ static mut subscription_mutex: pthread_mutex_t = pthread_mutex_t {
     },
 };
 static mut subscriptions_shutting_down: bool = r#false != 0;
+static mut camera_locks: [pthread_mutex_t; 64] = [pthread_mutex_t {
+    __data: __pthread_mutex_s {
+        __lock: 0,
+        __count: 0,
+        __owner: 0,
+        __nusers: 0,
+        __kind: 0,
+        __spins: 0,
+        __glibc_reserved: 0,
+        __list: __pthread_list_t {
+            __prev: ::core::ptr::null_mut::<__pthread_internal_list>(),
+            __next: ::core::ptr::null_mut::<__pthread_internal_list>(),
+        },
+    },
+}; 64];
+static mut camera_locks_once: pthread_once_t = PTHREAD_ONCE_INIT;
+unsafe extern "C" fn init_camera_locks() {
+    let mut i: size_t = 0 as size_t;
+    while i < ::core::mem::size_of::<[pthread_mutex_t; 64]>()
+        .wrapping_div(::core::mem::size_of::<pthread_mutex_t>())
+    {
+        pthread_mutex_init(
+            (&raw mut camera_locks as *mut pthread_mutex_t).offset(i as isize),
+            ::core::ptr::null::<pthread_mutexattr_t>(),
+        );
+        i = i.wrapping_add(1);
+    }
+}
+unsafe extern "C" fn camera_lock_for_url(
+    mut url: *const ::core::ffi::c_char,
+) -> *mut pthread_mutex_t {
+    let mut hash: ::core::ffi::c_ulong = 5381 as ::core::ffi::c_ulong;
+    let mut p: *const ::core::ffi::c_uchar = url as *const ::core::ffi::c_uchar;
+    while *p != 0 {
+        hash = hash
+            .wrapping_mul(33 as ::core::ffi::c_ulong)
+            .wrapping_add(*p as ::core::ffi::c_ulong);
+        p = p.offset(1);
+    }
+    pthread_once(
+        &raw mut camera_locks_once,
+        Some(init_camera_locks as unsafe extern "C" fn() -> ()),
+    );
+    return (&raw mut camera_locks as *mut pthread_mutex_t).offset(
+        (hash as usize).wrapping_rem(
+            ::core::mem::size_of::<[pthread_mutex_t; 64]>()
+                .wrapping_div(::core::mem::size_of::<pthread_mutex_t>()),
+        ) as isize,
+    );
+}
 static mut subscription_locks: [pthread_mutex_t; 100] = [pthread_mutex_t {
     __data: __pthread_mutex_s {
         __lock: 0,
@@ -1382,6 +1591,8 @@ unsafe extern "C" fn create_onvif_request(
     mut request_body: *const ::core::ffi::c_char,
     mut operation: onvif_operation_t,
     mut to: *const ::core::ffi::c_char,
+    mut ref_params: *const ::core::ffi::c_char,
+    mut ref_namespaces: *const ::core::ffi::c_char,
 ) -> *mut ::core::ffi::c_char {
     let mut action: *const ::core::ffi::c_char = onvif_operation_action(operation);
     if action.is_null() || request_body.is_null() {
@@ -1501,6 +1712,16 @@ unsafe extern "C" fn create_onvif_request(
         .wrapping_add(strlen(security_header))
         .wrapping_add(strlen(action))
         .wrapping_add(strlen(destination_xml))
+        .wrapping_add(if !ref_params.is_null() {
+            strlen(ref_params)
+        } else {
+            0 as size_t
+        })
+        .wrapping_add(if !ref_namespaces.is_null() {
+            strlen(ref_namespaces)
+        } else {
+            0 as size_t
+        })
         .wrapping_add(2048 as size_t);
     let mut soap_request: *mut ::core::ffi::c_char =
         malloc(envelope_size) as *mut ::core::ffi::c_char;
@@ -1512,11 +1733,21 @@ unsafe extern "C" fn create_onvif_request(
     snprintf(
         soap_request,
         envelope_size,
-        b"<?xml version=\"1.0\" encoding=\"UTF-8\"?><s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:wsa=\"http://www.w3.org/2005/08/addressing\"><s:Header><wsa:MessageID>urn:uuid:%s</wsa:MessageID>%s<wsa:Action>%s</wsa:Action>%s</s:Header><s:Body xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">%s</s:Body></s:Envelope>\0"
+        b"<?xml version=\"1.0\" encoding=\"UTF-8\"?><s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:wsa=\"http://www.w3.org/2005/08/addressing\"><s:Header%s><wsa:MessageID>urn:uuid:%s</wsa:MessageID>%s<wsa:Action>%s</wsa:Action>%s%s</s:Header><s:Body xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">%s</s:Body></s:Envelope>\0"
             .as_ptr() as *const ::core::ffi::c_char,
+        if !ref_namespaces.is_null() {
+            ref_namespaces
+        } else {
+            b"\0".as_ptr() as *const ::core::ffi::c_char
+        },
         &raw mut uuid as *mut ::core::ffi::c_char,
         destination_xml,
         action,
+        if !ref_params.is_null() {
+            ref_params
+        } else {
+            b"\0".as_ptr() as *const ::core::ffi::c_char
+        },
         security_header,
         request_body,
     );
@@ -1524,7 +1755,7 @@ unsafe extern "C" fn create_onvif_request(
     free(destination_xml as *mut ::core::ffi::c_void);
     return soap_request;
 }
-unsafe extern "C" fn perform_onvif_request_locked(
+unsafe extern "C" fn perform_onvif_request_with_reference_locked(
     mut handle: *mut ::core::ffi::c_void,
     mut full_url: *const ::core::ffi::c_char,
     mut username: *const ::core::ffi::c_char,
@@ -1532,6 +1763,8 @@ unsafe extern "C" fn perform_onvif_request_locked(
     mut request_body: *const ::core::ffi::c_char,
     mut operation: onvif_operation_t,
     mut status: *mut onvif_request_status_t,
+    mut ref_params: *const ::core::ffi::c_char,
+    mut ref_namespaces: *const ::core::ffi::c_char,
 ) -> *mut ::core::ffi::c_char {
     if !status.is_null() {
         memset(
@@ -1568,8 +1801,15 @@ unsafe extern "C" fn perform_onvif_request_locked(
         _log_stream_name,
         b"ONVIF Detection: Sending SOAP request\0".as_ptr() as *const ::core::ffi::c_char,
     );
-    let mut soap_request: *mut ::core::ffi::c_char =
-        create_onvif_request(username, password, request_body, operation, full_url);
+    let mut soap_request: *mut ::core::ffi::c_char = create_onvif_request(
+        username,
+        password,
+        request_body,
+        operation,
+        full_url,
+        ref_params,
+        ref_namespaces,
+    );
     if soap_request.is_null() {
         _log_message_ctx(
             log_level_t::LOG_LEVEL_ERROR,
@@ -1705,6 +1945,27 @@ unsafe extern "C" fn perform_onvif_request_locked(
     }
     return chunk.memory;
 }
+unsafe extern "C" fn perform_onvif_request_locked(
+    mut handle: *mut ::core::ffi::c_void,
+    mut full_url: *const ::core::ffi::c_char,
+    mut username: *const ::core::ffi::c_char,
+    mut password: *const ::core::ffi::c_char,
+    mut request_body: *const ::core::ffi::c_char,
+    mut operation: onvif_operation_t,
+    mut status: *mut onvif_request_status_t,
+) -> *mut ::core::ffi::c_char {
+    return perform_onvif_request_with_reference_locked(
+        handle,
+        full_url,
+        username,
+        password,
+        request_body,
+        operation,
+        status,
+        ::core::ptr::null::<::core::ffi::c_char>(),
+        ::core::ptr::null::<::core::ffi::c_char>(),
+    );
+}
 unsafe extern "C" fn send_onvif_request_to_url(
     mut full_url: *const ::core::ffi::c_char,
     mut username: *const ::core::ffi::c_char,
@@ -1797,18 +2058,85 @@ unsafe extern "C" fn child_by_local_name(
     }
     return ::core::ptr::null_mut::<ezxml>();
 }
-unsafe extern "C" fn extract_subscription_address(
+unsafe extern "C" fn append_reference_namespace(
+    mut dst: *mut ::core::ffi::c_char,
+    mut capacity: size_t,
+    mut name: *const ::core::ffi::c_char,
+    mut value: *const ::core::ffi::c_char,
+) -> bool {
+    let mut used: size_t = strlen(dst);
+    let mut written: ::core::ffi::c_int = snprintf(
+        dst.offset(used as isize),
+        capacity.wrapping_sub(used),
+        b" %s=\"\0".as_ptr() as *const ::core::ffi::c_char,
+        name,
+    );
+    if written < 0 as ::core::ffi::c_int || written as size_t >= capacity.wrapping_sub(used) {
+        return r#false != 0;
+    }
+    used = used.wrapping_add(written as size_t);
+    let mut p: *const ::core::ffi::c_char = value;
+    while *p != 0 {
+        let mut escaped: *const ::core::ffi::c_char =
+            if *p as ::core::ffi::c_int == '&' as ::core::ffi::c_int {
+                b"&amp;\0".as_ptr() as *const ::core::ffi::c_char
+            } else if *p as ::core::ffi::c_int == '"' as ::core::ffi::c_int {
+                b"&quot;\0".as_ptr() as *const ::core::ffi::c_char
+            } else if *p as ::core::ffi::c_int == '<' as ::core::ffi::c_int {
+                b"&lt;\0".as_ptr() as *const ::core::ffi::c_char
+            } else {
+                ::core::ptr::null::<::core::ffi::c_char>()
+            };
+        let mut len: size_t = if !escaped.is_null() {
+            strlen(escaped)
+        } else {
+            1 as size_t
+        };
+        if len.wrapping_add(2 as size_t) > capacity.wrapping_sub(used) {
+            return r#false != 0;
+        }
+        if !escaped.is_null() {
+            memcpy(
+                dst.offset(used as isize) as *mut ::core::ffi::c_void,
+                escaped as *const ::core::ffi::c_void,
+                len,
+            );
+        } else {
+            *dst.offset(used as isize) = *p;
+        }
+        used = used.wrapping_add(len);
+        p = p.offset(1);
+    }
+    let c2rust_fresh3 = used;
+    used = used.wrapping_add(1);
+    *dst.offset(c2rust_fresh3 as isize) = '"' as ::core::ffi::c_char;
+    *dst.offset(used as isize) = '\0' as ::core::ffi::c_char;
+    return r#true != 0;
+}
+unsafe extern "C" fn extract_subscription_endpoint_reference(
     mut response: *const ::core::ffi::c_char,
-) -> *mut ::core::ffi::c_char {
-    if response.is_null() {
-        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    mut out_address: *mut *mut ::core::ffi::c_char,
+    mut out_ref_params_xml: *mut *mut ::core::ffi::c_char,
+    mut out_ref_namespaces: *mut *mut ::core::ffi::c_char,
+) -> bool {
+    if !out_address.is_null() {
+        *out_address = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    if !out_ref_params_xml.is_null() {
+        *out_ref_params_xml = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    if !out_ref_namespaces.is_null() {
+        *out_ref_namespaces = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    if response.is_null() || out_address.is_null() {
+        return r#false != 0;
     }
     let mut copy: *mut ::core::ffi::c_char = strdup(response);
     if copy.is_null() {
-        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+        return r#false != 0;
     }
     let mut root: ezxml_t = ezxml_parse_str(copy, strlen(copy));
-    let mut address: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut ok: bool = r#false != 0;
     if !root.is_null() && *ezxml_error(root).offset(0isize) == 0 {
         let mut body: ezxml_t =
             child_by_local_name(root, b"Body\0".as_ptr() as *const ::core::ffi::c_char);
@@ -1824,18 +2152,1265 @@ unsafe extern "C" fn extract_subscription_address(
             reference,
             b"Address\0".as_ptr() as *const ::core::ffi::c_char,
         );
+        let mut ref_params: ezxml_t = child_by_local_name(
+            reference,
+            b"ReferenceParameters\0".as_ptr() as *const ::core::ffi::c_char,
+        );
         if !destination.is_null()
             && !(*destination).txt.is_null()
             && *(*destination).txt.offset(0isize) as ::core::ffi::c_int != 0
         {
-            address = strdup((*destination).txt);
+            *out_address = strdup((*destination).txt);
+            if !(*out_address).is_null() {
+                ok = r#true != 0;
+                if !out_ref_params_xml.is_null()
+                    && !out_ref_namespaces.is_null()
+                    && !ref_params.is_null()
+                    && !(*ref_params).child.is_null()
+                {
+                    let mut param: ezxml_t = (*ref_params).child;
+                    while !param.is_null() {
+                        let mut binding: *const ::core::ffi::c_char = ezxml_attr(
+                            param,
+                            b"xmlns:wsa\0".as_ptr() as *const ::core::ffi::c_char,
+                        );
+                        if !binding.is_null()
+                            && strcmp(
+                                binding,
+                                b"http://www.w3.org/2005/08/addressing\0".as_ptr()
+                                    as *const ::core::ffi::c_char,
+                            ) != 0 as ::core::ffi::c_int
+                        {
+                            ok = r#false != 0;
+                            break;
+                        } else {
+                            ezxml_set_attr(
+                                param,
+                                b"wsa:IsReferenceParameter\0".as_ptr()
+                                    as *const ::core::ffi::c_char,
+                                b"true\0".as_ptr() as *const ::core::ffi::c_char,
+                            );
+                            param = (*param).ordered;
+                        }
+                    }
+                    if ok {
+                        let mut xml: *mut ::core::ffi::c_char = ezxml_toxml(ref_params);
+                        let mut start: *const ::core::ffi::c_char = if !xml.is_null() {
+                            strchr(xml, '>' as ::core::ffi::c_int)
+                        } else {
+                            ::core::ptr::null_mut::<::core::ffi::c_char>()
+                        };
+                        let mut end: *const ::core::ffi::c_char = if !xml.is_null() {
+                            strrchr(xml, '<' as ::core::ffi::c_int)
+                        } else {
+                            ::core::ptr::null_mut::<::core::ffi::c_char>()
+                        };
+                        if !start.is_null()
+                            && !end.is_null()
+                            && end > start.offset(1 as ::core::ffi::c_int as isize)
+                        {
+                            *out_ref_params_xml = strndup(
+                                start.offset(1 as ::core::ffi::c_int as isize),
+                                (end.offset_from(start) - 1isize) as size_t,
+                            );
+                        }
+                        if !xml.is_null() {
+                            free(xml as *mut ::core::ffi::c_void);
+                        }
+                        let mut namespaces: [::core::ffi::c_char; 1024] = [
+                            0 as ::core::ffi::c_char,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                        ];
+                        let mut names: [*const ::core::ffi::c_char; 32] = [
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                            ::core::ptr::null::<::core::ffi::c_char>(),
+                        ];
+                        let mut count: size_t = 0 as size_t;
+                        let mut node: ezxml_t = ref_params;
+                        while !node.is_null() {
+                            let mut i: size_t = 0 as size_t;
+                            while !(*node).attr.is_null()
+                                && !(*(*node).attr.offset(i as isize)).is_null()
+                            {
+                                let mut name: *const ::core::ffi::c_char =
+                                    *(*node).attr.offset(i as isize);
+                                if !(strcmp(
+                                    name,
+                                    b"xmlns\0".as_ptr() as *const ::core::ffi::c_char,
+                                ) != 0 as ::core::ffi::c_int
+                                    && strncmp(
+                                        name,
+                                        b"xmlns:\0".as_ptr() as *const ::core::ffi::c_char,
+                                        6 as size_t,
+                                    ) != 0 as ::core::ffi::c_int)
+                                {
+                                    if strcmp(
+                                        name,
+                                        b"xmlns:s\0".as_ptr() as *const ::core::ffi::c_char,
+                                    ) == 0 as ::core::ffi::c_int
+                                        || strcmp(
+                                            name,
+                                            b"xmlns:wsa\0".as_ptr() as *const ::core::ffi::c_char,
+                                        ) == 0 as ::core::ffi::c_int
+                                    {
+                                        let mut expected: *const ::core::ffi::c_char = if strcmp(
+                                            name,
+                                            b"xmlns:s\0".as_ptr() as *const ::core::ffi::c_char,
+                                        ) == 0
+                                            as ::core::ffi::c_int
+                                        {
+                                            b"http://www.w3.org/2003/05/soap-envelope\0".as_ptr()
+                                                as *const ::core::ffi::c_char
+                                        } else {
+                                            b"http://www.w3.org/2005/08/addressing\0".as_ptr()
+                                                as *const ::core::ffi::c_char
+                                        };
+                                        if strcmp(
+                                            *(*node)
+                                                .attr
+                                                .offset(i.wrapping_add(1 as size_t) as isize),
+                                            expected,
+                                        ) != 0 as ::core::ffi::c_int
+                                        {
+                                            ok = r#false != 0;
+                                        }
+                                    } else if !(strcmp(
+                                        name,
+                                        b"xmlns:xml\0".as_ptr() as *const ::core::ffi::c_char,
+                                    ) == 0 as ::core::ffi::c_int
+                                        || strcmp(
+                                            name,
+                                            b"xmlns:xmlns\0".as_ptr() as *const ::core::ffi::c_char,
+                                        ) == 0 as ::core::ffi::c_int)
+                                    {
+                                        let mut seen: bool = r#false != 0;
+                                        let mut j: size_t = 0 as size_t;
+                                        while j < count {
+                                            if strcmp(name, names[j]) == 0 as ::core::ffi::c_int {
+                                                seen = r#true != 0;
+                                            }
+                                            j = j.wrapping_add(1);
+                                        }
+                                        if !seen {
+                                            if count
+                                                >= ::core::mem::size_of::<
+                                                    [*const ::core::ffi::c_char; 32],
+                                                >(
+                                                )
+                                                .wrapping_div(::core::mem::size_of::<
+                                                    *const ::core::ffi::c_char,
+                                                >(
+                                                ))
+                                                || !append_reference_namespace(
+                                                    &raw mut namespaces as *mut ::core::ffi::c_char,
+                                                    ::core::mem::size_of::<
+                                                        [::core::ffi::c_char; 1024],
+                                                    >(
+                                                    ),
+                                                    name,
+                                                    *(*node).attr.offset(
+                                                        i.wrapping_add(1 as size_t) as isize,
+                                                    ),
+                                                )
+                                            {
+                                                ok = r#false != 0;
+                                                break;
+                                            } else {
+                                                let c2rust_fresh2 = count;
+                                                count = count.wrapping_add(1);
+                                                names[c2rust_fresh2] = name;
+                                            }
+                                        }
+                                    }
+                                }
+                                i = i.wrapping_add(2 as size_t);
+                            }
+                            if !ok {
+                                break;
+                            }
+                            node = (*node).parent;
+                        }
+                        if ok {
+                            *out_ref_namespaces =
+                                strdup(&raw mut namespaces as *mut ::core::ffi::c_char);
+                        }
+                        if (*out_ref_params_xml).is_null() || (*out_ref_namespaces).is_null() {
+                            ok = r#false != 0;
+                        }
+                    }
+                }
+            }
         }
     }
     if !root.is_null() {
         ezxml_free(root);
     }
     free(copy as *mut ::core::ffi::c_void);
-    return address;
+    if !ok {
+        free(*out_address as *mut ::core::ffi::c_void);
+        *out_address = ::core::ptr::null_mut::<::core::ffi::c_char>();
+        if !out_ref_params_xml.is_null() {
+            free(*out_ref_params_xml as *mut ::core::ffi::c_void);
+            *out_ref_params_xml = ::core::ptr::null_mut::<::core::ffi::c_char>();
+        }
+        if !out_ref_namespaces.is_null() {
+            free(*out_ref_namespaces as *mut ::core::ffi::c_void);
+            *out_ref_namespaces = ::core::ptr::null_mut::<::core::ffi::c_char>();
+        }
+    }
+    return ok;
 }
 unsafe extern "C" fn descendant_by_local_name(
     mut node: ezxml_t,
@@ -1895,7 +3470,7 @@ unsafe extern "C" fn parse_xsd_datetime(
         while *(*__ctype_b_loc())
             .offset(*suffix as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
             as ::core::ffi::c_int
-            & C2Rust_Unnamed::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+            & C2Rust_Unnamed_0::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
                 as ::core::ffi::c_int
             != 0
         {
@@ -1922,26 +3497,26 @@ unsafe extern "C" fn parse_xsd_datetime(
             || *(*__ctype_b_loc()).offset(
                 *suffix.offset(0isize) as ::core::ffi::c_uchar as ::core::ffi::c_int as isize
             ) as ::core::ffi::c_int
-                & C2Rust_Unnamed::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                & C2Rust_Unnamed_0::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
                     as ::core::ffi::c_int
                 == 0
             || *(*__ctype_b_loc()).offset(
                 *suffix.offset(1isize) as ::core::ffi::c_uchar as ::core::ffi::c_int as isize
             ) as ::core::ffi::c_int
-                & C2Rust_Unnamed::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                & C2Rust_Unnamed_0::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
                     as ::core::ffi::c_int
                 == 0
             || *suffix.offset(2isize) as ::core::ffi::c_int != ':' as ::core::ffi::c_int
             || *(*__ctype_b_loc()).offset(
                 *suffix.offset(3isize) as ::core::ffi::c_uchar as ::core::ffi::c_int as isize
             ) as ::core::ffi::c_int
-                & C2Rust_Unnamed::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                & C2Rust_Unnamed_0::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
                     as ::core::ffi::c_int
                 == 0
             || *(*__ctype_b_loc()).offset(
                 *suffix.offset(4isize) as ::core::ffi::c_uchar as ::core::ffi::c_int as isize
             ) as ::core::ffi::c_int
-                & C2Rust_Unnamed::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                & C2Rust_Unnamed_0::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
                     as ::core::ffi::c_int
                 == 0
         {
@@ -1966,7 +3541,7 @@ unsafe extern "C" fn parse_xsd_datetime(
     }
     while *(*__ctype_b_loc()).offset(*suffix as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
         as ::core::ffi::c_int
-        & C2Rust_Unnamed::_ISspace.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+        & C2Rust_Unnamed_0::_ISspace.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
             as ::core::ffi::c_int
         != 0
     {
@@ -2073,12 +3648,127 @@ unsafe extern "C" fn is_transport_drop(mut status: *const onvif_request_status_t
         || (*status).curl_code.0 == CURLcode::CURLE_RECV_ERROR.0
         || (*status).curl_code.0 == CURLcode::CURLE_SEND_ERROR.0;
 }
-unsafe extern "C" fn subscription_address_matches_camera_origin(
+unsafe extern "C" fn resolver_host(
+    mut host: *const ::core::ffi::c_char,
+    mut literal: *mut ::core::ffi::c_char,
+) -> *const ::core::ffi::c_char {
+    if *host.offset(0isize) as ::core::ffi::c_int != '[' as ::core::ffi::c_int {
+        return host;
+    }
+    let mut length: size_t = strlen(host);
+    if length < 3 as size_t
+        || length.wrapping_sub(2 as size_t) >= INET6_ADDRSTRLEN as size_t
+        || *host.offset(length.wrapping_sub(1 as size_t) as isize) as ::core::ffi::c_int
+            != ']' as ::core::ffi::c_int
+    {
+        return ::core::ptr::null::<::core::ffi::c_char>();
+    }
+    memcpy(
+        literal as *mut ::core::ffi::c_void,
+        host.offset(1 as ::core::ffi::c_int as isize) as *const ::core::ffi::c_void,
+        length.wrapping_sub(2 as size_t),
+    );
+    *literal.offset(length.wrapping_sub(2 as size_t) as isize) = '\0' as ::core::ffi::c_char;
+    return literal;
+}
+unsafe extern "C" fn camera_host_resolves_to_ip(
+    mut camera_host: *const ::core::ffi::c_char,
+    mut ip_host: *const ::core::ffi::c_char,
+) -> bool {
+    let mut ipv4: in_addr = in_addr { s_addr: 0 };
+    let mut ipv6: in6_addr = in6_addr {
+        __in6_u: C2Rust_Unnamed {
+            __u6_addr8: [0; 16],
+        },
+    };
+    let mut ipv6_text: [::core::ffi::c_char; 46] = [0; 46];
+    let mut family: ::core::ffi::c_int = AF_INET;
+    if inet_pton(AF_INET, ip_host, &raw mut ipv4 as *mut ::core::ffi::c_void)
+        != 1 as ::core::ffi::c_int
+    {
+        let mut literal: *const ::core::ffi::c_char =
+            resolver_host(ip_host, &raw mut ipv6_text as *mut ::core::ffi::c_char);
+        if literal.is_null()
+            || inet_pton(AF_INET6, literal, &raw mut ipv6 as *mut ::core::ffi::c_void)
+                != 1 as ::core::ffi::c_int
+        {
+            return r#false != 0;
+        }
+        family = AF_INET6;
+    }
+    let mut camera_ipv6_text: [::core::ffi::c_char; 46] = [0; 46];
+    let mut node: *const ::core::ffi::c_char = resolver_host(
+        camera_host,
+        &raw mut camera_ipv6_text as *mut ::core::ffi::c_char,
+    );
+    if node.is_null() {
+        return r#false != 0;
+    }
+    let hints: addrinfo = addrinfo {
+        ai_flags: 0,
+        ai_family: family,
+        ai_socktype: __socket_type::SOCK_STREAM.0 as ::core::ffi::c_int,
+        ai_protocol: 0,
+        ai_addrlen: 0,
+        ai_addr: ::core::ptr::null_mut::<sockaddr>(),
+        ai_canonname: ::core::ptr::null_mut::<::core::ffi::c_char>(),
+        ai_next: ::core::ptr::null_mut::<addrinfo>(),
+    };
+    let mut addresses: *mut addrinfo = ::core::ptr::null_mut::<addrinfo>();
+    if getaddrinfo(
+        node,
+        ::core::ptr::null::<::core::ffi::c_char>(),
+        &raw const hints,
+        &raw mut addresses,
+    ) != 0 as ::core::ffi::c_int
+    {
+        return r#false != 0;
+    }
+    let mut matches: bool = r#false != 0;
+    let mut entry: *const addrinfo = addresses;
+    while !entry.is_null() && !matches {
+        if family == AF_INET
+            && (*entry).ai_family == family
+            && (*entry).ai_addrlen as usize >= ::core::mem::size_of::<sockaddr_in>()
+        {
+            let mut address: *const sockaddr_in = (*entry).ai_addr as *const sockaddr_in;
+            matches = memcmp(
+                &raw mut ipv4 as *const ::core::ffi::c_void,
+                &raw const (*address).sin_addr as *const ::core::ffi::c_void,
+                ::core::mem::size_of::<in_addr>(),
+            ) == 0 as ::core::ffi::c_int;
+        } else if family == AF_INET6
+            && (*entry).ai_family == family
+            && (*entry).ai_addrlen as usize >= ::core::mem::size_of::<sockaddr_in6>()
+        {
+            let mut address_0: *const sockaddr_in6 = (*entry).ai_addr as *const sockaddr_in6;
+            matches = (*address_0).sin6_scope_id == 0 as uint32_t
+                && memcmp(
+                    &raw mut ipv6 as *const ::core::ffi::c_void,
+                    &raw const (*address_0).sin6_addr as *const ::core::ffi::c_void,
+                    ::core::mem::size_of::<in6_addr>(),
+                ) == 0 as ::core::ffi::c_int;
+        }
+        entry = (*entry).ai_next;
+    }
+    freeaddrinfo(addresses);
+    return matches;
+}
+unsafe extern "C" fn subscription_address_matches_camera_host(
     mut camera_url: *const ::core::ffi::c_char,
     mut subscription_address: *const ::core::ffi::c_char,
+    mut approved_ip: *const ::core::ffi::c_char,
+    mut resolved_ip: *mut ::core::ffi::c_char,
 ) -> bool {
+    let mut camera_end: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut sub_end: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut camera_number: ::core::ffi::c_long = 0;
     let mut sub_number: ::core::ffi::c_long = 0;
+    let mut camera_zone_rc: CURLUcode = CURLUcode::CURLUE_OK;
+    let mut sub_zone_rc: CURLUcode = CURLUcode::CURLUE_OK;
+    if !resolved_ip.is_null() {
+        *resolved_ip.offset(0isize) = '\0' as ::core::ffi::c_char;
+    }
     if !url_is_http_endpoint(camera_url) || !url_is_http_endpoint(subscription_address) {
         return r#false != 0;
     }
@@ -2088,9 +3778,11 @@ unsafe extern "C" fn subscription_address_matches_camera_origin(
     let mut camera_scheme: *mut ::core::ffi::c_char =
         ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut camera_port: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut camera_zone: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut sub_host: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut sub_scheme: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut sub_port: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut sub_zone: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut ok: bool = r#false != 0;
     if !(camera.is_null() || sub.is_null()) {
         if curl_url_set(
@@ -2157,22 +3849,81 @@ unsafe extern "C" fn subscription_address_matches_camera_origin(
                                     )
                                     .0 == CURLUcode::CURLUE_OK.0
                                     {
+                                        camera_end = ::core::ptr::null_mut::<::core::ffi::c_char>();
+                                        sub_end = ::core::ptr::null_mut::<::core::ffi::c_char>();
                                         camera_number = strtol(
                                             camera_port,
-                                            ::core::ptr::null_mut::<*mut ::core::ffi::c_char>(),
+                                            &raw mut camera_end,
                                             10 as ::core::ffi::c_int,
                                         );
                                         sub_number = strtol(
                                             sub_port,
-                                            ::core::ptr::null_mut::<*mut ::core::ffi::c_char>(),
+                                            &raw mut sub_end,
                                             10 as ::core::ffi::c_int,
                                         );
-                                        ok = camera_number > 0 as ::core::ffi::c_long
-                                            && camera_number == sub_number
-                                            && strcasecmp(camera_scheme, sub_scheme)
-                                                == 0 as ::core::ffi::c_int
-                                            && strcasecmp(camera_host, sub_host)
-                                                == 0 as ::core::ffi::c_int;
+                                        if !(camera_end.is_null()
+                                            || *camera_end as ::core::ffi::c_int != 0
+                                            || camera_number < 1 as ::core::ffi::c_long
+                                            || camera_number > 65535 as ::core::ffi::c_long
+                                            || sub_end.is_null()
+                                            || *sub_end as ::core::ffi::c_int != 0
+                                            || sub_number < 1 as ::core::ffi::c_long
+                                            || sub_number > 65535 as ::core::ffi::c_long
+                                            || strcasecmp(camera_scheme, sub_scheme)
+                                                != 0 as ::core::ffi::c_int)
+                                        {
+                                            camera_zone_rc = curl_url_get(
+                                                camera,
+                                                CURLUPart::CURLUPART_ZONEID,
+                                                &raw mut camera_zone,
+                                                0 as ::core::ffi::c_uint,
+                                            );
+                                            sub_zone_rc = curl_url_get(
+                                                sub,
+                                                CURLUPart::CURLUPART_ZONEID,
+                                                &raw mut sub_zone,
+                                                0 as ::core::ffi::c_uint,
+                                            );
+                                            if !(camera_zone_rc.0 != CURLUcode::CURLUE_OK.0
+                                                && camera_zone_rc.0
+                                                    != CURLUcode::CURLUE_NO_ZONEID.0
+                                                || sub_zone_rc.0 != CURLUcode::CURLUE_OK.0
+                                                    && sub_zone_rc.0
+                                                        != CURLUcode::CURLUE_NO_ZONEID.0)
+                                            {
+                                                ok = strcasecmp(camera_host, sub_host)
+                                                    == 0 as ::core::ffi::c_int;
+                                                if !camera_zone.is_null() || !sub_zone.is_null() {
+                                                    ok = ok as ::core::ffi::c_int != 0
+                                                        && !camera_zone.is_null()
+                                                        && !sub_zone.is_null()
+                                                        && strcmp(camera_zone, sub_zone)
+                                                            == 0 as ::core::ffi::c_int;
+                                                } else if !ok {
+                                                    if !approved_ip.is_null()
+                                                        && strcmp(sub_host, approved_ip)
+                                                            == 0 as ::core::ffi::c_int
+                                                    {
+                                                        ok = r#true != 0;
+                                                    } else if !resolved_ip.is_null()
+                                                        && camera_host_resolves_to_ip(
+                                                            camera_host,
+                                                            sub_host,
+                                                        )
+                                                            as ::core::ffi::c_int
+                                                            != 0
+                                                    {
+                                                        safe_strcpy(
+                                                            resolved_ip,
+                                                            sub_host,
+                                                            ONVIF_IP_HOST_SIZE as size_t,
+                                                            0 as size_t,
+                                                        );
+                                                        ok = r#true != 0;
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -2191,6 +3942,7 @@ unsafe extern "C" fn subscription_address_matches_camera_origin(
     if !camera_port.is_null() {
         curl_free(camera_port as *mut ::core::ffi::c_void);
     }
+    curl_free(camera_zone as *mut ::core::ffi::c_void);
     if !sub_host.is_null() {
         curl_free(sub_host as *mut ::core::ffi::c_void);
     }
@@ -2200,6 +3952,7 @@ unsafe extern "C" fn subscription_address_matches_camera_origin(
     if !sub_port.is_null() {
         curl_free(sub_port as *mut ::core::ffi::c_void);
     }
+    curl_free(sub_zone as *mut ::core::ffi::c_void);
     if !camera.is_null() {
         curl_url_cleanup(camera);
     }
@@ -2208,11 +3961,88 @@ unsafe extern "C" fn subscription_address_matches_camera_origin(
     }
     return ok;
 }
+unsafe extern "C" fn resolve_subscription_target(
+    mut base: *const ::core::ffi::c_char,
+    mut reference: *const ::core::ffi::c_char,
+) -> *mut ::core::ffi::c_char {
+    if strncmp(
+        reference,
+        b"//\0".as_ptr() as *const ::core::ffi::c_char,
+        2 as size_t,
+    ) == 0 as ::core::ffi::c_int
+    {
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    if has_uri_scheme_prefix(reference) {
+        if strncasecmp(
+            reference,
+            b"http://\0".as_ptr() as *const ::core::ffi::c_char,
+            7 as size_t,
+        ) == 0 as ::core::ffi::c_int
+            || strncasecmp(
+                reference,
+                b"https://\0".as_ptr() as *const ::core::ffi::c_char,
+                8 as size_t,
+            ) == 0 as ::core::ffi::c_int
+        {
+            return strdup(reference);
+        }
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    let mut resolved: *mut CURLU = curl_url();
+    if resolved.is_null() {
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    let mut target: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut curl_target: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    if curl_url_set(
+        resolved,
+        CURLUPart::CURLUPART_URL,
+        base,
+        0 as ::core::ffi::c_uint,
+    )
+    .0 == CURLUcode::CURLUE_OK.0
+        && curl_url_set(
+            resolved,
+            CURLUPart::CURLUPART_URL,
+            reference,
+            0 as ::core::ffi::c_uint,
+        )
+        .0 == CURLUcode::CURLUE_OK.0
+        && curl_url_get(
+            resolved,
+            CURLUPart::CURLUPART_URL,
+            &raw mut curl_target,
+            0 as ::core::ffi::c_uint,
+        )
+        .0 == CURLUcode::CURLUE_OK.0
+    {
+        target = strdup(curl_target);
+    }
+    curl_free(curl_target as *mut ::core::ffi::c_void);
+    curl_url_cleanup(resolved);
+    return target;
+}
+unsafe extern "C" fn onvif_camera_log_id(
+    mut url: *const ::core::ffi::c_char,
+    mut out: *mut ::core::ffi::c_char,
+    mut size: size_t,
+) {
+    if url_redact_for_logging(url, out, size) != 0 as ::core::ffi::c_int {
+        safe_strcpy(
+            out,
+            b"[invalid-url]\0".as_ptr() as *const ::core::ffi::c_char,
+            size,
+            0 as size_t,
+        );
+    }
+}
 unsafe extern "C" fn send_subscription_request(
     mut subscription: *mut onvif_subscription_t,
     mut request_body: *const ::core::ffi::c_char,
     mut operation: onvif_operation_t,
     mut transport_dropped: *mut bool,
+    mut expected_camera_url: *const ::core::ffi::c_char,
 ) -> *mut ::core::ffi::c_char {
     if !transport_dropped.is_null() {
         *transport_dropped = r#false != 0;
@@ -2221,155 +4051,149 @@ unsafe extern "C" fn send_subscription_request(
     if subscription.is_null() || request_body.is_null() || action.is_null() {
         return ::core::ptr::null_mut::<::core::ffi::c_char>();
     }
-    if strncasecmp(
-        &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-        b"http://\0".as_ptr() as *const ::core::ffi::c_char,
-        7 as size_t,
-    ) == 0 as ::core::ffi::c_int
-        || strncasecmp(
-            &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-            b"https://\0".as_ptr() as *const ::core::ffi::c_char,
-            8 as size_t,
-        ) == 0 as ::core::ffi::c_int
-    {
-        if !subscription_address_matches_camera_origin(
-            &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
-            &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-        ) {
-            _log_message_ctx(
-                log_level_t::LOG_LEVEL_WARN,
-                LOG_COMPONENT,
-                _log_stream_name,
-                b"Rejected ONVIF subscription endpoint outside the configured camera origin\0"
-                    .as_ptr() as *const ::core::ffi::c_char,
-            );
-            return ::core::ptr::null_mut::<::core::ffi::c_char>();
-        }
-        let mut response: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
-        let mut status: onvif_request_status_t = onvif_request_status_t {
-            curl_code: CURLcode(0 as ::core::ffi::c_int as ::core::ffi::c_uint),
-            http_code: 0,
-            elapsed: 0.,
-            new_connections: 0,
-        };
-        let mut attempts: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-        let mut lock: *mut pthread_mutex_t = subscription_lock(subscription);
-        if lock.is_null() {
-            return ::core::ptr::null_mut::<::core::ffi::c_char>();
-        }
-        pthread_mutex_lock(lock);
-        if (*subscription).curl.is_null() {
-            (*subscription).curl = create_curl_handle();
-        }
-        if (*subscription).curl.is_null() {
-            pthread_mutex_unlock(lock);
-            _log_message_ctx(
-                log_level_t::LOG_LEVEL_ERROR,
-                LOG_COMPONENT,
-                _log_stream_name,
-                b"Failed to create a curl handle for the ONVIF subscription of %s\0".as_ptr()
-                    as *const ::core::ffi::c_char,
+    let mut lock: *mut pthread_mutex_t = subscription_lock(subscription);
+    if lock.is_null() {
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    pthread_mutex_lock(lock);
+    if !expected_camera_url.is_null()
+        && (!(*subscription).active
+            || strcmp(
                 &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
-            );
-            return ::core::ptr::null_mut::<::core::ffi::c_char>();
-        }
-        while attempts < ONVIF_PULL_DROP_MAX_ATTEMPTS {
-            attempts += 1;
-            response = perform_onvif_request_locked(
-                (*subscription).curl,
-                &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-                &raw mut (*subscription).username as *mut ::core::ffi::c_char,
-                &raw mut (*subscription).password as *mut ::core::ffi::c_char,
-                request_body,
-                operation,
-                &raw mut status,
-            );
-            if !response.is_null()
-                || !is_transport_drop(&raw mut status)
-                || attempts >= ONVIF_PULL_DROP_MAX_ATTEMPTS
-                || is_shutdown_initiated() as ::core::ffi::c_int != 0
-            {
-                break;
-            }
-            _log_message_ctx(
-                log_level_t::LOG_LEVEL_DEBUG,
-                LOG_COMPONENT,
-                _log_stream_name,
-                b"ONVIF request %s: camera closed the connection without a response (curl=%d); retrying on the same subscription (attempt %d/%d)\0"
-                    .as_ptr() as *const ::core::ffi::c_char,
-                action,
-                status.curl_code.0 as ::core::ffi::c_int,
-                attempts + 1 as ::core::ffi::c_int,
-                6 as ::core::ffi::c_int,
-            );
-            usleep((ONVIF_PULL_DROP_RETRY_DELAY_MS * 1000 as ::core::ffi::c_int) as __useconds_t);
-        }
+                expected_camera_url,
+            ) != 0 as ::core::ffi::c_int)
+    {
         pthread_mutex_unlock(lock);
-        if !transport_dropped.is_null() {
-            *transport_dropped =
-                response.is_null() && is_transport_drop(&raw mut status) as ::core::ffi::c_int != 0;
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    let mut base: *const ::core::ffi::c_char =
+        if (*subscription).service_url[0usize] as ::core::ffi::c_int != 0 {
+            &raw mut (*subscription).service_url as *mut ::core::ffi::c_char
+        } else {
+            &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char
+        };
+    let mut target_url: *mut ::core::ffi::c_char = resolve_subscription_target(
+        base,
+        &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
+    );
+    if target_url.is_null()
+        || !subscription_address_matches_camera_host(
+            &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+            target_url,
+            &raw mut (*subscription).subscription_ip as *mut ::core::ffi::c_char,
+            ::core::ptr::null_mut::<::core::ffi::c_char>(),
+        )
+    {
+        free(target_url as *mut ::core::ffi::c_void);
+        _log_message_ctx(
+            log_level_t::LOG_LEVEL_WARN,
+            LOG_COMPONENT,
+            _log_stream_name,
+            b"Rejected ONVIF subscription endpoint with a different scheme/host or invalid port\0"
+                .as_ptr() as *const ::core::ffi::c_char,
+        );
+        pthread_mutex_unlock(lock);
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    let mut response: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut status: onvif_request_status_t = onvif_request_status_t {
+        curl_code: CURLcode(0 as ::core::ffi::c_int as ::core::ffi::c_uint),
+        http_code: 0,
+        elapsed: 0.,
+        new_connections: 0,
+    };
+    let mut attempts: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    if (*subscription).curl.is_null() {
+        (*subscription).curl = create_curl_handle();
+    }
+    if (*subscription).curl.is_null() {
+        free(target_url as *mut ::core::ffi::c_void);
+        pthread_mutex_unlock(lock);
+        let mut camera_id: [::core::ffi::c_char; 512] = [0; 512];
+        onvif_camera_log_id(
+            &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+            &raw mut camera_id as *mut ::core::ffi::c_char,
+            ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+        );
+        _log_message_ctx(
+            log_level_t::LOG_LEVEL_ERROR,
+            LOG_COMPONENT,
+            _log_stream_name,
+            b"Failed to create a curl handle for the ONVIF subscription of %s\0".as_ptr()
+                as *const ::core::ffi::c_char,
+            &raw mut camera_id as *mut ::core::ffi::c_char,
+        );
+        return ::core::ptr::null_mut::<::core::ffi::c_char>();
+    }
+    while attempts < ONVIF_PULL_DROP_MAX_ATTEMPTS {
+        attempts += 1;
+        response = perform_onvif_request_with_reference_locked(
+            (*subscription).curl,
+            target_url,
+            &raw mut (*subscription).username as *mut ::core::ffi::c_char,
+            &raw mut (*subscription).password as *mut ::core::ffi::c_char,
+            request_body,
+            operation,
+            &raw mut status,
+            &raw mut (*subscription).reference_parameters as *mut ::core::ffi::c_char,
+            &raw mut (*subscription).reference_namespaces as *mut ::core::ffi::c_char,
+        );
+        if !response.is_null()
+            || !is_transport_drop(&raw mut status)
+            || attempts >= ONVIF_PULL_DROP_MAX_ATTEMPTS
+            || is_shutdown_initiated() as ::core::ffi::c_int != 0
+        {
+            break;
         }
-        if response.is_null() && status.curl_code.0 != CURLcode::CURLE_OK.0 {
-            _log_message_ctx(
-                log_level_t(
-                    (if !transport_dropped.is_null()
-                        && *transport_dropped as ::core::ffi::c_int != 0
-                    {
-                        log_level_t::LOG_LEVEL_DEBUG.0 as ::core::ffi::c_int
-                    } else {
-                        log_level_t::LOG_LEVEL_ERROR.0 as ::core::ffi::c_int
-                    }) as ::core::ffi::c_uint,
-                ),
-                LOG_COMPONENT,
-                _log_stream_name,
-                b"ONVIF request %s failed after %d attempt%s (last attempt: curl=%d, HTTP=%ld, elapsed=%.3fs, new connections=%ld): %s\0"
-                    .as_ptr() as *const ::core::ffi::c_char,
-                action,
-                attempts,
-                if attempts == 1 as ::core::ffi::c_int {
-                    b"\0".as_ptr() as *const ::core::ffi::c_char
+        _log_message_ctx(
+            log_level_t::LOG_LEVEL_DEBUG,
+            LOG_COMPONENT,
+            _log_stream_name,
+            b"ONVIF request %s: camera closed the connection without a response (curl=%d); retrying on the same subscription (attempt %d/%d)\0"
+                .as_ptr() as *const ::core::ffi::c_char,
+            action,
+            status.curl_code.0 as ::core::ffi::c_int,
+            attempts + 1 as ::core::ffi::c_int,
+            6 as ::core::ffi::c_int,
+        );
+        usleep((ONVIF_PULL_DROP_RETRY_DELAY_MS * 1000 as ::core::ffi::c_int) as __useconds_t);
+    }
+    free(target_url as *mut ::core::ffi::c_void);
+    pthread_mutex_unlock(lock);
+    if !transport_dropped.is_null() {
+        *transport_dropped =
+            response.is_null() && is_transport_drop(&raw mut status) as ::core::ffi::c_int != 0;
+    }
+    if response.is_null() && status.curl_code.0 != CURLcode::CURLE_OK.0 {
+        _log_message_ctx(
+            log_level_t(
+                (if !transport_dropped.is_null()
+                    && *transport_dropped as ::core::ffi::c_int != 0
+                {
+                    log_level_t::LOG_LEVEL_DEBUG.0 as ::core::ffi::c_int
                 } else {
-                    b"s\0".as_ptr() as *const ::core::ffi::c_char
-                },
-                status.curl_code.0 as ::core::ffi::c_int,
-                status.http_code,
-                status.elapsed,
-                status.new_connections,
-                curl_easy_strerror(status.curl_code),
-            );
-        }
-        return response;
+                    log_level_t::LOG_LEVEL_ERROR.0 as ::core::ffi::c_int
+                }) as ::core::ffi::c_uint,
+            ),
+            LOG_COMPONENT,
+            _log_stream_name,
+            b"ONVIF request %s failed after %d attempt%s (last attempt: curl=%d, HTTP=%ld, elapsed=%.3fs, new connections=%ld): %s\0"
+                .as_ptr() as *const ::core::ffi::c_char,
+            action,
+            attempts,
+            if attempts == 1 as ::core::ffi::c_int {
+                b"\0".as_ptr() as *const ::core::ffi::c_char
+            } else {
+                b"s\0".as_ptr() as *const ::core::ffi::c_char
+            },
+            status.curl_code.0 as ::core::ffi::c_int,
+            status.http_code,
+            status.elapsed,
+            status.new_connections,
+            curl_easy_strerror(status.curl_code),
+        );
     }
-    if !strchr(
-        &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-        ':' as ::core::ffi::c_int,
-    )
-    .is_null()
-        || strncmp(
-            &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-            b"//\0".as_ptr() as *const ::core::ffi::c_char,
-            2 as size_t,
-        ) == 0 as ::core::ffi::c_int
-    {
-        return ::core::ptr::null_mut::<::core::ffi::c_char>();
-    }
-    let mut last_slash: *const ::core::ffi::c_char = strrchr(
-        &raw mut (*subscription).subscription_address as *mut ::core::ffi::c_char,
-        '/' as ::core::ffi::c_int,
-    );
-    if last_slash.is_null()
-        || *last_slash.offset(1isize) as ::core::ffi::c_int == '\0' as ::core::ffi::c_int
-    {
-        return ::core::ptr::null_mut::<::core::ffi::c_char>();
-    }
-    return send_onvif_request(
-        &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
-        &raw mut (*subscription).username as *mut ::core::ffi::c_char,
-        &raw mut (*subscription).password as *mut ::core::ffi::c_char,
-        request_body,
-        last_slash.offset(1 as ::core::ffi::c_int as isize),
-        operation,
-    );
+    return response;
 }
 unsafe extern "C" fn renew_subscription_locked(
     mut subscription: *mut onvif_subscription_t,
@@ -2381,6 +4205,7 @@ unsafe extern "C" fn renew_subscription_locked(
         request_body,
         onvif_operation_t::ONVIF_OPERATION_RENEW,
         ::core::ptr::null_mut::<bool>(),
+        ::core::ptr::null::<::core::ffi::c_char>(),
     );
     if response.is_null() {
         return r#false != 0;
@@ -2388,23 +4213,33 @@ unsafe extern "C" fn renew_subscription_locked(
     let mut lease_seconds: ::core::ffi::c_int = subscription_lease_seconds(response);
     free(response as *mut ::core::ffi::c_void);
     apply_subscription_lease(subscription, lease_seconds);
+    let mut camera_id: [::core::ffi::c_char; 512] = [0; 512];
+    onvif_camera_log_id(
+        &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+        &raw mut camera_id as *mut ::core::ffi::c_char,
+        ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+    );
     _log_message_ctx(
         log_level_t::LOG_LEVEL_DEBUG,
         LOG_COMPONENT,
         _log_stream_name,
         b"Renewed ONVIF subscription for %s for %d seconds\0".as_ptr()
             as *const ::core::ffi::c_char,
-        &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+        &raw mut camera_id as *mut ::core::ffi::c_char,
         lease_seconds,
     );
     return r#true != 0;
 }
 unsafe extern "C" fn unsubscribe_subscription_locked(mut subscription: *mut onvif_subscription_t) {
-    if subscription.is_null()
-        || !(*subscription).active
+    if subscription.is_null() {
+        return;
+    }
+    if !(*subscription).active
         || (*subscription).subscription_address[0usize] as ::core::ffi::c_int
             == '\0' as ::core::ffi::c_int
     {
+        (*subscription).active = r#false != 0;
+        release_subscription_curl(subscription);
         return;
     }
     let mut request_body: *const ::core::ffi::c_char =
@@ -2415,6 +4250,13 @@ unsafe extern "C" fn unsubscribe_subscription_locked(mut subscription: *mut onvi
         request_body,
         onvif_operation_t::ONVIF_OPERATION_UNSUBSCRIBE,
         ::core::ptr::null_mut::<bool>(),
+        ::core::ptr::null::<::core::ffi::c_char>(),
+    );
+    let mut camera_id: [::core::ffi::c_char; 512] = [0; 512];
+    onvif_camera_log_id(
+        &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+        &raw mut camera_id as *mut ::core::ffi::c_char,
+        ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
     );
     if !response.is_null() {
         free(response as *mut ::core::ffi::c_void);
@@ -2423,7 +4265,7 @@ unsafe extern "C" fn unsubscribe_subscription_locked(mut subscription: *mut onvi
             LOG_COMPONENT,
             _log_stream_name,
             b"Unsubscribed ONVIF PullPoint for %s\0".as_ptr() as *const ::core::ffi::c_char,
-            &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+            &raw mut camera_id as *mut ::core::ffi::c_char,
         );
     } else {
         _log_message_ctx(
@@ -2432,7 +4274,7 @@ unsafe extern "C" fn unsubscribe_subscription_locked(mut subscription: *mut onvi
             _log_stream_name,
             b"Unable to unsubscribe ONVIF PullPoint for %s\0".as_ptr()
                 as *const ::core::ffi::c_char,
-            &raw mut (*subscription).camera_url as *mut ::core::ffi::c_char,
+            &raw mut camera_id as *mut ::core::ffi::c_char,
         );
     }
     (*subscription).active = r#false != 0;
@@ -2463,6 +4305,7 @@ unsafe extern "C" fn discover_event_service_url(
         );
         return ::core::ptr::null_mut::<::core::ffi::c_char>();
     }
+    let mut response_fallback: *mut ::core::ffi::c_char = strdup(response);
     let mut xml: ezxml_t = ezxml_parse_str(response, strlen(response));
     let mut event_url: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     if !xml.is_null() {
@@ -2524,10 +4367,10 @@ unsafe extern "C" fn discover_event_service_url(
         }
         ezxml_free(xml);
     }
-    if event_url.is_null() {
+    if event_url.is_null() && !response_fallback.is_null() {
         let mut events_ns_0: *const ::core::ffi::c_char =
             b"http://www.onvif.org/ver10/events/wsdl\0".as_ptr() as *const ::core::ffi::c_char;
-        let mut ns_pos: *const ::core::ffi::c_char = strstr(response, events_ns_0);
+        let mut ns_pos: *const ::core::ffi::c_char = strstr(response_fallback, events_ns_0);
         if !ns_pos.is_null() {
             let mut xaddr_open: [*const ::core::ffi::c_char; 3] = [
                 b"<tds:XAddr>\0".as_ptr() as *const ::core::ffi::c_char,
@@ -2556,6 +4399,7 @@ unsafe extern "C" fn discover_event_service_url(
             }
         }
     }
+    free(response_fallback as *mut ::core::ffi::c_void);
     if !event_url.is_null() {
         _log_message_ctx(
             log_level_t::LOG_LEVEL_INFO,
@@ -2575,6 +4419,14 @@ unsafe extern "C" fn discover_event_service_url(
     free(response as *mut ::core::ffi::c_void);
     return event_url;
 }
+unsafe extern "C" fn release_subscription_reservation(mut slot: ::core::ffi::c_int) {
+    pthread_mutex_lock(&raw mut subscription_mutex);
+    subscriptions[slot as usize].reserved = r#false != 0;
+    if !subscriptions[slot as usize].active {
+        subscriptions[slot as usize].camera_url[0usize] = '\0' as ::core::ffi::c_char;
+    }
+    pthread_mutex_unlock(&raw mut subscription_mutex);
+}
 unsafe extern "C" fn get_subscription(
     mut url: *const ::core::ffi::c_char,
     mut username: *const ::core::ffi::c_char,
@@ -2585,6 +4437,7 @@ unsafe extern "C" fn get_subscription(
         pthread_mutex_unlock(&raw mut subscription_mutex);
         return ::core::ptr::null_mut::<onvif_subscription_t>();
     }
+    let mut slot: ::core::ffi::c_int = -1 as ::core::ffi::c_int;
     let mut i: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
     while i < subscription_count {
         if strcmp(
@@ -2603,10 +4456,10 @@ unsafe extern "C" fn get_subscription(
                         log_level_t::LOG_LEVEL_DEBUG,
                         LOG_COMPONENT,
                         _log_stream_name,
-                        b"Renewing ONVIF subscription for %s\0".as_ptr()
-                            as *const ::core::ffi::c_char,
-                        url,
+                        b"Renewing ONVIF subscription\0".as_ptr() as *const ::core::ffi::c_char,
                     );
+                    subscriptions[i as usize].reserved = r#true != 0;
+                    pthread_mutex_unlock(&raw mut subscription_mutex);
                     if !renew_subscription_locked(
                         (&raw mut subscriptions as *mut onvif_subscription_t).offset(i as isize),
                     ) {
@@ -2614,24 +4467,26 @@ unsafe extern "C" fn get_subscription(
                             log_level_t::LOG_LEVEL_WARN,
                             LOG_COMPONENT,
                             _log_stream_name,
-                            b"ONVIF subscription renewal failed for %s; recreating it\0".as_ptr()
+                            b"ONVIF subscription renewal failed; recreating it\0".as_ptr()
                                 as *const ::core::ffi::c_char,
-                            url,
                         );
                         unsubscribe_subscription_locked(
                             (&raw mut subscriptions as *mut onvif_subscription_t)
                                 .offset(i as isize),
                         );
+                        pthread_mutex_lock(&raw mut subscription_mutex);
+                        slot = i;
                         break;
+                    } else {
+                        pthread_mutex_lock(&raw mut subscription_mutex);
+                        subscriptions[i as usize].reserved = r#false != 0;
                     }
                 }
                 _log_message_ctx(
                     log_level_t::LOG_LEVEL_DEBUG,
                     LOG_COMPONENT,
                     _log_stream_name,
-                    b"Reusing existing ONVIF subscription for %s\0".as_ptr()
-                        as *const ::core::ffi::c_char,
-                    url,
+                    b"Reusing existing ONVIF subscription\0".as_ptr() as *const ::core::ffi::c_char,
                 );
                 pthread_mutex_unlock(&raw mut subscription_mutex);
                 return (&raw mut subscriptions as *mut onvif_subscription_t).offset(i as isize);
@@ -2640,35 +4495,73 @@ unsafe extern "C" fn get_subscription(
                     log_level_t::LOG_LEVEL_INFO,
                     LOG_COMPONENT,
                     _log_stream_name,
-                    b"ONVIF subscription for %s is inactive, creating new one\0".as_ptr()
+                    b"ONVIF subscription is inactive, creating new one\0".as_ptr()
                         as *const ::core::ffi::c_char,
-                    url,
                 );
+                subscriptions[i as usize].reserved = r#true != 0;
+                slot = i;
                 break;
             } else {
                 _log_message_ctx(
                     log_level_t::LOG_LEVEL_INFO,
                     LOG_COMPONENT,
                     _log_stream_name,
-                    b"ONVIF subscription for %s expired, replacing it\0".as_ptr()
+                    b"ONVIF subscription expired, replacing it\0".as_ptr()
                         as *const ::core::ffi::c_char,
-                    url,
                 );
+                subscriptions[i as usize].reserved = r#true != 0;
+                pthread_mutex_unlock(&raw mut subscription_mutex);
                 unsubscribe_subscription_locked(
                     (&raw mut subscriptions as *mut onvif_subscription_t).offset(i as isize),
                 );
+                pthread_mutex_lock(&raw mut subscription_mutex);
+                slot = i;
                 break;
             }
         } else {
             i += 1;
         }
     }
+    if slot < 0 as ::core::ffi::c_int {
+        let mut i_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+        while i_0 < subscription_count {
+            if !subscriptions[i_0 as usize].active && !subscriptions[i_0 as usize].reserved {
+                slot = i_0;
+                break;
+            } else {
+                i_0 += 1;
+            }
+        }
+        if slot < 0 as ::core::ffi::c_int && subscription_count < MAX_SUBSCRIPTIONS {
+            let c2rust_fresh0 = subscription_count;
+            subscription_count += 1;
+            slot = c2rust_fresh0;
+        }
+        if slot < 0 as ::core::ffi::c_int {
+            _log_message_ctx(
+                log_level_t::LOG_LEVEL_ERROR,
+                LOG_COMPONENT,
+                _log_stream_name,
+                b"No space for new ONVIF subscription\0".as_ptr() as *const ::core::ffi::c_char,
+            );
+            pthread_mutex_unlock(&raw mut subscription_mutex);
+            return ::core::ptr::null_mut::<onvif_subscription_t>();
+        }
+        subscriptions[slot as usize].reserved = r#true != 0;
+        safe_strcpy(
+            &raw mut (*(&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize))
+                .camera_url as *mut ::core::ffi::c_char,
+            url,
+            ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+            0 as size_t,
+        );
+    }
+    pthread_mutex_unlock(&raw mut subscription_mutex);
     _log_message_ctx(
         log_level_t::LOG_LEVEL_INFO,
         LOG_COMPONENT,
         _log_stream_name,
-        b"Creating new ONVIF subscription for %s\0".as_ptr() as *const ::core::ffi::c_char,
-        url,
+        b"Creating new ONVIF subscription\0".as_ptr() as *const ::core::ffi::c_char,
     );
     let mut request_body: *const ::core::ffi::c_char = b"<CreatePullPointSubscription xmlns=\"http://www.onvif.org/ver10/events/wsdl\"><InitialTerminationTime>PT600S</InitialTerminationTime></CreatePullPointSubscription>\0"
         .as_ptr() as *const ::core::ffi::c_char;
@@ -3190,26 +5083,53 @@ unsafe extern "C" fn get_subscription(
         0,
     ];
     if !discovered_url.is_null() {
-        _log_message_ctx(
-            log_level_t::LOG_LEVEL_INFO,
-            LOG_COMPONENT,
-            _log_stream_name,
-            b"ONVIF: Sending CreatePullPointSubscription to discovered endpoint\0".as_ptr()
-                as *const ::core::ffi::c_char,
-        );
-        safe_strcpy(
-            &raw mut attempted_event_url as *mut ::core::ffi::c_char,
+        let mut discovered_ip: [::core::ffi::c_char; 48] = [0; 48];
+        if subscription_address_matches_camera_host(
+            url,
             discovered_url,
-            ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
-            0 as size_t,
-        );
-        response = send_onvif_request_to_url(
-            discovered_url,
-            username,
-            password,
-            request_body,
-            onvif_operation_t::ONVIF_OPERATION_CREATE_PULLPOINT,
-        );
+            ::core::ptr::null::<::core::ffi::c_char>(),
+            &raw mut discovered_ip as *mut ::core::ffi::c_char,
+        ) {
+            let mut discovered_len: size_t = strlen(discovered_url);
+            if discovered_len < ::core::mem::size_of::<[::core::ffi::c_char; 512]>() {
+                _log_message_ctx(
+                    log_level_t::LOG_LEVEL_INFO,
+                    LOG_COMPONENT,
+                    _log_stream_name,
+                    b"ONVIF: Sending CreatePullPointSubscription to discovered endpoint\0".as_ptr()
+                        as *const ::core::ffi::c_char,
+                );
+                safe_strcpy(
+                    &raw mut attempted_event_url as *mut ::core::ffi::c_char,
+                    discovered_url,
+                    ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+                    0 as size_t,
+                );
+                response = send_onvif_request_to_url(
+                    discovered_url,
+                    username,
+                    password,
+                    request_body,
+                    onvif_operation_t::ONVIF_OPERATION_CREATE_PULLPOINT,
+                );
+            } else {
+                _log_message_ctx(
+                    log_level_t::LOG_LEVEL_WARN,
+                    LOG_COMPONENT,
+                    _log_stream_name,
+                    b"ONVIF: Ignoring oversized discovered event endpoint\0".as_ptr()
+                        as *const ::core::ffi::c_char,
+                );
+            }
+        } else {
+            _log_message_ctx(
+                log_level_t::LOG_LEVEL_WARN,
+                LOG_COMPONENT,
+                _log_stream_name,
+                b"ONVIF: Ignoring discovered event endpoint outside the camera host\0".as_ptr()
+                    as *const ::core::ffi::c_char,
+            );
+        }
         free(discovered_url as *mut ::core::ffi::c_void);
     }
     if response.is_null() {
@@ -3219,15 +5139,15 @@ unsafe extern "C" fn get_subscription(
             b"Events\0".as_ptr() as *const ::core::ffi::c_char,
             ::core::ptr::null::<::core::ffi::c_char>(),
         ];
-        let mut i_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-        while !fallback_services[i_0 as usize].is_null() && response.is_null() {
+        let mut i_1: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+        while !fallback_services[i_1 as usize].is_null() && response.is_null() {
             let mut fallback_url: [::core::ffi::c_char; 512] = [0; 512];
             let mut written: ::core::ffi::c_int = snprintf(
                 &raw mut fallback_url as *mut ::core::ffi::c_char,
                 ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
                 b"%s/onvif/%s\0".as_ptr() as *const ::core::ffi::c_char,
                 url,
-                fallback_services[i_0 as usize],
+                fallback_services[i_1 as usize],
             );
             if !(written < 0 as ::core::ffi::c_int
                 || written as size_t >= ::core::mem::size_of::<[::core::ffi::c_char; 512]>())
@@ -3244,7 +5164,7 @@ unsafe extern "C" fn get_subscription(
                         _log_stream_name,
                         b"ONVIF: Skipping already-tried event endpoint: onvif/%s\0".as_ptr()
                             as *const ::core::ffi::c_char,
-                        fallback_services[i_0 as usize],
+                        fallback_services[i_1 as usize],
                     );
                 } else {
                     _log_message_ctx(
@@ -3253,19 +5173,27 @@ unsafe extern "C" fn get_subscription(
                         _log_stream_name,
                         b"ONVIF: Trying fallback event endpoint: onvif/%s\0".as_ptr()
                             as *const ::core::ffi::c_char,
-                        fallback_services[i_0 as usize],
+                        fallback_services[i_1 as usize],
                     );
                     response = send_onvif_request(
                         url,
                         username,
                         password,
                         request_body,
-                        fallback_services[i_0 as usize],
+                        fallback_services[i_1 as usize],
                         onvif_operation_t::ONVIF_OPERATION_CREATE_PULLPOINT,
                     );
+                    if !response.is_null() {
+                        safe_strcpy(
+                            &raw mut attempted_event_url as *mut ::core::ffi::c_char,
+                            &raw mut fallback_url as *mut ::core::ffi::c_char,
+                            ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+                            0 as size_t,
+                        );
+                    }
                 }
             }
-            i_0 += 1;
+            i_1 += 1;
         }
     }
     if response.is_null() {
@@ -3276,41 +5204,99 @@ unsafe extern "C" fn get_subscription(
             b"Failed to create subscription on any endpoint\0".as_ptr()
                 as *const ::core::ffi::c_char,
         );
-        pthread_mutex_unlock(&raw mut subscription_mutex);
+        release_subscription_reservation(slot);
         return ::core::ptr::null_mut::<onvif_subscription_t>();
     }
-    let mut subscription_address: *mut ::core::ffi::c_char = extract_subscription_address(response);
+    let mut subscription_address: *mut ::core::ffi::c_char =
+        ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut reference_parameters: *mut ::core::ffi::c_char =
+        ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut reference_namespaces: *mut ::core::ffi::c_char =
+        ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut parsed: bool = extract_subscription_endpoint_reference(
+        response,
+        &raw mut subscription_address,
+        &raw mut reference_parameters,
+        &raw mut reference_namespaces,
+    );
     let mut lease_seconds: ::core::ffi::c_int = subscription_lease_seconds(response);
     free(response as *mut ::core::ffi::c_void);
-    if subscription_address.is_null() {
+    if !parsed {
         _log_message_ctx(
             log_level_t::LOG_LEVEL_ERROR,
             LOG_COMPONENT,
             _log_stream_name,
-            b"Failed to extract subscription address\0".as_ptr() as *const ::core::ffi::c_char,
+            b"Failed to extract subscription endpoint reference\0".as_ptr()
+                as *const ::core::ffi::c_char,
         );
-        pthread_mutex_unlock(&raw mut subscription_mutex);
+        release_subscription_reservation(slot);
         return ::core::ptr::null_mut::<onvif_subscription_t>();
     }
-    let mut slot: ::core::ffi::c_int = -1 as ::core::ffi::c_int;
-    let mut i_1: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-    while i_1 < subscription_count {
-        if !subscriptions[i_1 as usize].active {
-            slot = i_1;
-            break;
-        } else {
-            i_1 += 1;
-        }
+    if strlen(subscription_address) >= ::core::mem::size_of::<[::core::ffi::c_char; 512]>()
+        || !reference_parameters.is_null()
+            && strlen(reference_parameters) >= ::core::mem::size_of::<[::core::ffi::c_char; 2048]>()
+        || !reference_namespaces.is_null()
+            && strlen(reference_namespaces) >= ::core::mem::size_of::<[::core::ffi::c_char; 1024]>()
+    {
+        _log_message_ctx(
+            log_level_t::LOG_LEVEL_WARN,
+            LOG_COMPONENT,
+            _log_stream_name,
+            b"ONVIF subscription endpoint reference exceeds local capacity; rejecting it\0".as_ptr()
+                as *const ::core::ffi::c_char,
+        );
+        free(subscription_address as *mut ::core::ffi::c_void);
+        free(reference_parameters as *mut ::core::ffi::c_void);
+        free(reference_namespaces as *mut ::core::ffi::c_void);
+        release_subscription_reservation(slot);
+        return ::core::ptr::null_mut::<onvif_subscription_t>();
     }
-    if slot == -1 as ::core::ffi::c_int && subscription_count < MAX_SUBSCRIPTIONS {
-        let c2rust_fresh0 = subscription_count;
-        subscription_count += 1;
-        slot = c2rust_fresh0;
+    let mut subscription_ip: [::core::ffi::c_char; 48] = [0; 48];
+    let mut target: *mut ::core::ffi::c_char = resolve_subscription_target(
+        &raw mut attempted_event_url as *mut ::core::ffi::c_char,
+        subscription_address,
+    );
+    let mut authorized: bool = !target.is_null()
+        && subscription_address_matches_camera_host(
+            url,
+            target,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+            &raw mut subscription_ip as *mut ::core::ffi::c_char,
+        ) as ::core::ffi::c_int
+            != 0;
+    free(target as *mut ::core::ffi::c_void);
+    if !authorized {
+        _log_message_ctx(
+            log_level_t::LOG_LEVEL_WARN,
+            LOG_COMPONENT,
+            _log_stream_name,
+            b"Rejected ONVIF subscription endpoint with a different scheme/host or invalid port\0"
+                .as_ptr() as *const ::core::ffi::c_char,
+        );
+        free(subscription_address as *mut ::core::ffi::c_void);
+        free(reference_parameters as *mut ::core::ffi::c_void);
+        free(reference_namespaces as *mut ::core::ffi::c_void);
+        release_subscription_reservation(slot);
+        return ::core::ptr::null_mut::<onvif_subscription_t>();
     }
+    pthread_mutex_lock(&raw mut subscription_mutex);
     if slot >= 0 as ::core::ffi::c_int {
-        release_subscription_curl(
+        let mut slot_lock: *mut pthread_mutex_t = subscription_lock(
             (&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize),
         );
+        if slot_lock.is_null() {
+            free(subscription_address as *mut ::core::ffi::c_void);
+            free(reference_parameters as *mut ::core::ffi::c_void);
+            free(reference_namespaces as *mut ::core::ffi::c_void);
+            subscriptions[slot as usize].reserved = r#false != 0;
+            pthread_mutex_unlock(&raw mut subscription_mutex);
+            return ::core::ptr::null_mut::<onvif_subscription_t>();
+        }
+        pthread_mutex_lock(slot_lock);
+        if !subscriptions[slot as usize].curl.is_null() {
+            curl_easy_cleanup(subscriptions[slot as usize].curl);
+            subscriptions[slot as usize].curl = NULL as *mut ::core::ffi::c_void;
+        }
         memset(
             (&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize)
                 as *mut ::core::ffi::c_void,
@@ -3345,11 +5331,46 @@ unsafe extern "C" fn get_subscription(
             ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
             0 as size_t,
         );
+        if !reference_parameters.is_null() {
+            safe_strcpy(
+                &raw mut (*(&raw mut subscriptions as *mut onvif_subscription_t)
+                    .offset(slot as isize))
+                .reference_parameters as *mut ::core::ffi::c_char,
+                reference_parameters,
+                ::core::mem::size_of::<[::core::ffi::c_char; 2048]>(),
+                0 as size_t,
+            );
+        }
+        if !reference_namespaces.is_null() {
+            safe_strcpy(
+                &raw mut (*(&raw mut subscriptions as *mut onvif_subscription_t)
+                    .offset(slot as isize))
+                .reference_namespaces as *mut ::core::ffi::c_char,
+                reference_namespaces,
+                ::core::mem::size_of::<[::core::ffi::c_char; 1024]>(),
+                0 as size_t,
+            );
+        }
+        safe_strcpy(
+            &raw mut (*(&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize))
+                .service_url as *mut ::core::ffi::c_char,
+            &raw mut attempted_event_url as *mut ::core::ffi::c_char,
+            ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+            0 as size_t,
+        );
+        safe_strcpy(
+            &raw mut (*(&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize))
+                .subscription_ip as *mut ::core::ffi::c_char,
+            &raw mut subscription_ip as *mut ::core::ffi::c_char,
+            ::core::mem::size_of::<[::core::ffi::c_char; 48]>(),
+            0 as size_t,
+        );
         apply_subscription_lease(
             (&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize),
             lease_seconds,
         );
         subscriptions[slot as usize].active = r#true != 0;
+        pthread_mutex_unlock(slot_lock);
         _log_message_ctx(
             log_level_t::LOG_LEVEL_INFO,
             LOG_COMPONENT,
@@ -3359,6 +5380,8 @@ unsafe extern "C" fn get_subscription(
             lease_seconds,
         );
         free(subscription_address as *mut ::core::ffi::c_void);
+        free(reference_parameters as *mut ::core::ffi::c_void);
+        free(reference_namespaces as *mut ::core::ffi::c_void);
         pthread_mutex_unlock(&raw mut subscription_mutex);
         return (&raw mut subscriptions as *mut onvif_subscription_t).offset(slot as isize);
     }
@@ -3369,6 +5392,8 @@ unsafe extern "C" fn get_subscription(
         b"No space for new ONVIF subscription\0".as_ptr() as *const ::core::ffi::c_char,
     );
     free(subscription_address as *mut ::core::ffi::c_void);
+    free(reference_parameters as *mut ::core::ffi::c_void);
+    free(reference_namespaces as *mut ::core::ffi::c_void);
     pthread_mutex_unlock(&raw mut subscription_mutex);
     return ::core::ptr::null_mut::<onvif_subscription_t>();
 }
@@ -3391,6 +5416,12 @@ unsafe extern "C" fn note_pull_failure(mut camera_url: *const ::core::ffi::c_cha
                 (*subscription).first_pull_failure_time = now;
             }
             (*subscription).consecutive_pull_failures += 1;
+            let mut camera_id: [::core::ffi::c_char; 512] = [0; 512];
+            onvif_camera_log_id(
+                camera_url,
+                &raw mut camera_id as *mut ::core::ffi::c_char,
+                ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+            );
             if (*subscription).consecutive_pull_failures == ONVIF_PULL_FAILURE_WARN_COUNT {
                 _log_message_ctx(
                     log_level_t::LOG_LEVEL_WARN,
@@ -3398,7 +5429,7 @@ unsafe extern "C" fn note_pull_failure(mut camera_url: *const ::core::ffi::c_cha
                     _log_stream_name,
                     b"ONVIF PullPoint for %s has failed %d consecutive pulls; retaining the same subscription\0"
                         .as_ptr() as *const ::core::ffi::c_char,
-                    camera_url,
+                    &raw mut camera_id as *mut ::core::ffi::c_char,
                     (*subscription).consecutive_pull_failures,
                 );
             }
@@ -3412,10 +5443,14 @@ unsafe extern "C" fn note_pull_failure(mut camera_url: *const ::core::ffi::c_cha
                     _log_stream_name,
                     b"ONVIF PullPoint for %s has not completed a pull for %d seconds; unsubscribing before refresh\0"
                         .as_ptr() as *const ::core::ffi::c_char,
-                    camera_url,
+                    &raw mut camera_id as *mut ::core::ffi::c_char,
                     120 as ::core::ffi::c_int,
                 );
+                (*subscription).reserved = r#true != 0;
+                pthread_mutex_unlock(&raw mut subscription_mutex);
                 unsubscribe_subscription_locked(subscription);
+                pthread_mutex_lock(&raw mut subscription_mutex);
+                (*subscription).reserved = r#false != 0;
             }
             break;
         }
@@ -3436,13 +5471,19 @@ unsafe extern "C" fn note_pull_success(mut camera_url: *const ::core::ffi::c_cha
             i += 1;
         } else {
             if (*subscription).consecutive_pull_failures >= ONVIF_PULL_FAILURE_WARN_COUNT {
+                let mut camera_id: [::core::ffi::c_char; 512] = [0; 512];
+                onvif_camera_log_id(
+                    camera_url,
+                    &raw mut camera_id as *mut ::core::ffi::c_char,
+                    ::core::mem::size_of::<[::core::ffi::c_char; 512]>(),
+                );
                 _log_message_ctx(
                     log_level_t::LOG_LEVEL_INFO,
                     LOG_COMPONENT,
                     _log_stream_name,
                     b"ONVIF PullPoint for %s recovered after %d failed pulls\0".as_ptr()
                         as *const ::core::ffi::c_char,
-                    camera_url,
+                    &raw mut camera_id as *mut ::core::ffi::c_char,
                     (*subscription).consecutive_pull_failures,
                 );
             }
@@ -3577,6 +5618,15 @@ unsafe extern "C" fn normalize_object_class(
     {
         return b"person\0".as_ptr() as *const ::core::ffi::c_char;
     }
+    if ci_contains(raw, b"motorcycle\0".as_ptr() as *const ::core::ffi::c_char)
+        as ::core::ffi::c_int
+        != 0
+        || ci_contains(raw, b"motorbike\0".as_ptr() as *const ::core::ffi::c_char)
+            as ::core::ffi::c_int
+            != 0
+    {
+        return b"vehicle\0".as_ptr() as *const ::core::ffi::c_char;
+    }
     if ci_contains(raw, b"nonmotor\0".as_ptr() as *const ::core::ffi::c_char) as ::core::ffi::c_int
         != 0
         || ci_contains(raw, b"bicycle\0".as_ptr() as *const ::core::ffi::c_char)
@@ -3611,6 +5661,63 @@ unsafe extern "C" fn normalize_object_class(
         return b"animal\0".as_ptr() as *const ::core::ffi::c_char;
     }
     return ::core::ptr::null::<::core::ffi::c_char>();
+}
+unsafe extern "C" fn is_recognized_class_flag_name(mut name: *const ::core::ffi::c_char) -> bool {
+    if name.is_null() {
+        return r#false != 0;
+    }
+    static mut flags: [*const ::core::ffi::c_char; 42] = [
+        b"Human\0".as_ptr() as *const ::core::ffi::c_char,
+        b"People\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Person\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Pedestrian\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Vehicle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Car\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Motorcycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Motorbike\0".as_ptr() as *const ::core::ffi::c_char,
+        b"NonMotor\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Bicycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Bike\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Cycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Face\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Animal\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Dog\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Cat\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Pet\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsHuman\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsPeople\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsPerson\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsPedestrian\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsVehicle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsCar\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsMotorcycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsMotorbike\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsNonMotor\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsBicycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsBike\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsCycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsFace\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsAnimal\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsDog\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsCat\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsPet\0".as_ptr() as *const ::core::ffi::c_char,
+        b"HumanDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        b"PeopleDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        b"PersonDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        b"VehicleDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        b"CarDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        b"FaceDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        b"AnimalDetect\0".as_ptr() as *const ::core::ffi::c_char,
+        ::core::ptr::null::<::core::ffi::c_char>(),
+    ];
+    let mut i: size_t = 0 as size_t;
+    while !flags[i].is_null() {
+        if strcasecmp(name, flags[i]) == 0 as ::core::ffi::c_int {
+            return r#true != 0;
+        }
+        i = i.wrapping_add(1);
+    }
+    return r#false != 0;
 }
 unsafe extern "C" fn find_object_class(
     mut node: ezxml_t,
@@ -3661,6 +5768,7 @@ unsafe extern "C" fn find_object_class(
                     == 0 as ::core::ffi::c_int
                     || strcmp(value, b"1\0".as_ptr() as *const ::core::ffi::c_char)
                         == 0 as ::core::ffi::c_int)
+                && is_recognized_class_flag_name(name) as ::core::ffi::c_int != 0
             {
                 let mut cls_0: *const ::core::ffi::c_char = normalize_object_class(name);
                 if !cls_0.is_null() {
@@ -3699,6 +5807,37 @@ unsafe extern "C" fn value_is_true(mut value: *const ::core::ffi::c_char) -> boo
         == 0 as ::core::ffi::c_int
         || strcmp(value, b"1\0".as_ptr() as *const ::core::ffi::c_char) == 0 as ::core::ffi::c_int;
 }
+unsafe extern "C" fn is_asserted_item_name(mut name: *const ::core::ffi::c_char) -> bool {
+    if name.is_null() {
+        return r#false != 0;
+    }
+    static mut state_names: [*const ::core::ffi::c_char; 16] = [
+        b"IsMotion\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Motion\0".as_ptr() as *const ::core::ffi::c_char,
+        b"MotionAlarm\0".as_ptr() as *const ::core::ffi::c_char,
+        b"State\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Active\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Detected\0".as_ptr() as *const ::core::ffi::c_char,
+        b"IsActive\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Person\0".as_ptr() as *const ::core::ffi::c_char,
+        b"People\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Human\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Vehicle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Car\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Bicycle\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Face\0".as_ptr() as *const ::core::ffi::c_char,
+        b"Animal\0".as_ptr() as *const ::core::ffi::c_char,
+        ::core::ptr::null::<::core::ffi::c_char>(),
+    ];
+    let mut i: size_t = 0 as size_t;
+    while !state_names[i].is_null() {
+        if strcasecmp(name, state_names[i]) == 0 as ::core::ffi::c_int {
+            return r#true != 0;
+        }
+        i = i.wrapping_add(1);
+    }
+    return is_recognized_class_flag_name(name);
+}
 unsafe extern "C" fn data_has_asserted_item(mut node: ezxml_t, mut in_data: bool) -> bool {
     let mut c: ezxml_t = if !node.is_null() {
         (*node).child
@@ -3716,6 +5855,11 @@ unsafe extern "C" fn data_has_asserted_item(mut node: ezxml_t, mut in_data: bool
                 local_name(c),
                 b"SimpleItem\0".as_ptr() as *const ::core::ffi::c_char,
             ) == 0 as ::core::ffi::c_int
+            && is_asserted_item_name(ezxml_attr(
+                c,
+                b"Name\0".as_ptr() as *const ::core::ffi::c_char,
+            )) as ::core::ffi::c_int
+                != 0
             && value_is_true(ezxml_attr(
                 c,
                 b"Value\0".as_ptr() as *const ::core::ffi::c_char,
@@ -3792,6 +5936,164 @@ unsafe extern "C" fn xml_find_active_motion(
     }
     return any;
 }
+unsafe extern "C" fn malformed_motion_element_asserted(
+    mut response: *const ::core::ffi::c_char,
+) -> bool {
+    let mut tag: *const ::core::ffi::c_char = strchr(response, '<' as ::core::ffi::c_int);
+    while !tag.is_null() {
+        let mut end: *const ::core::ffi::c_char = tag.offset(1 as ::core::ffi::c_int as isize);
+        while *end as ::core::ffi::c_int != 0
+            && *end as ::core::ffi::c_int != '<' as ::core::ffi::c_int
+            && *end as ::core::ffi::c_int != '>' as ::core::ffi::c_int
+        {
+            end = end.offset(1);
+        }
+        let mut name: *const ::core::ffi::c_char = tag.offset(1 as ::core::ffi::c_int as isize);
+        let mut name_end: *const ::core::ffi::c_char = name;
+        while name_end < end
+            && *name_end as ::core::ffi::c_int != ' ' as ::core::ffi::c_int
+            && *name_end as ::core::ffi::c_int != '\t' as ::core::ffi::c_int
+            && *name_end as ::core::ffi::c_int != '\r' as ::core::ffi::c_int
+            && *name_end as ::core::ffi::c_int != '\n' as ::core::ffi::c_int
+            && *name_end as ::core::ffi::c_int != '/' as ::core::ffi::c_int
+        {
+            name_end = name_end.offset(1);
+        }
+        let mut local: *const ::core::ffi::c_char = memchr(
+            name as *const ::core::ffi::c_void,
+            ':' as ::core::ffi::c_int,
+            name_end.offset_from(name) as size_t,
+        ) as *const ::core::ffi::c_char;
+        local = if !local.is_null() {
+            local.offset(1 as ::core::ffi::c_int as isize)
+        } else {
+            name
+        };
+        if !(name_end.offset_from(local) != 6isize
+            || strncasecmp(
+                local,
+                b"Motion\0".as_ptr() as *const ::core::ffi::c_char,
+                6 as size_t,
+            ) != 0 as ::core::ffi::c_int)
+        {
+            let mut p: *const ::core::ffi::c_char = name_end;
+            while p < end {
+                while p < end
+                    && *(*__ctype_b_loc())
+                        .offset(*p as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+                        as ::core::ffi::c_int
+                        & C2Rust_Unnamed_0::_ISspace.0 as ::core::ffi::c_int
+                            as ::core::ffi::c_ushort as ::core::ffi::c_int
+                        != 0
+                {
+                    p = p.offset(1);
+                }
+                if p >= end
+                    || *p as ::core::ffi::c_int == '/' as ::core::ffi::c_int
+                    || *p as ::core::ffi::c_int == '>' as ::core::ffi::c_int
+                {
+                    break;
+                }
+                let mut attr_name: *const ::core::ffi::c_char = p;
+                while p < end
+                    && *(*__ctype_b_loc())
+                        .offset(*p as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+                        as ::core::ffi::c_int
+                        & C2Rust_Unnamed_0::_ISspace.0 as ::core::ffi::c_int
+                            as ::core::ffi::c_ushort as ::core::ffi::c_int
+                        == 0
+                    && *p as ::core::ffi::c_int != '=' as ::core::ffi::c_int
+                    && *p as ::core::ffi::c_int != '/' as ::core::ffi::c_int
+                    && *p as ::core::ffi::c_int != '>' as ::core::ffi::c_int
+                {
+                    p = p.offset(1);
+                }
+                let mut attr_name_end: *const ::core::ffi::c_char = p;
+                while p < end
+                    && *(*__ctype_b_loc())
+                        .offset(*p as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+                        as ::core::ffi::c_int
+                        & C2Rust_Unnamed_0::_ISspace.0 as ::core::ffi::c_int
+                            as ::core::ffi::c_ushort as ::core::ffi::c_int
+                        != 0
+                {
+                    p = p.offset(1);
+                }
+                if p >= end || *p as ::core::ffi::c_int != '=' as ::core::ffi::c_int {
+                    while p < end
+                        && *(*__ctype_b_loc())
+                            .offset(*p as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+                            as ::core::ffi::c_int
+                            & C2Rust_Unnamed_0::_ISspace.0 as ::core::ffi::c_int
+                                as ::core::ffi::c_ushort
+                                as ::core::ffi::c_int
+                            == 0
+                        && *p as ::core::ffi::c_int != '>' as ::core::ffi::c_int
+                    {
+                        p = p.offset(1);
+                    }
+                } else {
+                    p = p.offset(1);
+                    while p < end
+                        && *(*__ctype_b_loc())
+                            .offset(*p as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+                            as ::core::ffi::c_int
+                            & C2Rust_Unnamed_0::_ISspace.0 as ::core::ffi::c_int
+                                as ::core::ffi::c_ushort
+                                as ::core::ffi::c_int
+                            != 0
+                    {
+                        p = p.offset(1);
+                    }
+                    if p >= end
+                        || *p as ::core::ffi::c_int != '"' as ::core::ffi::c_int
+                            && *p as ::core::ffi::c_int != '\'' as ::core::ffi::c_int
+                    {
+                        continue;
+                    }
+                    let c2rust_fresh4 = p;
+                    p = p.offset(1);
+                    let mut quote: ::core::ffi::c_char = *c2rust_fresh4;
+                    let mut attr_val: *const ::core::ffi::c_char = p;
+                    while p < end && *p as ::core::ffi::c_int != quote as ::core::ffi::c_int {
+                        p = p.offset(1);
+                    }
+                    if p >= end {
+                        break;
+                    }
+                    let mut attr_val_end: *const ::core::ffi::c_char = p;
+                    if attr_name_end.offset_from(attr_name) == 5isize
+                        && strncasecmp(
+                            attr_name,
+                            b"Value\0".as_ptr() as *const ::core::ffi::c_char,
+                            5 as size_t,
+                        ) == 0 as ::core::ffi::c_int
+                    {
+                        let mut vlen: size_t = attr_val_end.offset_from(attr_val) as size_t;
+                        if vlen == 4 as size_t
+                            && strncasecmp(
+                                attr_val,
+                                b"true\0".as_ptr() as *const ::core::ffi::c_char,
+                                4 as size_t,
+                            ) == 0 as ::core::ffi::c_int
+                            || vlen == 1 as size_t
+                                && *attr_val.offset(0isize) as ::core::ffi::c_int
+                                    == '1' as ::core::ffi::c_int
+                        {
+                            return r#true != 0;
+                        }
+                    }
+                    p = p.offset(1);
+                }
+            }
+        }
+        tag = strchr(
+            tag.offset(1 as ::core::ffi::c_int as isize),
+            '<' as ::core::ffi::c_int,
+        );
+    }
+    return r#false != 0;
+}
 unsafe extern "C" fn has_motion_event(
     mut response: *const ::core::ffi::c_char,
     mut label: *mut ::core::ffi::c_char,
@@ -3828,7 +6130,15 @@ unsafe extern "C" fn has_motion_event(
         return r#false != 0;
     }
     let mut xml: ezxml_t = ezxml_parse_str(copy, strlen(copy));
-    if xml.is_null() {
+    let mut parse_error: *const ::core::ffi::c_char = if !xml.is_null() {
+        ezxml_error(xml)
+    } else {
+        ::core::ptr::null::<::core::ffi::c_char>()
+    };
+    if xml.is_null()
+        || !parse_error.is_null()
+            && *parse_error.offset(0isize) as ::core::ffi::c_int != '\0' as ::core::ffi::c_int
+    {
         _log_message_ctx(
             log_level_t::LOG_LEVEL_DEBUG,
             LOG_COMPONENT,
@@ -3836,26 +6146,10 @@ unsafe extern "C" fn has_motion_event(
             b"ONVIF Detection: failed to parse PullMessages response, using fallback heuristic\0"
                 .as_ptr() as *const ::core::ffi::c_char,
         );
-        let mut fallback: bool = !strstr(
-            response,
-            b"Value=\"true\"\0".as_ptr() as *const ::core::ffi::c_char,
-        )
-        .is_null()
-            || !strstr(
-                response,
-                b"Value='true'\0".as_ptr() as *const ::core::ffi::c_char,
-            )
-            .is_null()
-            || !strstr(
-                response,
-                b"Value=\"1\"\0".as_ptr() as *const ::core::ffi::c_char,
-            )
-            .is_null()
-            || !strstr(
-                response,
-                b"Value='1'\0".as_ptr() as *const ::core::ffi::c_char,
-            )
-            .is_null();
+        if !xml.is_null() {
+            ezxml_free(xml);
+        }
+        let mut fallback: bool = malformed_motion_element_asserted(response);
         if fallback as ::core::ffi::c_int != 0 && !label.is_null() && label_sz > 0 as size_t {
             safe_strcpy(
                 label,
@@ -3879,387 +6173,33 @@ unsafe extern "C" fn store_lpr_notifications(
     if response.is_null() || stream_name.is_null() || *stream_name.offset(0isize) == 0 {
         return;
     }
-    let mut events: [onvif_lpr_event_t; 16] = [
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t(0 as ::core::ffi::c_int as ::core::ffi::c_uint),
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-        onvif_lpr_event_t {
-            source: onvif_lpr_source_t::ONVIF_LPR_SOURCE_PROFILE_M,
-            asserted: false,
-            observed_at_ms: 0,
-            topic: [0; 256],
-            plate: [0; 64],
-            has_confidence: false,
-            confidence: 0.,
-            country: [0; 64],
-            region: [0; 64],
-            plate_type: [0; 64],
-            direction: [0; 64],
-            lane: [0; 64],
-            vehicle_type: [0; 64],
-            vehicle_color: [0; 64],
-            object_id: [0; 96],
-            correlation_id: [0; 96],
-            has_bounding_box: false,
-            bbox_left: 0.,
-            bbox_top: 0.,
-            bbox_right: 0.,
-            bbox_bottom: 0.,
-        },
-    ];
+    if !ci_contains(
+        response,
+        b"LicensePlate\0".as_ptr() as *const ::core::ffi::c_char,
+    ) && !ci_contains(response, b"ANPR\0".as_ptr() as *const ::core::ffi::c_char)
+        && !ci_contains(response, b"ALPR\0".as_ptr() as *const ::core::ffi::c_char)
+        && !ci_contains(response, b"LPR\0".as_ptr() as *const ::core::ffi::c_char)
+    {
+        return;
+    }
+    let events_size: size_t = (C2Rust_Unnamed_2::MAX_LPR_EVENTS_PER_PULL.0 as ::core::ffi::c_int
+        as size_t)
+        .wrapping_mul(::core::mem::size_of::<onvif_lpr_event_t>());
+    let mut events: *mut onvif_lpr_event_t = calloc(
+        C2Rust_Unnamed_2::MAX_LPR_EVENTS_PER_PULL.0 as ::core::ffi::c_int as size_t,
+        ::core::mem::size_of::<onvif_lpr_event_t>(),
+    ) as *mut onvif_lpr_event_t;
+    if events.is_null() {
+        return;
+    }
     let mut count: ::core::ffi::c_int = onvif_parse_lpr_events(
         response,
-        &raw mut events as *mut onvif_lpr_event_t,
-        ::core::mem::size_of::<[onvif_lpr_event_t; 16]>()
-            .wrapping_div(::core::mem::size_of::<onvif_lpr_event_t>()),
+        events,
+        C2Rust_Unnamed_2::MAX_LPR_EVENTS_PER_PULL.0 as ::core::ffi::c_int as size_t,
     );
     if count <= 0 as ::core::ffi::c_int {
-        secure_clear(
-            &raw mut events as *mut onvif_lpr_event_t as *mut ::core::ffi::c_void,
-            ::core::mem::size_of::<[onvif_lpr_event_t; 16]>(),
-        );
+        secure_clear(events as *mut ::core::ffi::c_void, events_size);
+        free(events as *mut ::core::ffi::c_void);
         return;
     }
     if lpr_crypto_key_available() == 0 {
@@ -4273,10 +6213,8 @@ unsafe extern "C" fn store_lpr_notifications(
                     .as_ptr() as *const ::core::ffi::c_char,
             );
         }
-        secure_clear(
-            &raw mut events as *mut onvif_lpr_event_t as *mut ::core::ffi::c_void,
-            ::core::mem::size_of::<[onvif_lpr_event_t; 16]>(),
-        );
+        secure_clear(events as *mut ::core::ffi::c_void, events_size);
+        free(events as *mut ::core::ffi::c_void);
         return;
     }
     let mut stream: stream_config_t = stream_config_t {
@@ -4353,10 +6291,8 @@ unsafe extern "C" fn store_lpr_notifications(
             b"Cannot associate ONVIF LPR notifications with stream identity\0".as_ptr()
                 as *const ::core::ffi::c_char,
         );
-        secure_clear(
-            &raw mut events as *mut onvif_lpr_event_t as *mut ::core::ffi::c_void,
-            ::core::mem::size_of::<[onvif_lpr_event_t; 16]>(),
-        );
+        secure_clear(events as *mut ::core::ffi::c_void, events_size);
+        free(events as *mut ::core::ffi::c_void);
         return;
     }
     let mut recording_id: uint64_t = get_current_recording_id_for_stream(stream_name);
@@ -4428,7 +6364,7 @@ unsafe extern "C" fn store_lpr_notifications(
         if db_lpr_read_from_onvif(
             &raw mut stream.camera_uuid as *mut ::core::ffi::c_char,
             stream_name,
-            (&raw mut events as *mut onvif_lpr_event_t).offset(i as isize),
+            events.offset(i as isize),
             &raw mut input,
         ) != 0 as ::core::ffi::c_int
         {
@@ -4797,10 +6733,8 @@ unsafe extern "C" fn store_lpr_notifications(
         }
         i += 1;
     }
-    secure_clear(
-        &raw mut events as *mut onvif_lpr_event_t as *mut ::core::ffi::c_void,
-        ::core::mem::size_of::<[onvif_lpr_event_t; 16]>(),
-    );
+    secure_clear(events as *mut ::core::ffi::c_void, events_size);
+    free(events as *mut ::core::ffi::c_void);
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn init_onvif_detection_system() -> ::core::ffi::c_int {
@@ -5016,9 +6950,7 @@ pub unsafe extern "C" fn detect_motion_onvif(
         log_level_t::LOG_LEVEL_DEBUG,
         LOG_COMPONENT,
         _log_stream_name,
-        b"ONVIF Detection: Starting detection with URL: %s\0".as_ptr()
-            as *const ::core::ffi::c_char,
-        onvif_url,
+        b"ONVIF Detection: Starting detection\0".as_ptr() as *const ::core::ffi::c_char,
     );
     _log_message_ctx(
         log_level_t::LOG_LEVEL_DEBUG,
@@ -5027,15 +6959,17 @@ pub unsafe extern "C" fn detect_motion_onvif(
         b"ONVIF Detection: Stream name: %s\0".as_ptr() as *const ::core::ffi::c_char,
         stream_name,
     );
+    let mut camera_lock: *mut pthread_mutex_t = camera_lock_for_url(onvif_url);
+    pthread_mutex_lock(camera_lock);
     let mut subscription: *mut onvif_subscription_t =
         get_subscription(onvif_url, username, password);
     if subscription.is_null() {
+        pthread_mutex_unlock(camera_lock);
         _log_message_ctx(
             log_level_t::LOG_LEVEL_ERROR,
             LOG_COMPONENT,
             _log_stream_name,
-            b"Failed to get subscription for %s\0".as_ptr() as *const ::core::ffi::c_char,
-            onvif_url,
+            b"Failed to get subscription\0".as_ptr() as *const ::core::ffi::c_char,
         );
         return -1 as ::core::ffi::c_int;
     }
@@ -5048,6 +6982,7 @@ pub unsafe extern "C" fn detect_motion_onvif(
         request_body,
         onvif_operation_t::ONVIF_OPERATION_PULL_MESSAGES,
         &raw mut transport_dropped,
+        onvif_url,
     );
     if response.is_null() {
         if !transport_dropped {
@@ -5060,6 +6995,7 @@ pub unsafe extern "C" fn detect_motion_onvif(
             );
         }
         note_pull_failure(onvif_url);
+        pthread_mutex_unlock(camera_lock);
         return if transport_dropped as ::core::ffi::c_int != 0 {
             ONVIF_DETECT_RETRY
         } else {
@@ -5067,6 +7003,7 @@ pub unsafe extern "C" fn detect_motion_onvif(
         };
     }
     note_pull_success(onvif_url);
+    pthread_mutex_unlock(camera_lock);
     let mut event_label: [::core::ffi::c_char; 32] = [
         0 as ::core::ffi::c_char,
         0,
@@ -5456,7 +7393,8 @@ pub unsafe extern "C" fn detect_motion_onvif(
             log_level_t::LOG_LEVEL_DEBUG,
             LOG_COMPONENT,
             _log_stream_name,
-            b"ONVIF Detection: No motion detected for %s\0".as_ptr() as *const ::core::ffi::c_char,
+            b"ONVIF Detection: No asserted motion event for %s\0".as_ptr()
+                as *const ::core::ffi::c_char,
             stream_name,
         );
         (*result).count = 0 as ::core::ffi::c_int;

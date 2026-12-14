@@ -11,6 +11,18 @@ unsafe extern "C" {
         __format: *const ::core::ffi::c_char,
         ...
     ) -> ::core::ffi::c_int;
+    unsafe fn mbedtls_sha1(
+        input: *const ::core::ffi::c_uchar,
+        ilen: size_t,
+        output: *mut ::core::ffi::c_uchar,
+    ) -> ::core::ffi::c_int;
+    unsafe fn mbedtls_base64_encode(
+        dst: *mut ::core::ffi::c_uchar,
+        dlen: size_t,
+        olen: *mut size_t,
+        src: *const ::core::ffi::c_uchar,
+        slen: size_t,
+    ) -> ::core::ffi::c_int;
     unsafe fn uv_close(handle: *mut uv_handle_t, close_cb: uv_close_cb);
     unsafe fn uv_buf_init(base: *mut ::core::ffi::c_char, len: ::core::ffi::c_uint) -> uv_buf_t;
     unsafe fn uv_read_start(
@@ -57,6 +69,7 @@ unsafe extern "C" {
         action: write_complete_action_t,
     ) -> ::core::ffi::c_int;
     unsafe fn libuv_connection_close(conn: *mut libuv_connection_t);
+    unsafe fn httpd_peer_is_trusted_proxy(req: *const http_request_t) -> bool;
     unsafe fn httpd_secure_cookies() -> bool;
     unsafe fn libuv_connection_write(
         conn: *mut libuv_connection,
@@ -71,6 +84,13 @@ unsafe extern "C" {
         read_cb: uv_read_cb,
     ) -> ::core::ffi::c_int;
     unsafe fn libuv_connection_read_stop(conn: *mut libuv_connection) -> ::core::ffi::c_int;
+    unsafe fn _log_message_ctx(
+        level: log_level_t,
+        component: *const ::core::ffi::c_char,
+        stream: *const ::core::ffi::c_char,
+        format: *const ::core::ffi::c_char,
+        ...
+    );
     unsafe fn memcpy(
         __dest: *mut ::core::ffi::c_void,
         __src: *const ::core::ffi::c_void,
@@ -81,6 +101,11 @@ unsafe extern "C" {
         __s2: *const ::core::ffi::c_void,
         __n: size_t,
     ) -> ::core::ffi::c_int;
+    unsafe fn memchr(
+        __s: *const ::core::ffi::c_void,
+        __c: ::core::ffi::c_int,
+        __n: size_t,
+    ) -> *mut ::core::ffi::c_void;
     unsafe fn strcmp(
         __s1: *const ::core::ffi::c_char,
         __s2: *const ::core::ffi::c_char,
@@ -635,6 +660,7 @@ pub union C2Rust_Unnamed_12 {
     pub reserved2: [*mut ::core::ffi::c_void; 1],
     pub write_extra: uv__req_write_extra_s,
 }
+pub type atomic_bool = bool;
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
 pub struct http_method_t(pub ::core::ffi::c_uint);
@@ -670,6 +696,7 @@ pub struct http_request_t {
     pub headers: [http_header_t; 50],
     pub num_headers: ::core::ffi::c_int,
     pub client_ip: [::core::ffi::c_char; 64],
+    pub is_tls: bool,
     pub request_id: [::core::ffi::c_char; 65],
     pub user_data: *mut ::core::ffi::c_void,
 }
@@ -715,31 +742,19 @@ pub struct libuv_server {
     pub listener: uv_tcp_t,
     pub stop_async: uv_async_t,
     pub config: http_server_config_t,
-    pub running: bool,
+    pub running: atomic_bool,
     pub owns_loop: bool,
-    pub shutting_down: bool,
+    pub shutting_down: atomic_bool,
     pub handlers: *mut C2Rust_Unnamed_13,
     pub handler_count: ::core::ffi::c_int,
     pub handler_capacity: ::core::ffi::c_int,
     pub tls_ctx: *mut ::core::ffi::c_void,
     pub thread: uv_thread_t,
-    pub thread_running: bool,
-}
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct C2Rust_Unnamed_13 {
-    pub path: [::core::ffi::c_char; 256],
-    pub method: [::core::ffi::c_char; 16],
-    pub handler: request_handler_t,
-}
-pub type libuv_server_t = libuv_server;
-#[derive(Clone, Copy, PartialEq, Eq)]
-#[repr(transparent)]
-pub struct write_complete_action_t(pub ::core::ffi::c_uint);
-impl write_complete_action_t {
-    pub const WRITE_ACTION_NONE: Self = Self(0);
-    pub const WRITE_ACTION_KEEP_ALIVE: Self = Self(1);
-    pub const WRITE_ACTION_CLOSE: Self = Self(2);
+    pub thread_running: atomic_bool,
+    pub thread_joinable: atomic_bool,
+    pub init_close_pending: ::core::ffi::c_uint,
+    pub connections: *mut libuv_connection,
+    pub destroy_pending: bool,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -753,9 +768,11 @@ pub struct libuv_connection {
     pub settings: llhttp_settings_t,
     pub request: http_request_t,
     pub response: http_response_t,
-    pub body_offset: size_t,
-    pub body_present: bool,
+    pub body_capacity: size_t,
+    pub unread_bytes: size_t,
     pub server: *mut libuv_server_t,
+    pub server_next: *mut libuv_connection,
+    pub server_prev: *mut libuv_connection,
     pub tls_session: *mut ::core::ffi::c_void,
     pub headers_complete: bool,
     pub message_complete: bool,
@@ -764,6 +781,7 @@ pub struct libuv_connection {
     pub keep_alive: bool,
     pub requests_handled: ::core::ffi::c_int,
     pub async_response_pending: bool,
+    pub file_serve_refs: ::core::ffi::c_uint,
     pub handler_on_worker: bool,
     pub close_completed: bool,
     pub go2rtc_websocket: *mut ::core::ffi::c_void,
@@ -773,6 +791,22 @@ pub struct libuv_connection {
     pub deferred_content_type: [::core::ffi::c_char; 128],
     pub deferred_extra_headers: [::core::ffi::c_char; 512],
     pub deferred_action: write_complete_action_t,
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct write_complete_action_t(pub ::core::ffi::c_uint);
+impl write_complete_action_t {
+    pub const WRITE_ACTION_NONE: Self = Self(0);
+    pub const WRITE_ACTION_KEEP_ALIVE: Self = Self(1);
+    pub const WRITE_ACTION_CLOSE: Self = Self(2);
+}
+pub type libuv_server_t = libuv_server;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct C2Rust_Unnamed_13 {
+    pub path: [::core::ffi::c_char; 256],
+    pub method: [::core::ffi::c_char; 16],
+    pub handler: request_handler_t,
 }
 pub type libuv_connection_t = libuv_connection;
 pub type websocket_proxy_t = websocket_proxy;
@@ -799,7 +833,18 @@ pub struct websocket_write_t {
     pub resume: *mut uv_stream_t,
     pub data: *mut ::core::ffi::c_char,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct log_level_t(pub ::core::ffi::c_uint);
+impl log_level_t {
+    pub const LOG_LEVEL_ERROR: Self = Self(0);
+    pub const LOG_LEVEL_WARN: Self = Self(1);
+    pub const LOG_LEVEL_INFO: Self = Self(2);
+    pub const LOG_LEVEL_DEBUG: Self = Self(3);
+}
 pub const MAX_STREAMS: ::core::ffi::c_int = LIGHTNVR_MAX_STREAMS;
+pub const LOG_COMPONENT: [::core::ffi::c_char; 16] =
+    unsafe { ::core::mem::transmute::<[u8; 16], [::core::ffi::c_char; 16]>(*b"go2rtcWebSocket\0") };
 pub const WS_BUFFER_SIZE: ::core::ffi::c_int =
     64 as ::core::ffi::c_int * 1024 as ::core::ffi::c_int;
 pub const WS_CONNECTION_LIMIT: ::core::ffi::c_int = if MAX_STREAMS < 32 as ::core::ffi::c_int {
@@ -875,6 +920,351 @@ unsafe extern "C" fn header_token(
     }
     return r#false != 0;
 }
+unsafe extern "C" fn upstream_header_value(
+    mut headers: *const ::core::ffi::c_char,
+    mut name: *const ::core::ffi::c_char,
+    mut value: *const ::core::ffi::c_char,
+    mut token_list: bool,
+) -> bool {
+    let mut line: *const ::core::ffi::c_char =
+        strstr(headers, b"\r\n\0".as_ptr() as *const ::core::ffi::c_char);
+    if line.is_null() {
+        return r#false != 0;
+    }
+    line = line.offset(2 as ::core::ffi::c_int as isize);
+    let mut name_len: size_t = strlen(name);
+    while *line as ::core::ffi::c_int != 0
+        && strncmp(
+            line,
+            b"\r\n\0".as_ptr() as *const ::core::ffi::c_char,
+            2 as size_t,
+        ) != 0 as ::core::ffi::c_int
+    {
+        let mut end: *const ::core::ffi::c_char =
+            strstr(line, b"\r\n\0".as_ptr() as *const ::core::ffi::c_char);
+        if end.is_null() {
+            return r#false != 0;
+        }
+        if end.offset_from(line) as size_t > name_len
+            && *line.offset(name_len as isize) as ::core::ffi::c_int == ':' as ::core::ffi::c_int
+            && strncasecmp(line, name, name_len) == 0 as ::core::ffi::c_int
+        {
+            let mut field: *const ::core::ffi::c_char = line
+                .offset(name_len as isize)
+                .offset(1 as ::core::ffi::c_int as isize);
+            while field < end
+                && (*field as ::core::ffi::c_int == ' ' as ::core::ffi::c_int
+                    || *field as ::core::ffi::c_int == '\t' as ::core::ffi::c_int)
+            {
+                field = field.offset(1);
+            }
+            if token_list {
+                while field < end {
+                    let mut next: *const ::core::ffi::c_char = memchr(
+                        field as *const ::core::ffi::c_void,
+                        ',' as ::core::ffi::c_int,
+                        end.offset_from(field) as size_t,
+                    )
+                        as *const ::core::ffi::c_char;
+                    if next.is_null() {
+                        next = end;
+                    }
+                    let mut trimmed: *const ::core::ffi::c_char = next;
+                    while trimmed > field
+                        && (*trimmed.offset(-1isize) as ::core::ffi::c_int
+                            == ' ' as ::core::ffi::c_int
+                            || *trimmed.offset(-1isize) as ::core::ffi::c_int
+                                == '\t' as ::core::ffi::c_int)
+                    {
+                        trimmed = trimmed.offset(-1);
+                    }
+                    if trimmed.offset_from(field) as size_t == strlen(value)
+                        && strncasecmp(field, value, strlen(value)) == 0 as ::core::ffi::c_int
+                    {
+                        return r#true != 0;
+                    }
+                    field = if next < end {
+                        next.offset(1 as ::core::ffi::c_int as isize)
+                    } else {
+                        end
+                    };
+                    while field < end
+                        && (*field as ::core::ffi::c_int == ' ' as ::core::ffi::c_int
+                            || *field as ::core::ffi::c_int == '\t' as ::core::ffi::c_int)
+                    {
+                        field = field.offset(1);
+                    }
+                }
+            } else {
+                let mut value_end: *const ::core::ffi::c_char = end;
+                while value_end > field
+                    && (*value_end.offset(-1isize) as ::core::ffi::c_int
+                        == ' ' as ::core::ffi::c_int
+                        || *value_end.offset(-1isize) as ::core::ffi::c_int
+                            == '\t' as ::core::ffi::c_int)
+                {
+                    value_end = value_end.offset(-1);
+                }
+                if value_end.offset_from(field) as size_t == strlen(value)
+                    && memcmp(
+                        field as *const ::core::ffi::c_void,
+                        value as *const ::core::ffi::c_void,
+                        strlen(value),
+                    ) == 0 as ::core::ffi::c_int
+                {
+                    return r#true != 0;
+                }
+            }
+        }
+        line = end.offset(2 as ::core::ffi::c_int as isize);
+    }
+    return r#false != 0;
+}
+unsafe extern "C" fn upstream_accept_matches(mut proxy: *const websocket_proxy_t) -> bool {
+    let mut key: *const ::core::ffi::c_char = single_header(
+        &raw mut (*(*proxy).conn).request,
+        b"Sec-WebSocket-Key\0".as_ptr() as *const ::core::ffi::c_char,
+    );
+    if key.is_null() {
+        return r#false != 0;
+    }
+    let mut source: [::core::ffi::c_char; 64] = [0; 64];
+    let mut length: ::core::ffi::c_int = snprintf(
+        &raw mut source as *mut ::core::ffi::c_char,
+        ::core::mem::size_of::<[::core::ffi::c_char; 64]>(),
+        b"%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11\0".as_ptr() as *const ::core::ffi::c_char,
+        key,
+    );
+    if length < 0 as ::core::ffi::c_int
+        || length as size_t >= ::core::mem::size_of::<[::core::ffi::c_char; 64]>()
+    {
+        return r#false != 0;
+    }
+    let mut digest: [::core::ffi::c_uchar; 20] = [0; 20];
+    if mbedtls_sha1(
+        &raw mut source as *mut ::core::ffi::c_char as *const ::core::ffi::c_uchar,
+        length as size_t,
+        &raw mut digest as *mut ::core::ffi::c_uchar,
+    ) != 0 as ::core::ffi::c_int
+    {
+        return r#false != 0;
+    }
+    let mut encoded: [::core::ffi::c_uchar; 32] = [0; 32];
+    let mut encoded_len: size_t = 0 as size_t;
+    if mbedtls_base64_encode(
+        &raw mut encoded as *mut ::core::ffi::c_uchar,
+        ::core::mem::size_of::<[::core::ffi::c_uchar; 32]>(),
+        &raw mut encoded_len,
+        &raw mut digest as *mut ::core::ffi::c_uchar,
+        ::core::mem::size_of::<[::core::ffi::c_uchar; 20]>(),
+    ) != 0 as ::core::ffi::c_int
+    {
+        return r#false != 0;
+    }
+    encoded[encoded_len] = '\0' as ::core::ffi::c_uchar;
+    return upstream_header_value(
+        &raw const (*proxy).headers as *const ::core::ffi::c_char,
+        b"Sec-WebSocket-Accept\0".as_ptr() as *const ::core::ffi::c_char,
+        &raw mut encoded as *mut ::core::ffi::c_uchar as *const ::core::ffi::c_char,
+        r#false != 0,
+    );
+}
+unsafe extern "C" fn parse_authority(
+    mut value: *const ::core::ffi::c_char,
+    mut host: *mut *const ::core::ffi::c_char,
+    mut host_len: *mut size_t,
+    mut port: *mut ::core::ffi::c_ushort,
+    mut has_port: *mut bool,
+) -> bool {
+    if value.is_null() || *value == 0 {
+        return r#false != 0;
+    }
+    let mut end: *const ::core::ffi::c_char = value.offset(strlen(value) as isize);
+    let mut p: *const ::core::ffi::c_char = value;
+    while p < end {
+        let mut c: ::core::ffi::c_uchar = *p as ::core::ffi::c_uchar;
+        if c as ::core::ffi::c_int <= ' ' as ::core::ffi::c_int
+            || c as ::core::ffi::c_int == 127 as ::core::ffi::c_int
+            || !strchr(
+                b"/@?#\\%\0".as_ptr() as *const ::core::ffi::c_char,
+                c as ::core::ffi::c_int,
+            )
+            .is_null()
+        {
+            return r#false != 0;
+        }
+        p = p.offset(1);
+    }
+    let mut port_start: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    if *value as ::core::ffi::c_int == '[' as ::core::ffi::c_int {
+        let mut closing: *const ::core::ffi::c_char = strchr(value, ']' as ::core::ffi::c_int);
+        if closing.is_null()
+            || closing == value.offset(1 as ::core::ffi::c_int as isize)
+            || !memchr(
+                value.offset(1 as ::core::ffi::c_int as isize) as *const ::core::ffi::c_void,
+                '[' as ::core::ffi::c_int,
+                (closing.offset_from(value) - 1isize) as size_t,
+            )
+            .is_null()
+        {
+            return r#false != 0;
+        }
+        *host_len = closing
+            .offset(1 as ::core::ffi::c_int as isize)
+            .offset_from(value) as size_t;
+        if closing.offset(1 as ::core::ffi::c_int as isize) < end {
+            if *closing.offset(1isize) as ::core::ffi::c_int != ':' as ::core::ffi::c_int {
+                return r#false != 0;
+            }
+            port_start = closing.offset(2 as ::core::ffi::c_int as isize);
+        }
+    } else {
+        if !strchr(value, '[' as ::core::ffi::c_int).is_null()
+            || !strchr(value, ']' as ::core::ffi::c_int).is_null()
+        {
+            return r#false != 0;
+        }
+        let mut colon: *const ::core::ffi::c_char = strchr(value, ':' as ::core::ffi::c_int);
+        *host_len = if !colon.is_null() {
+            colon.offset_from(value) as size_t
+        } else {
+            end.offset_from(value) as size_t
+        };
+        if !colon.is_null() {
+            port_start = colon.offset(1 as ::core::ffi::c_int as isize);
+        }
+    }
+    if *host_len == 0 {
+        return r#false != 0;
+    }
+    *host = value;
+    *has_port = !port_start.is_null();
+    *port = 0 as ::core::ffi::c_ushort;
+    if port_start.is_null() {
+        return r#true != 0;
+    }
+    if port_start == end || end.offset_from(port_start) as size_t > 5 as size_t {
+        return r#false != 0;
+    }
+    let mut number: ::core::ffi::c_uint = 0 as ::core::ffi::c_uint;
+    let mut p_0: *const ::core::ffi::c_char = port_start;
+    while p_0 < end {
+        if *(*__ctype_b_loc()).offset(*p_0 as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+            as ::core::ffi::c_int
+            & C2Rust_Unnamed::_ISdigit.0 as ::core::ffi::c_int as ::core::ffi::c_ushort
+                as ::core::ffi::c_int
+            == 0
+        {
+            return r#false != 0;
+        }
+        number = number.wrapping_mul(10 as ::core::ffi::c_uint).wrapping_add(
+            (*p_0 as ::core::ffi::c_int - '0' as ::core::ffi::c_int) as ::core::ffi::c_uint,
+        );
+        if number > 65535 as ::core::ffi::c_uint {
+            return r#false != 0;
+        }
+        p_0 = p_0.offset(1);
+    }
+    if number == 0 {
+        return r#false != 0;
+    }
+    *port = number as ::core::ffi::c_ushort;
+    return r#true != 0;
+}
+unsafe extern "C" fn origin_matches_host(
+    mut origin: *const ::core::ffi::c_char,
+    mut host: *const ::core::ffi::c_char,
+    mut request_scheme: *const ::core::ffi::c_char,
+) -> bool {
+    let mut authority: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut origin_default_port: ::core::ffi::c_ushort = 0;
+    let mut host_default_port: ::core::ffi::c_ushort = 0;
+    let mut req_https: bool = false;
+    if request_scheme.is_null() {
+        return r#false != 0;
+    }
+    if strcasecmp(
+        request_scheme,
+        b"https\0".as_ptr() as *const ::core::ffi::c_char,
+    ) == 0 as ::core::ffi::c_int
+    {
+        req_https = r#true != 0;
+        host_default_port = 443 as ::core::ffi::c_ushort;
+    } else if strcasecmp(
+        request_scheme,
+        b"http\0".as_ptr() as *const ::core::ffi::c_char,
+    ) == 0 as ::core::ffi::c_int
+    {
+        req_https = r#false != 0;
+        host_default_port = 80 as ::core::ffi::c_ushort;
+    } else {
+        return r#false != 0;
+    }
+    if strncasecmp(
+        origin,
+        b"http://\0".as_ptr() as *const ::core::ffi::c_char,
+        7 as size_t,
+    ) == 0 as ::core::ffi::c_int
+    {
+        if req_https {
+            return r#false != 0;
+        }
+        authority = origin.offset(7 as ::core::ffi::c_int as isize);
+        origin_default_port = 80 as ::core::ffi::c_ushort;
+    } else if strncasecmp(
+        origin,
+        b"https://\0".as_ptr() as *const ::core::ffi::c_char,
+        8 as size_t,
+    ) == 0 as ::core::ffi::c_int
+    {
+        if !req_https {
+            return r#false != 0;
+        }
+        authority = origin.offset(8 as ::core::ffi::c_int as isize);
+        origin_default_port = 443 as ::core::ffi::c_ushort;
+    } else {
+        return r#false != 0;
+    }
+    let mut origin_name: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut host_name: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut origin_len: size_t = 0 as size_t;
+    let mut host_len: size_t = 0 as size_t;
+    let mut origin_port: ::core::ffi::c_ushort = 0 as ::core::ffi::c_ushort;
+    let mut host_port: ::core::ffi::c_ushort = 0 as ::core::ffi::c_ushort;
+    let mut origin_has_port: bool = r#false != 0;
+    let mut host_has_port: bool = r#false != 0;
+    if !parse_authority(
+        authority,
+        &raw mut origin_name,
+        &raw mut origin_len,
+        &raw mut origin_port,
+        &raw mut origin_has_port,
+    ) || !parse_authority(
+        host,
+        &raw mut host_name,
+        &raw mut host_len,
+        &raw mut host_port,
+        &raw mut host_has_port,
+    ) {
+        return r#false != 0;
+    }
+    let mut origin_effective_port: ::core::ffi::c_ushort =
+        (if origin_has_port as ::core::ffi::c_int != 0 {
+            origin_port as ::core::ffi::c_int
+        } else {
+            origin_default_port as ::core::ffi::c_int
+        }) as ::core::ffi::c_ushort;
+    let mut host_effective_port: ::core::ffi::c_ushort =
+        (if host_has_port as ::core::ffi::c_int != 0 {
+            host_port as ::core::ffi::c_int
+        } else {
+            host_default_port as ::core::ffi::c_int
+        }) as ::core::ffi::c_ushort;
+    return origin_len == host_len
+        && strncasecmp(origin_name, host_name, origin_len) == 0 as ::core::ffi::c_int
+        && origin_effective_port as ::core::ffi::c_int
+            == host_effective_port as ::core::ffi::c_int;
+}
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn go2rtc_websocket_validate(
     mut req: *const http_request_t,
@@ -932,6 +1322,21 @@ pub unsafe extern "C" fn go2rtc_websocket_validate(
         single_header(req, b"Origin\0".as_ptr() as *const ::core::ffi::c_char);
     let mut host: *const ::core::ffi::c_char =
         single_header(req, b"Host\0".as_ptr() as *const ::core::ffi::c_char);
+    let mut request_scheme: *const ::core::ffi::c_char = if (*req).is_tls as ::core::ffi::c_int != 0
+    {
+        b"https\0".as_ptr() as *const ::core::ffi::c_char
+    } else {
+        b"http\0".as_ptr() as *const ::core::ffi::c_char
+    };
+    if httpd_peer_is_trusted_proxy(req) {
+        let mut forwarded_scheme: *const ::core::ffi::c_char = single_header(
+            req,
+            b"X-Forwarded-Proto\0".as_ptr() as *const ::core::ffi::c_char,
+        );
+        if !forwarded_scheme.is_null() {
+            request_scheme = forwarded_scheme;
+        }
+    }
     let mut origin_count: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
     let mut i_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
     while i_0 < (*req).num_headers {
@@ -945,29 +1350,9 @@ pub unsafe extern "C" fn go2rtc_websocket_validate(
         }
         i_0 += 1;
     }
-    let mut authority: *const ::core::ffi::c_char = if !origin.is_null()
-        && strncmp(
-            origin,
-            b"http://\0".as_ptr() as *const ::core::ffi::c_char,
-            7 as size_t,
-        ) == 0 as ::core::ffi::c_int
-    {
-        origin.offset(7 as ::core::ffi::c_int as isize)
-    } else if !origin.is_null()
-        && strncmp(
-            origin,
-            b"https://\0".as_ptr() as *const ::core::ffi::c_char,
-            8 as size_t,
-        ) == 0 as ::core::ffi::c_int
-    {
-        origin.offset(8 as ::core::ffi::c_int as isize)
-    } else {
-        ::core::ptr::null::<::core::ffi::c_char>()
-    };
     if host.is_null()
         || origin_count > 1 as ::core::ffi::c_int
-        || !origin.is_null()
-            && (authority.is_null() || strcasecmp(authority, host) != 0 as ::core::ffi::c_int)
+        || !origin.is_null() && !origin_matches_host(origin, host, request_scheme)
     {
         http_response_set_json_error(
             res,
@@ -1005,6 +1390,7 @@ unsafe extern "C" fn close_proxy(mut proxy: *mut websocket_proxy_t) {
         let mut conn: *mut libuv_connection_t = (*proxy).conn;
         (*proxy).conn = ::core::ptr::null_mut::<libuv_connection_t>();
         (*conn).go2rtc_websocket = NULL;
+        (*conn).async_response_pending = r#false != 0;
         libuv_connection_close(conn);
     }
     uv_read_stop(&raw mut (*proxy).upstream as *mut uv_stream_t);
@@ -1018,7 +1404,10 @@ unsafe extern "C" fn close_proxy(mut proxy: *mut websocket_proxy_t) {
         Some(handle_closed as unsafe extern "C" fn(*mut uv_handle_t) -> ()),
     );
 }
-unsafe extern "C" fn fail_proxy(mut proxy: *mut websocket_proxy_t) {
+unsafe extern "C" fn fail_proxy_with_error(
+    mut proxy: *mut websocket_proxy_t,
+    mut message: *const ::core::ffi::c_char,
+) {
     if !(*proxy).upgraded && !(*proxy).conn.is_null() && !(*proxy).closing {
         let mut conn: *mut libuv_connection_t = (*proxy).conn;
         (*proxy).conn = ::core::ptr::null_mut::<libuv_connection_t>();
@@ -1027,7 +1416,7 @@ unsafe extern "C" fn fail_proxy(mut proxy: *mut websocket_proxy_t) {
         http_response_set_json_error(
             &raw mut (*conn).response,
             502 as ::core::ffi::c_int,
-            b"go2rtc WebSocket unavailable\0".as_ptr() as *const ::core::ffi::c_char,
+            message,
         );
         libuv_send_response_ex(
             conn,
@@ -1036,6 +1425,12 @@ unsafe extern "C" fn fail_proxy(mut proxy: *mut websocket_proxy_t) {
         );
     }
     close_proxy(proxy);
+}
+unsafe extern "C" fn fail_proxy(mut proxy: *mut websocket_proxy_t) {
+    fail_proxy_with_error(
+        proxy,
+        b"go2rtc WebSocket unavailable\0".as_ptr() as *const ::core::ffi::c_char,
+    );
 }
 unsafe extern "C" fn is_client_stream(
     mut proxy: *const websocket_proxy_t,
@@ -1252,13 +1647,43 @@ unsafe extern "C" fn upstream_read(
             b"HTTP/1.1 101 \0".as_ptr() as *const ::core::ffi::c_char,
             13 as size_t,
         ) != 0 as ::core::ffi::c_int
-            || strcasestr(
+            || !upstream_header_value(
                 &raw mut (*proxy).headers as *mut ::core::ffi::c_char,
-                b"\r\nX-LightNVR-Media-Policy: 1\r\n\0".as_ptr() as *const ::core::ffi::c_char,
+                b"Upgrade\0".as_ptr() as *const ::core::ffi::c_char,
+                b"websocket\0".as_ptr() as *const ::core::ffi::c_char,
+                r#true != 0,
             )
-            .is_null()
+            || !upstream_header_value(
+                &raw mut (*proxy).headers as *mut ::core::ffi::c_char,
+                b"Connection\0".as_ptr() as *const ::core::ffi::c_char,
+                b"Upgrade\0".as_ptr() as *const ::core::ffi::c_char,
+                r#true != 0,
+            )
         {
             fail_proxy(proxy);
+            free((*buf).base as *mut ::core::ffi::c_void);
+            return;
+        }
+        if !upstream_accept_matches(proxy) {
+            fail_proxy(proxy);
+            free((*buf).base as *mut ::core::ffi::c_void);
+            return;
+        }
+        if strcasestr(
+            &raw mut (*proxy).headers as *mut ::core::ffi::c_char,
+            b"\r\nX-LightNVR-Media-Policy: 1\r\n\0".as_ptr() as *const ::core::ffi::c_char,
+        )
+        .is_null()
+        {
+            _log_message_ctx(
+                log_level_t::LOG_LEVEL_WARN,
+                LOG_COMPONENT.as_ptr(),
+                _log_stream_name,
+                b"%s (WebSocket upgrade)\0".as_ptr() as *const ::core::ffi::c_char,
+                b"go2rtc did not acknowledge LightNVR media policy; use the compatible OpenSensor go2rtc fork\0"
+                    .as_ptr() as *const ::core::ffi::c_char,
+            );
+            fail_proxy_with_error(proxy, GO2RTC_MEDIA_POLICY_ERROR.as_ptr());
             free((*buf).base as *mut ::core::ffi::c_void);
             return;
         }
@@ -1425,6 +1850,7 @@ pub unsafe extern "C" fn go2rtc_websocket_start(
             &raw mut (*proxy).upstream as *mut uv_handle_t,
             Some(handle_closed as unsafe extern "C" fn(*mut uv_handle_t) -> ()),
         );
+        (*conn).async_response_pending = r#false != 0;
         libuv_connection_close(conn);
         return;
     }
@@ -1467,6 +1893,7 @@ pub unsafe extern "C" fn go2rtc_websocket_disconnected(mut conn: *mut libuv_conn
         return;
     }
     (*conn).go2rtc_websocket = NULL;
+    (*conn).async_response_pending = r#false != 0;
     (*proxy).conn = ::core::ptr::null_mut::<libuv_connection_t>();
     close_proxy(proxy);
 }
@@ -1480,7 +1907,16 @@ pub unsafe extern "C" fn go2rtc_websocket_shutdown(mut r#loop: *mut uv_loop_t) {
         proxy = (*proxy).next as *mut websocket_proxy_t;
     }
 }
+pub const _log_stream_name: *const ::core::ffi::c_char = NULL as *const ::core::ffi::c_char;
 pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const r#true: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const r#false: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+pub const GO2RTC_MEDIA_POLICY_ERROR: [::core::ffi::c_char; 92] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 92],
+        [::core::ffi::c_char; 92],
+    >(
+        *b"go2rtc did not acknowledge LightNVR media policy; use the compatible OpenSensor go2rtc fork\0",
+    )
+};
 pub const LIGHTNVR_MAX_STREAMS: ::core::ffi::c_int = 1024 as ::core::ffi::c_int;

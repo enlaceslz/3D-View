@@ -11799,6 +11799,9 @@ validate259.evaluated = {
 var __contract_ClientConfig = validate80, schema88 = {
   type: "object",
   properties: {
+    go2rtc_direct_playback: {
+      type: "boolean"
+    },
     go2rtc_enabled: {
       type: "boolean"
     },
@@ -11859,7 +11862,7 @@ var __contract_ClientConfig = validate80, schema88 = {
     totp_secret: !1,
     totp_token: !1
   },
-  required: [ "go2rtc_enabled", "web_auth_enabled", "demo_mode", "audio_disabled", "auto_disabled", "go2rtc_available", "webrtc_disabled", "hls_disabled", "mse_disabled", "go2rtc_force_native_hls", "generate_thumbnails", "go2rtc_api_port", "webrtc_connection_timeout_ms", "webrtc_ice_recovery_timeout_ms", "thumbnails_per_recording", "go2rtc_base_path", "default_playback_transport" ],
+  required: [ "go2rtc_enabled", "go2rtc_direct_playback", "web_auth_enabled", "demo_mode", "audio_disabled", "auto_disabled", "go2rtc_available", "webrtc_disabled", "hls_disabled", "mse_disabled", "go2rtc_force_native_hls", "generate_thumbnails", "go2rtc_api_port", "webrtc_connection_timeout_ms", "webrtc_ice_recovery_timeout_ms", "thumbnails_per_recording", "go2rtc_base_path", "default_playback_transport" ],
   additionalProperties: !1,
   description: "Safe browser playback configuration only. Deliberately closed shape: no storage paths, integrations, private settings or credentials. go2rtc_available may stay true while its lifecycle guard is busy."
 };
@@ -11881,6 +11884,14 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
     keyword: "required",
     params: {
       missingProperty: "go2rtc_enabled"
+    }
+  } ], !1;
+  if (void 0 === data.go2rtc_direct_playback) return validate80.errors = [ {
+    instancePath: instancePath,
+    schemaPath: "#/required",
+    keyword: "required",
+    params: {
+      missingProperty: "go2rtc_direct_playback"
     }
   } ], !1;
   if (void 0 === data.web_auth_enabled) return validate80.errors = [ {
@@ -12022,11 +12033,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
       }
     } ], !1;
     if (0 === _errs1) {
-      if (void 0 !== data.go2rtc_enabled) {
+      if (void 0 !== data.go2rtc_direct_playback) {
         let _errs2 = 0;
-        if ("boolean" != typeof data.go2rtc_enabled) return validate80.errors = [ {
-          instancePath: instancePath + "/go2rtc_enabled",
-          schemaPath: "#/properties/go2rtc_enabled/type",
+        if ("boolean" != typeof data.go2rtc_direct_playback) return validate80.errors = [ {
+          instancePath: instancePath + "/go2rtc_direct_playback",
+          schemaPath: "#/properties/go2rtc_direct_playback/type",
           keyword: "type",
           params: {
             type: "boolean"
@@ -12035,11 +12046,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
         var valid0 = 0 === _errs2;
       } else valid0 = !0;
       if (valid0) {
-        if (void 0 !== data.web_auth_enabled) {
+        if (void 0 !== data.go2rtc_enabled) {
           let _errs4 = 0;
-          if ("boolean" != typeof data.web_auth_enabled) return validate80.errors = [ {
-            instancePath: instancePath + "/web_auth_enabled",
-            schemaPath: "#/properties/web_auth_enabled/type",
+          if ("boolean" != typeof data.go2rtc_enabled) return validate80.errors = [ {
+            instancePath: instancePath + "/go2rtc_enabled",
+            schemaPath: "#/properties/go2rtc_enabled/type",
             keyword: "type",
             params: {
               type: "boolean"
@@ -12048,11 +12059,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
           var valid1 = 0 === _errs4;
         } else valid1 = !0;
         if (valid1) {
-          if (void 0 !== data.demo_mode) {
+          if (void 0 !== data.web_auth_enabled) {
             let _errs6 = 0;
-            if ("boolean" != typeof data.demo_mode) return validate80.errors = [ {
-              instancePath: instancePath + "/demo_mode",
-              schemaPath: "#/properties/demo_mode/type",
+            if ("boolean" != typeof data.web_auth_enabled) return validate80.errors = [ {
+              instancePath: instancePath + "/web_auth_enabled",
+              schemaPath: "#/properties/web_auth_enabled/type",
               keyword: "type",
               params: {
                 type: "boolean"
@@ -12061,11 +12072,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
             var valid2 = 0 === _errs6;
           } else valid2 = !0;
           if (valid2) {
-            if (void 0 !== data.audio_disabled) {
+            if (void 0 !== data.demo_mode) {
               let _errs8 = 0;
-              if ("boolean" != typeof data.audio_disabled) return validate80.errors = [ {
-                instancePath: instancePath + "/audio_disabled",
-                schemaPath: "#/properties/audio_disabled/type",
+              if ("boolean" != typeof data.demo_mode) return validate80.errors = [ {
+                instancePath: instancePath + "/demo_mode",
+                schemaPath: "#/properties/demo_mode/type",
                 keyword: "type",
                 params: {
                   type: "boolean"
@@ -12074,11 +12085,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
               var valid3 = 0 === _errs8;
             } else valid3 = !0;
             if (valid3) {
-              if (void 0 !== data.auto_disabled) {
+              if (void 0 !== data.audio_disabled) {
                 let _errs10 = 0;
-                if ("boolean" != typeof data.auto_disabled) return validate80.errors = [ {
-                  instancePath: instancePath + "/auto_disabled",
-                  schemaPath: "#/properties/auto_disabled/type",
+                if ("boolean" != typeof data.audio_disabled) return validate80.errors = [ {
+                  instancePath: instancePath + "/audio_disabled",
+                  schemaPath: "#/properties/audio_disabled/type",
                   keyword: "type",
                   params: {
                     type: "boolean"
@@ -12087,11 +12098,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                 var valid4 = 0 === _errs10;
               } else valid4 = !0;
               if (valid4) {
-                if (void 0 !== data.go2rtc_available) {
+                if (void 0 !== data.auto_disabled) {
                   let _errs12 = 0;
-                  if ("boolean" != typeof data.go2rtc_available) return validate80.errors = [ {
-                    instancePath: instancePath + "/go2rtc_available",
-                    schemaPath: "#/properties/go2rtc_available/type",
+                  if ("boolean" != typeof data.auto_disabled) return validate80.errors = [ {
+                    instancePath: instancePath + "/auto_disabled",
+                    schemaPath: "#/properties/auto_disabled/type",
                     keyword: "type",
                     params: {
                       type: "boolean"
@@ -12100,11 +12111,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                   var valid5 = 0 === _errs12;
                 } else valid5 = !0;
                 if (valid5) {
-                  if (void 0 !== data.webrtc_disabled) {
+                  if (void 0 !== data.go2rtc_available) {
                     let _errs14 = 0;
-                    if ("boolean" != typeof data.webrtc_disabled) return validate80.errors = [ {
-                      instancePath: instancePath + "/webrtc_disabled",
-                      schemaPath: "#/properties/webrtc_disabled/type",
+                    if ("boolean" != typeof data.go2rtc_available) return validate80.errors = [ {
+                      instancePath: instancePath + "/go2rtc_available",
+                      schemaPath: "#/properties/go2rtc_available/type",
                       keyword: "type",
                       params: {
                         type: "boolean"
@@ -12113,11 +12124,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                     var valid6 = 0 === _errs14;
                   } else valid6 = !0;
                   if (valid6) {
-                    if (void 0 !== data.hls_disabled) {
+                    if (void 0 !== data.webrtc_disabled) {
                       let _errs16 = 0;
-                      if ("boolean" != typeof data.hls_disabled) return validate80.errors = [ {
-                        instancePath: instancePath + "/hls_disabled",
-                        schemaPath: "#/properties/hls_disabled/type",
+                      if ("boolean" != typeof data.webrtc_disabled) return validate80.errors = [ {
+                        instancePath: instancePath + "/webrtc_disabled",
+                        schemaPath: "#/properties/webrtc_disabled/type",
                         keyword: "type",
                         params: {
                           type: "boolean"
@@ -12126,11 +12137,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                       var valid7 = 0 === _errs16;
                     } else valid7 = !0;
                     if (valid7) {
-                      if (void 0 !== data.mse_disabled) {
+                      if (void 0 !== data.hls_disabled) {
                         let _errs18 = 0;
-                        if ("boolean" != typeof data.mse_disabled) return validate80.errors = [ {
-                          instancePath: instancePath + "/mse_disabled",
-                          schemaPath: "#/properties/mse_disabled/type",
+                        if ("boolean" != typeof data.hls_disabled) return validate80.errors = [ {
+                          instancePath: instancePath + "/hls_disabled",
+                          schemaPath: "#/properties/hls_disabled/type",
                           keyword: "type",
                           params: {
                             type: "boolean"
@@ -12139,11 +12150,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                         var valid8 = 0 === _errs18;
                       } else valid8 = !0;
                       if (valid8) {
-                        if (void 0 !== data.go2rtc_force_native_hls) {
+                        if (void 0 !== data.mse_disabled) {
                           let _errs20 = 0;
-                          if ("boolean" != typeof data.go2rtc_force_native_hls) return validate80.errors = [ {
-                            instancePath: instancePath + "/go2rtc_force_native_hls",
-                            schemaPath: "#/properties/go2rtc_force_native_hls/type",
+                          if ("boolean" != typeof data.mse_disabled) return validate80.errors = [ {
+                            instancePath: instancePath + "/mse_disabled",
+                            schemaPath: "#/properties/mse_disabled/type",
                             keyword: "type",
                             params: {
                               type: "boolean"
@@ -12152,11 +12163,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                           var valid9 = 0 === _errs20;
                         } else valid9 = !0;
                         if (valid9) {
-                          if (void 0 !== data.generate_thumbnails) {
+                          if (void 0 !== data.go2rtc_force_native_hls) {
                             let _errs22 = 0;
-                            if ("boolean" != typeof data.generate_thumbnails) return validate80.errors = [ {
-                              instancePath: instancePath + "/generate_thumbnails",
-                              schemaPath: "#/properties/generate_thumbnails/type",
+                            if ("boolean" != typeof data.go2rtc_force_native_hls) return validate80.errors = [ {
+                              instancePath: instancePath + "/go2rtc_force_native_hls",
+                              schemaPath: "#/properties/go2rtc_force_native_hls/type",
                               keyword: "type",
                               params: {
                                 type: "boolean"
@@ -12165,24 +12176,24 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                             var valid10 = 0 === _errs22;
                           } else valid10 = !0;
                           if (valid10) {
-                            if (void 0 !== data.go2rtc_api_port) {
-                              let data11 = data.go2rtc_api_port, _errs24 = 0;
-                              if ("number" != typeof data11 || !isFinite(data11)) return validate80.errors = [ {
-                                instancePath: instancePath + "/go2rtc_api_port",
-                                schemaPath: "#/properties/go2rtc_api_port/type",
+                            if (void 0 !== data.generate_thumbnails) {
+                              let _errs24 = 0;
+                              if ("boolean" != typeof data.generate_thumbnails) return validate80.errors = [ {
+                                instancePath: instancePath + "/generate_thumbnails",
+                                schemaPath: "#/properties/generate_thumbnails/type",
                                 keyword: "type",
                                 params: {
-                                  type: "number"
+                                  type: "boolean"
                                 }
                               } ], !1;
                               var valid11 = 0 === _errs24;
                             } else valid11 = !0;
                             if (valid11) {
-                              if (void 0 !== data.webrtc_connection_timeout_ms) {
-                                let data12 = data.webrtc_connection_timeout_ms, _errs26 = 0;
+                              if (void 0 !== data.go2rtc_api_port) {
+                                let data12 = data.go2rtc_api_port, _errs26 = 0;
                                 if ("number" != typeof data12 || !isFinite(data12)) return validate80.errors = [ {
-                                  instancePath: instancePath + "/webrtc_connection_timeout_ms",
-                                  schemaPath: "#/properties/webrtc_connection_timeout_ms/type",
+                                  instancePath: instancePath + "/go2rtc_api_port",
+                                  schemaPath: "#/properties/go2rtc_api_port/type",
                                   keyword: "type",
                                   params: {
                                     type: "number"
@@ -12191,11 +12202,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                                 var valid12 = 0 === _errs26;
                               } else valid12 = !0;
                               if (valid12) {
-                                if (void 0 !== data.webrtc_ice_recovery_timeout_ms) {
-                                  let data13 = data.webrtc_ice_recovery_timeout_ms, _errs28 = 0;
+                                if (void 0 !== data.webrtc_connection_timeout_ms) {
+                                  let data13 = data.webrtc_connection_timeout_ms, _errs28 = 0;
                                   if ("number" != typeof data13 || !isFinite(data13)) return validate80.errors = [ {
-                                    instancePath: instancePath + "/webrtc_ice_recovery_timeout_ms",
-                                    schemaPath: "#/properties/webrtc_ice_recovery_timeout_ms/type",
+                                    instancePath: instancePath + "/webrtc_connection_timeout_ms",
+                                    schemaPath: "#/properties/webrtc_connection_timeout_ms/type",
                                     keyword: "type",
                                     params: {
                                       type: "number"
@@ -12204,11 +12215,11 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                                   var valid13 = 0 === _errs28;
                                 } else valid13 = !0;
                                 if (valid13) {
-                                  if (void 0 !== data.thumbnails_per_recording) {
-                                    let data14 = data.thumbnails_per_recording, _errs30 = 0;
+                                  if (void 0 !== data.webrtc_ice_recovery_timeout_ms) {
+                                    let data14 = data.webrtc_ice_recovery_timeout_ms, _errs30 = 0;
                                     if ("number" != typeof data14 || !isFinite(data14)) return validate80.errors = [ {
-                                      instancePath: instancePath + "/thumbnails_per_recording",
-                                      schemaPath: "#/properties/thumbnails_per_recording/type",
+                                      instancePath: instancePath + "/webrtc_ice_recovery_timeout_ms",
+                                      schemaPath: "#/properties/webrtc_ice_recovery_timeout_ms/type",
                                       keyword: "type",
                                       params: {
                                         type: "number"
@@ -12217,82 +12228,96 @@ function validate80(data, {instancePath: instancePath = "", parentData: parentDa
                                     var valid14 = 0 === _errs30;
                                   } else valid14 = !0;
                                   if (valid14) {
-                                    if (void 0 !== data.go2rtc_base_path) {
-                                      let _errs32 = 0;
-                                      if ("string" != typeof data.go2rtc_base_path) return validate80.errors = [ {
-                                        instancePath: instancePath + "/go2rtc_base_path",
-                                        schemaPath: "#/properties/go2rtc_base_path/type",
+                                    if (void 0 !== data.thumbnails_per_recording) {
+                                      let data15 = data.thumbnails_per_recording, _errs32 = 0;
+                                      if ("number" != typeof data15 || !isFinite(data15)) return validate80.errors = [ {
+                                        instancePath: instancePath + "/thumbnails_per_recording",
+                                        schemaPath: "#/properties/thumbnails_per_recording/type",
                                         keyword: "type",
                                         params: {
-                                          type: "string"
+                                          type: "number"
                                         }
                                       } ], !1;
                                       var valid15 = 0 === _errs32;
                                     } else valid15 = !0;
                                     if (valid15) {
-                                      if (void 0 !== data.default_playback_transport) {
-                                        let data16 = data.default_playback_transport, _errs34 = 0;
-                                        if ("string" != typeof data16) return validate80.errors = [ {
-                                          instancePath: instancePath + "/default_playback_transport",
-                                          schemaPath: "#/properties/default_playback_transport/type",
+                                      if (void 0 !== data.go2rtc_base_path) {
+                                        let _errs34 = 0;
+                                        if ("string" != typeof data.go2rtc_base_path) return validate80.errors = [ {
+                                          instancePath: instancePath + "/go2rtc_base_path",
+                                          schemaPath: "#/properties/go2rtc_base_path/type",
                                           keyword: "type",
                                           params: {
                                             type: "string"
                                           }
                                         } ], !1;
-                                        if ("auto" !== data16 && "webrtc_only" !== data16 && "mse_only" !== data16 && "hls_only" !== data16 && "webrtc_then_mse" !== data16 && "mse_then_hls" !== data16) return validate80.errors = [ {
-                                          instancePath: instancePath + "/default_playback_transport",
-                                          schemaPath: "#/properties/default_playback_transport/enum",
-                                          keyword: "enum",
-                                          params: {
-                                            allowedValues: schema88.properties.default_playback_transport.enum
-                                          }
-                                        } ], !1;
                                         var valid16 = 0 === _errs34;
                                       } else valid16 = !0;
                                       if (valid16) {
-                                        if (void 0 !== data.secret) return validate80.errors = [ {
-                                          instancePath: instancePath + "/secret",
-                                          schemaPath: "#/properties/secret/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
-                                        if (void 0 !== data.api_key) return validate80.errors = [ {
-                                          instancePath: instancePath + "/api_key",
-                                          schemaPath: "#/properties/api_key/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
-                                        if (void 0 !== data.password) return validate80.errors = [ {
-                                          instancePath: instancePath + "/password",
-                                          schemaPath: "#/properties/password/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
-                                        if (void 0 !== data.password_hash) return validate80.errors = [ {
-                                          instancePath: instancePath + "/password_hash",
-                                          schemaPath: "#/properties/password_hash/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
-                                        if (void 0 !== data.token_hash) return validate80.errors = [ {
-                                          instancePath: instancePath + "/token_hash",
-                                          schemaPath: "#/properties/token_hash/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
-                                        if (void 0 !== data.totp_secret) return validate80.errors = [ {
-                                          instancePath: instancePath + "/totp_secret",
-                                          schemaPath: "#/properties/totp_secret/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
-                                        if (void 0 !== data.totp_token) return validate80.errors = [ {
-                                          instancePath: instancePath + "/totp_token",
-                                          schemaPath: "#/properties/totp_token/false schema",
-                                          keyword: "false schema",
-                                          params: {}
-                                        } ], !1;
+                                        if (void 0 !== data.default_playback_transport) {
+                                          let data17 = data.default_playback_transport, _errs36 = 0;
+                                          if ("string" != typeof data17) return validate80.errors = [ {
+                                            instancePath: instancePath + "/default_playback_transport",
+                                            schemaPath: "#/properties/default_playback_transport/type",
+                                            keyword: "type",
+                                            params: {
+                                              type: "string"
+                                            }
+                                          } ], !1;
+                                          if ("auto" !== data17 && "webrtc_only" !== data17 && "mse_only" !== data17 && "hls_only" !== data17 && "webrtc_then_mse" !== data17 && "mse_then_hls" !== data17) return validate80.errors = [ {
+                                            instancePath: instancePath + "/default_playback_transport",
+                                            schemaPath: "#/properties/default_playback_transport/enum",
+                                            keyword: "enum",
+                                            params: {
+                                              allowedValues: schema88.properties.default_playback_transport.enum
+                                            }
+                                          } ], !1;
+                                          var valid17 = 0 === _errs36;
+                                        } else valid17 = !0;
+                                        if (valid17) {
+                                          if (void 0 !== data.secret) return validate80.errors = [ {
+                                            instancePath: instancePath + "/secret",
+                                            schemaPath: "#/properties/secret/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                          if (void 0 !== data.api_key) return validate80.errors = [ {
+                                            instancePath: instancePath + "/api_key",
+                                            schemaPath: "#/properties/api_key/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                          if (void 0 !== data.password) return validate80.errors = [ {
+                                            instancePath: instancePath + "/password",
+                                            schemaPath: "#/properties/password/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                          if (void 0 !== data.password_hash) return validate80.errors = [ {
+                                            instancePath: instancePath + "/password_hash",
+                                            schemaPath: "#/properties/password_hash/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                          if (void 0 !== data.token_hash) return validate80.errors = [ {
+                                            instancePath: instancePath + "/token_hash",
+                                            schemaPath: "#/properties/token_hash/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                          if (void 0 !== data.totp_secret) return validate80.errors = [ {
+                                            instancePath: instancePath + "/totp_secret",
+                                            schemaPath: "#/properties/totp_secret/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                          if (void 0 !== data.totp_token) return validate80.errors = [ {
+                                            instancePath: instancePath + "/totp_token",
+                                            schemaPath: "#/properties/totp_token/false schema",
+                                            keyword: "false schema",
+                                            params: {}
+                                          } ], !1;
+                                        }
                                       }
                                     }
                                   }
@@ -53520,6 +53545,18 @@ var __contract_FloorPlan = validate253, schema275 = {
         type: "null"
       } ]
     },
+    parent_x: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description: "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+    },
+    parent_y: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description: "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+    },
     canvas_width: {
       type: "integer",
       minimum: 400,
@@ -53570,7 +53607,7 @@ var __contract_FloorPlan = validate253, schema275 = {
       type: "boolean"
     }
   },
-  required: [ "name", "location_uuid", "parent_plan_uuid", "canvas_width", "canvas_height", "sketch", "cameras", "uuid", "background_mime", "partially_authorized", "revision", "created_at", "updated_at" ],
+  required: [ "name", "location_uuid", "parent_plan_uuid", "parent_x", "parent_y", "canvas_width", "canvas_height", "sketch", "cameras", "uuid", "background_mime", "partially_authorized", "revision", "created_at", "updated_at" ],
   additionalProperties: !1
 }, schema256 = {
   type: "object",
@@ -55504,6 +55541,22 @@ function validate253(data, {instancePath: instancePath = "", parentData: parentD
         missingProperty: "parent_plan_uuid"
       }
     } ], !1;
+    if (void 0 === data.parent_x) return validate253.errors = [ {
+      instancePath: instancePath,
+      schemaPath: "#/required",
+      keyword: "required",
+      params: {
+        missingProperty: "parent_x"
+      }
+    } ], !1;
+    if (void 0 === data.parent_y) return validate253.errors = [ {
+      instancePath: instancePath,
+      schemaPath: "#/required",
+      keyword: "required",
+      params: {
+        missingProperty: "parent_y"
+      }
+    } ], !1;
     if (void 0 === data.canvas_width) return validate253.errors = [ {
       instancePath: instancePath,
       schemaPath: "#/required",
@@ -55730,272 +55783,340 @@ function validate253(data, {instancePath: instancePath = "", parentData: parentD
               var valid4 = _errs11 === errors;
             } else valid4 = !0;
             if (valid4) {
-              if (void 0 !== data.canvas_width) {
-                let data3 = data.canvas_width, _errs18 = errors;
-                if ("number" != typeof data3 || data3 % 1 || isNaN(data3) || !isFinite(data3)) return validate253.errors = [ {
-                  instancePath: instancePath + "/canvas_width",
-                  schemaPath: "#/properties/canvas_width/type",
-                  keyword: "type",
-                  params: {
-                    type: "integer"
-                  }
-                } ], !1;
-                if (errors === _errs18 && "number" == typeof data3 && isFinite(data3)) {
-                  if (data3 > 4e3 || isNaN(data3)) return validate253.errors = [ {
-                    instancePath: instancePath + "/canvas_width",
-                    schemaPath: "#/properties/canvas_width/maximum",
+              if (void 0 !== data.parent_x) {
+                let data3 = data.parent_x, _errs18 = errors;
+                if (errors === _errs18) {
+                  if ("number" != typeof data3 || !isFinite(data3)) return validate253.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/type",
+                    keyword: "type",
+                    params: {
+                      type: "number"
+                    }
+                  } ], !1;
+                  if (data3 > 1 || isNaN(data3)) return validate253.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/maximum",
                     keyword: "maximum",
                     params: {
                       comparison: "<=",
-                      limit: 4e3
+                      limit: 1
                     }
                   } ], !1;
-                  if (data3 < 400 || isNaN(data3)) return validate253.errors = [ {
-                    instancePath: instancePath + "/canvas_width",
-                    schemaPath: "#/properties/canvas_width/minimum",
+                  if (data3 < 0 || isNaN(data3)) return validate253.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/minimum",
                     keyword: "minimum",
                     params: {
                       comparison: ">=",
-                      limit: 400
+                      limit: 0
                     }
                   } ], !1;
                 }
                 var valid7 = _errs18 === errors;
               } else valid7 = !0;
               if (valid7) {
-                if (void 0 !== data.canvas_height) {
-                  let data4 = data.canvas_height, _errs20 = errors;
-                  if ("number" != typeof data4 || data4 % 1 || isNaN(data4) || !isFinite(data4)) return validate253.errors = [ {
-                    instancePath: instancePath + "/canvas_height",
-                    schemaPath: "#/properties/canvas_height/type",
-                    keyword: "type",
-                    params: {
-                      type: "integer"
-                    }
-                  } ], !1;
-                  if (errors === _errs20 && "number" == typeof data4 && isFinite(data4)) {
-                    if (data4 > 4e3 || isNaN(data4)) return validate253.errors = [ {
-                      instancePath: instancePath + "/canvas_height",
-                      schemaPath: "#/properties/canvas_height/maximum",
+                if (void 0 !== data.parent_y) {
+                  let data4 = data.parent_y, _errs20 = errors;
+                  if (errors === _errs20) {
+                    if ("number" != typeof data4 || !isFinite(data4)) return validate253.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/type",
+                      keyword: "type",
+                      params: {
+                        type: "number"
+                      }
+                    } ], !1;
+                    if (data4 > 1 || isNaN(data4)) return validate253.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/maximum",
                       keyword: "maximum",
                       params: {
                         comparison: "<=",
-                        limit: 4e3
+                        limit: 1
                       }
                     } ], !1;
-                    if (data4 < 300 || isNaN(data4)) return validate253.errors = [ {
-                      instancePath: instancePath + "/canvas_height",
-                      schemaPath: "#/properties/canvas_height/minimum",
+                    if (data4 < 0 || isNaN(data4)) return validate253.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/minimum",
                       keyword: "minimum",
                       params: {
                         comparison: ">=",
-                        limit: 300
+                        limit: 0
                       }
                     } ], !1;
                   }
                   var valid8 = _errs20 === errors;
                 } else valid8 = !0;
                 if (valid8) {
-                  if (void 0 !== data.sketch) {
-                    let data5 = data.sketch, _errs22 = errors, _errs23 = errors, valid10 = !1, _errs24 = errors;
-                    validate244(data5, {
-                      instancePath: instancePath + "/sketch",
-                      parentData: data,
-                      parentDataProperty: "sketch",
-                      rootData: rootData,
-                      dynamicAnchors: dynamicAnchors
-                    }) || (vErrors = vErrors.concat(validate244.errors), errors = vErrors.length);
-                    var _valid2 = _errs24 === errors;
-                    valid10 = valid10 || _valid2;
-                    let _errs25 = errors;
-                    if (null !== data5) {
-                      let err8 = {
-                        instancePath: instancePath + "/sketch",
-                        schemaPath: "#/properties/sketch/anyOf/1/type",
-                        keyword: "type",
+                  if (void 0 !== data.canvas_width) {
+                    let data5 = data.canvas_width, _errs22 = errors;
+                    if ("number" != typeof data5 || data5 % 1 || isNaN(data5) || !isFinite(data5)) return validate253.errors = [ {
+                      instancePath: instancePath + "/canvas_width",
+                      schemaPath: "#/properties/canvas_width/type",
+                      keyword: "type",
+                      params: {
+                        type: "integer"
+                      }
+                    } ], !1;
+                    if (errors === _errs22 && "number" == typeof data5 && isFinite(data5)) {
+                      if (data5 > 4e3 || isNaN(data5)) return validate253.errors = [ {
+                        instancePath: instancePath + "/canvas_width",
+                        schemaPath: "#/properties/canvas_width/maximum",
+                        keyword: "maximum",
                         params: {
-                          type: "null"
+                          comparison: "<=",
+                          limit: 4e3
                         }
-                      };
-                      vErrors.push(err8), errors++;
+                      } ], !1;
+                      if (data5 < 400 || isNaN(data5)) return validate253.errors = [ {
+                        instancePath: instancePath + "/canvas_width",
+                        schemaPath: "#/properties/canvas_width/minimum",
+                        keyword: "minimum",
+                        params: {
+                          comparison: ">=",
+                          limit: 400
+                        }
+                      } ], !1;
                     }
-                    if (_valid2 = _errs25 === errors, valid10 = valid10 || _valid2, !valid10) {
-                      let err9 = {
-                        instancePath: instancePath + "/sketch",
-                        schemaPath: "#/properties/sketch/anyOf",
-                        keyword: "anyOf",
-                        params: {}
-                      };
-                      return vErrors.push(err9), errors++, validate253.errors = vErrors, !1;
-                    }
-                    errors = _errs23, vErrors.length = _errs23;
                     var valid9 = _errs22 === errors;
                   } else valid9 = !0;
                   if (valid9) {
-                    if (void 0 !== data.cameras) {
-                      let data6 = data.cameras, _errs27 = errors;
-                      if (errors === _errs27) {
-                        if (!Array.isArray(data6)) return validate253.errors = [ {
-                          instancePath: instancePath + "/cameras",
-                          schemaPath: "#/properties/cameras/type",
-                          keyword: "type",
-                          params: {
-                            type: "array"
-                          }
-                        } ], !1;
-                        if (data6.length > 1e3) return validate253.errors = [ {
-                          instancePath: instancePath + "/cameras",
-                          schemaPath: "#/properties/cameras/maxItems",
-                          keyword: "maxItems",
-                          params: {
-                            limit: 1e3
-                          }
-                        } ], !1;
-                        {
-                          let len0 = data6.length;
-                          for (let i0 = 0; i0 < len0; i0++) {
-                            let _errs29 = errors;
-                            if (validate245(data6[i0], {
-                              instancePath: instancePath + "/cameras/" + i0,
-                              parentData: data6,
-                              parentDataProperty: i0,
-                              rootData: rootData,
-                              dynamicAnchors: dynamicAnchors
-                            }) || (vErrors = vErrors.concat(validate245.errors), errors = vErrors.length), _errs29 !== errors) break;
-                          }
+                    if (void 0 !== data.canvas_height) {
+                      let data6 = data.canvas_height, _errs24 = errors;
+                      if ("number" != typeof data6 || data6 % 1 || isNaN(data6) || !isFinite(data6)) return validate253.errors = [ {
+                        instancePath: instancePath + "/canvas_height",
+                        schemaPath: "#/properties/canvas_height/type",
+                        keyword: "type",
+                        params: {
+                          type: "integer"
                         }
+                      } ], !1;
+                      if (errors === _errs24 && "number" == typeof data6 && isFinite(data6)) {
+                        if (data6 > 4e3 || isNaN(data6)) return validate253.errors = [ {
+                          instancePath: instancePath + "/canvas_height",
+                          schemaPath: "#/properties/canvas_height/maximum",
+                          keyword: "maximum",
+                          params: {
+                            comparison: "<=",
+                            limit: 4e3
+                          }
+                        } ], !1;
+                        if (data6 < 300 || isNaN(data6)) return validate253.errors = [ {
+                          instancePath: instancePath + "/canvas_height",
+                          schemaPath: "#/properties/canvas_height/minimum",
+                          keyword: "minimum",
+                          params: {
+                            comparison: ">=",
+                            limit: 300
+                          }
+                        } ], !1;
                       }
-                      var valid11 = _errs27 === errors;
-                    } else valid11 = !0;
-                    if (valid11) {
-                      if (void 0 !== data.uuid) {
-                        let data8 = data.uuid, _errs30 = errors;
-                        if ("string" != typeof data8) return validate253.errors = [ {
-                          instancePath: instancePath + "/uuid",
-                          schemaPath: "#/$defs/CameraUuid/type",
-                          keyword: "type",
-                          params: {
-                            type: "string"
-                          }
-                        } ], !1;
-                        if (!pattern4.test(data8)) return validate253.errors = [ {
-                          instancePath: instancePath + "/uuid",
-                          schemaPath: "#/$defs/CameraUuid/pattern",
-                          keyword: "pattern",
-                          params: {
-                            pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-                          }
-                        } ], !1;
-                        var valid13 = _errs30 === errors;
-                      } else valid13 = !0;
-                      if (valid13) {
-                        if (void 0 !== data.background_mime) {
-                          let data9 = data.background_mime, _errs33 = errors;
-                          if ("string" != typeof data9 && null !== data9) return validate253.errors = [ {
-                            instancePath: instancePath + "/background_mime",
-                            schemaPath: "#/properties/background_mime/type",
+                      var valid10 = _errs24 === errors;
+                    } else valid10 = !0;
+                    if (valid10) {
+                      if (void 0 !== data.sketch) {
+                        let data7 = data.sketch, _errs26 = errors, _errs27 = errors, valid12 = !1, _errs28 = errors;
+                        validate244(data7, {
+                          instancePath: instancePath + "/sketch",
+                          parentData: data,
+                          parentDataProperty: "sketch",
+                          rootData: rootData,
+                          dynamicAnchors: dynamicAnchors
+                        }) || (vErrors = vErrors.concat(validate244.errors), errors = vErrors.length);
+                        var _valid2 = _errs28 === errors;
+                        valid12 = valid12 || _valid2;
+                        let _errs29 = errors;
+                        if (null !== data7) {
+                          let err8 = {
+                            instancePath: instancePath + "/sketch",
+                            schemaPath: "#/properties/sketch/anyOf/1/type",
                             keyword: "type",
                             params: {
-                              type: schema275.properties.background_mime.type
+                              type: "null"
                             }
-                          } ], !1;
-                          if ("image/png" !== data9 && "image/jpeg" !== data9 && null !== data9) return validate253.errors = [ {
-                            instancePath: instancePath + "/background_mime",
-                            schemaPath: "#/properties/background_mime/enum",
-                            keyword: "enum",
-                            params: {
-                              allowedValues: schema275.properties.background_mime.enum
-                            }
-                          } ], !1;
-                          var valid15 = _errs33 === errors;
-                        } else valid15 = !0;
-                        if (valid15) {
-                          if (void 0 !== data.partially_authorized) {
-                            let _errs35 = errors;
-                            if ("boolean" != typeof data.partially_authorized) return validate253.errors = [ {
-                              instancePath: instancePath + "/partially_authorized",
-                              schemaPath: "#/properties/partially_authorized/type",
+                          };
+                          vErrors.push(err8), errors++;
+                        }
+                        if (_valid2 = _errs29 === errors, valid12 = valid12 || _valid2, !valid12) {
+                          let err9 = {
+                            instancePath: instancePath + "/sketch",
+                            schemaPath: "#/properties/sketch/anyOf",
+                            keyword: "anyOf",
+                            params: {}
+                          };
+                          return vErrors.push(err9), errors++, validate253.errors = vErrors, !1;
+                        }
+                        errors = _errs27, vErrors.length = _errs27;
+                        var valid11 = _errs26 === errors;
+                      } else valid11 = !0;
+                      if (valid11) {
+                        if (void 0 !== data.cameras) {
+                          let data8 = data.cameras, _errs31 = errors;
+                          if (errors === _errs31) {
+                            if (!Array.isArray(data8)) return validate253.errors = [ {
+                              instancePath: instancePath + "/cameras",
+                              schemaPath: "#/properties/cameras/type",
                               keyword: "type",
                               params: {
-                                type: "boolean"
+                                type: "array"
                               }
                             } ], !1;
-                            var valid16 = _errs35 === errors;
-                          } else valid16 = !0;
-                          if (valid16) {
-                            if (void 0 !== data.revision) {
-                              let data11 = data.revision, _errs37 = errors;
-                              if ("number" != typeof data11 || data11 % 1 || isNaN(data11) || !isFinite(data11)) return validate253.errors = [ {
-                                instancePath: instancePath + "/revision",
-                                schemaPath: "#/properties/revision/type",
+                            if (data8.length > 1e3) return validate253.errors = [ {
+                              instancePath: instancePath + "/cameras",
+                              schemaPath: "#/properties/cameras/maxItems",
+                              keyword: "maxItems",
+                              params: {
+                                limit: 1e3
+                              }
+                            } ], !1;
+                            {
+                              let len0 = data8.length;
+                              for (let i0 = 0; i0 < len0; i0++) {
+                                let _errs33 = errors;
+                                if (validate245(data8[i0], {
+                                  instancePath: instancePath + "/cameras/" + i0,
+                                  parentData: data8,
+                                  parentDataProperty: i0,
+                                  rootData: rootData,
+                                  dynamicAnchors: dynamicAnchors
+                                }) || (vErrors = vErrors.concat(validate245.errors), errors = vErrors.length), _errs33 !== errors) break;
+                              }
+                            }
+                          }
+                          var valid13 = _errs31 === errors;
+                        } else valid13 = !0;
+                        if (valid13) {
+                          if (void 0 !== data.uuid) {
+                            let data10 = data.uuid, _errs34 = errors;
+                            if ("string" != typeof data10) return validate253.errors = [ {
+                              instancePath: instancePath + "/uuid",
+                              schemaPath: "#/$defs/CameraUuid/type",
+                              keyword: "type",
+                              params: {
+                                type: "string"
+                              }
+                            } ], !1;
+                            if (!pattern4.test(data10)) return validate253.errors = [ {
+                              instancePath: instancePath + "/uuid",
+                              schemaPath: "#/$defs/CameraUuid/pattern",
+                              keyword: "pattern",
+                              params: {
+                                pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                              }
+                            } ], !1;
+                            var valid15 = _errs34 === errors;
+                          } else valid15 = !0;
+                          if (valid15) {
+                            if (void 0 !== data.background_mime) {
+                              let data11 = data.background_mime, _errs37 = errors;
+                              if ("string" != typeof data11 && null !== data11) return validate253.errors = [ {
+                                instancePath: instancePath + "/background_mime",
+                                schemaPath: "#/properties/background_mime/type",
                                 keyword: "type",
                                 params: {
-                                  type: "integer"
+                                  type: schema275.properties.background_mime.type
                                 }
                               } ], !1;
-                              if (errors === _errs37 && "number" == typeof data11 && isFinite(data11) && (data11 < 1 || isNaN(data11))) return validate253.errors = [ {
-                                instancePath: instancePath + "/revision",
-                                schemaPath: "#/properties/revision/minimum",
-                                keyword: "minimum",
+                              if ("image/png" !== data11 && "image/jpeg" !== data11 && null !== data11) return validate253.errors = [ {
+                                instancePath: instancePath + "/background_mime",
+                                schemaPath: "#/properties/background_mime/enum",
+                                keyword: "enum",
                                 params: {
-                                  comparison: ">=",
-                                  limit: 1
+                                  allowedValues: schema275.properties.background_mime.enum
                                 }
                               } ], !1;
                               var valid17 = _errs37 === errors;
                             } else valid17 = !0;
                             if (valid17) {
-                              if (void 0 !== data.created_at) {
-                                let data12 = data.created_at, _errs39 = errors;
-                                if ("number" != typeof data12 || data12 % 1 || isNaN(data12) || !isFinite(data12)) return validate253.errors = [ {
-                                  instancePath: instancePath + "/created_at",
-                                  schemaPath: "#/properties/created_at/type",
-                                  keyword: "type",
-                                  params: {
-                                    type: "integer"
-                                  }
-                                } ], !1;
-                                if (errors === _errs39 && "number" == typeof data12 && isFinite(data12) && (data12 < 0 || isNaN(data12))) return validate253.errors = [ {
-                                  instancePath: instancePath + "/created_at",
-                                  schemaPath: "#/properties/created_at/minimum",
-                                  keyword: "minimum",
-                                  params: {
-                                    comparison: ">=",
-                                    limit: 0
-                                  }
-                                } ], !1;
-                                var valid18 = _errs39 === errors;
-                              } else valid18 = !0;
-                              if (valid18) {
-                                if (void 0 !== data.updated_at) {
-                                  let data13 = data.updated_at, _errs41 = errors;
-                                  if ("number" != typeof data13 || data13 % 1 || isNaN(data13) || !isFinite(data13)) return validate253.errors = [ {
-                                    instancePath: instancePath + "/updated_at",
-                                    schemaPath: "#/properties/updated_at/type",
-                                    keyword: "type",
-                                    params: {
-                                      type: "integer"
-                                    }
-                                  } ], !1;
-                                  if (errors === _errs41 && "number" == typeof data13 && isFinite(data13) && (data13 < 0 || isNaN(data13))) return validate253.errors = [ {
-                                    instancePath: instancePath + "/updated_at",
-                                    schemaPath: "#/properties/updated_at/minimum",
-                                    keyword: "minimum",
-                                    params: {
-                                      comparison: ">=",
-                                      limit: 0
-                                    }
-                                  } ], !1;
-                                  var valid19 = _errs41 === errors;
-                                } else valid19 = !0;
-                                if (valid19 && void 0 !== data.can_modify && "boolean" != typeof data.can_modify) return validate253.errors = [ {
-                                  instancePath: instancePath + "/can_modify",
-                                  schemaPath: "#/properties/can_modify/type",
+                              if (void 0 !== data.partially_authorized) {
+                                let _errs39 = errors;
+                                if ("boolean" != typeof data.partially_authorized) return validate253.errors = [ {
+                                  instancePath: instancePath + "/partially_authorized",
+                                  schemaPath: "#/properties/partially_authorized/type",
                                   keyword: "type",
                                   params: {
                                     type: "boolean"
                                   }
                                 } ], !1;
+                                var valid18 = _errs39 === errors;
+                              } else valid18 = !0;
+                              if (valid18) {
+                                if (void 0 !== data.revision) {
+                                  let data13 = data.revision, _errs41 = errors;
+                                  if ("number" != typeof data13 || data13 % 1 || isNaN(data13) || !isFinite(data13)) return validate253.errors = [ {
+                                    instancePath: instancePath + "/revision",
+                                    schemaPath: "#/properties/revision/type",
+                                    keyword: "type",
+                                    params: {
+                                      type: "integer"
+                                    }
+                                  } ], !1;
+                                  if (errors === _errs41 && "number" == typeof data13 && isFinite(data13) && (data13 < 1 || isNaN(data13))) return validate253.errors = [ {
+                                    instancePath: instancePath + "/revision",
+                                    schemaPath: "#/properties/revision/minimum",
+                                    keyword: "minimum",
+                                    params: {
+                                      comparison: ">=",
+                                      limit: 1
+                                    }
+                                  } ], !1;
+                                  var valid19 = _errs41 === errors;
+                                } else valid19 = !0;
+                                if (valid19) {
+                                  if (void 0 !== data.created_at) {
+                                    let data14 = data.created_at, _errs43 = errors;
+                                    if ("number" != typeof data14 || data14 % 1 || isNaN(data14) || !isFinite(data14)) return validate253.errors = [ {
+                                      instancePath: instancePath + "/created_at",
+                                      schemaPath: "#/properties/created_at/type",
+                                      keyword: "type",
+                                      params: {
+                                        type: "integer"
+                                      }
+                                    } ], !1;
+                                    if (errors === _errs43 && "number" == typeof data14 && isFinite(data14) && (data14 < 0 || isNaN(data14))) return validate253.errors = [ {
+                                      instancePath: instancePath + "/created_at",
+                                      schemaPath: "#/properties/created_at/minimum",
+                                      keyword: "minimum",
+                                      params: {
+                                        comparison: ">=",
+                                        limit: 0
+                                      }
+                                    } ], !1;
+                                    var valid20 = _errs43 === errors;
+                                  } else valid20 = !0;
+                                  if (valid20) {
+                                    if (void 0 !== data.updated_at) {
+                                      let data15 = data.updated_at, _errs45 = errors;
+                                      if ("number" != typeof data15 || data15 % 1 || isNaN(data15) || !isFinite(data15)) return validate253.errors = [ {
+                                        instancePath: instancePath + "/updated_at",
+                                        schemaPath: "#/properties/updated_at/type",
+                                        keyword: "type",
+                                        params: {
+                                          type: "integer"
+                                        }
+                                      } ], !1;
+                                      if (errors === _errs45 && "number" == typeof data15 && isFinite(data15) && (data15 < 0 || isNaN(data15))) return validate253.errors = [ {
+                                        instancePath: instancePath + "/updated_at",
+                                        schemaPath: "#/properties/updated_at/minimum",
+                                        keyword: "minimum",
+                                        params: {
+                                          comparison: ">=",
+                                          limit: 0
+                                        }
+                                      } ], !1;
+                                      var valid21 = _errs45 === errors;
+                                    } else valid21 = !0;
+                                    if (valid21 && void 0 !== data.can_modify && "boolean" != typeof data.can_modify) return validate253.errors = [ {
+                                      instancePath: instancePath + "/can_modify",
+                                      schemaPath: "#/properties/can_modify/type",
+                                      keyword: "type",
+                                      params: {
+                                        type: "boolean"
+                                      }
+                                    } ], !1;
+                                  }
+                                }
                               }
                             }
                           }
@@ -56222,7 +56343,68 @@ validate246.evaluated = {
   dynamicItems: !1
 };
 
-var __contract_FloorPlanCreate = validate247;
+var __contract_FloorPlanCreate = validate247, schema269 = {
+  type: "object",
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 127
+    },
+    location_uuid: {
+      anyOf: [ {
+        $ref: "#/$defs/CameraUuid"
+      }, {
+        type: "null"
+      } ]
+    },
+    parent_plan_uuid: {
+      anyOf: [ {
+        $ref: "#/$defs/CameraUuid"
+      }, {
+        type: "null"
+      } ]
+    },
+    parent_x: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description: "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+    },
+    parent_y: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description: "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+    },
+    canvas_width: {
+      type: "integer",
+      minimum: 400,
+      maximum: 4e3
+    },
+    canvas_height: {
+      type: "integer",
+      minimum: 300,
+      maximum: 4e3
+    },
+    sketch: {
+      anyOf: [ {
+        $ref: "#/$defs/FloorSketch"
+      }, {
+        type: "null"
+      } ]
+    },
+    cameras: {
+      type: "array",
+      items: {
+        $ref: "#/$defs/FloorPlanCameraRequest"
+      },
+      maxItems: 1e3
+    }
+  },
+  required: [ "name" ],
+  additionalProperties: !1
+};
 
 function validate247(data, {instancePath: instancePath = "", parentData: parentData, parentDataProperty: parentDataProperty, rootData: rootData = data, dynamicAnchors: dynamicAnchors = {}} = {}) {
   let vErrors = [], errors = 0, evaluated0 = validate247.evaluated;
@@ -56246,7 +56428,7 @@ function validate247(data, {instancePath: instancePath = "", parentData: parentD
     } ], !1;
     {
       let _errs1 = errors;
-      for (let key0 in data) if ("name" !== key0 && "location_uuid" !== key0 && "parent_plan_uuid" !== key0 && "canvas_width" !== key0 && "canvas_height" !== key0 && "sketch" !== key0 && "cameras" !== key0) return validate247.errors = [ {
+      for (let key0 in data) if (!func7.call(schema269.properties, key0)) return validate247.errors = [ {
         instancePath: instancePath,
         schemaPath: "#/additionalProperties",
         keyword: "additionalProperties",
@@ -56390,136 +56572,204 @@ function validate247(data, {instancePath: instancePath = "", parentData: parentD
               var valid4 = _errs11 === errors;
             } else valid4 = !0;
             if (valid4) {
-              if (void 0 !== data.canvas_width) {
-                let data3 = data.canvas_width, _errs18 = errors;
-                if ("number" != typeof data3 || data3 % 1 || isNaN(data3) || !isFinite(data3)) return validate247.errors = [ {
-                  instancePath: instancePath + "/canvas_width",
-                  schemaPath: "#/properties/canvas_width/type",
-                  keyword: "type",
-                  params: {
-                    type: "integer"
-                  }
-                } ], !1;
-                if (errors === _errs18 && "number" == typeof data3 && isFinite(data3)) {
-                  if (data3 > 4e3 || isNaN(data3)) return validate247.errors = [ {
-                    instancePath: instancePath + "/canvas_width",
-                    schemaPath: "#/properties/canvas_width/maximum",
+              if (void 0 !== data.parent_x) {
+                let data3 = data.parent_x, _errs18 = errors;
+                if (errors === _errs18) {
+                  if ("number" != typeof data3 || !isFinite(data3)) return validate247.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/type",
+                    keyword: "type",
+                    params: {
+                      type: "number"
+                    }
+                  } ], !1;
+                  if (data3 > 1 || isNaN(data3)) return validate247.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/maximum",
                     keyword: "maximum",
                     params: {
                       comparison: "<=",
-                      limit: 4e3
+                      limit: 1
                     }
                   } ], !1;
-                  if (data3 < 400 || isNaN(data3)) return validate247.errors = [ {
-                    instancePath: instancePath + "/canvas_width",
-                    schemaPath: "#/properties/canvas_width/minimum",
+                  if (data3 < 0 || isNaN(data3)) return validate247.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/minimum",
                     keyword: "minimum",
                     params: {
                       comparison: ">=",
-                      limit: 400
+                      limit: 0
                     }
                   } ], !1;
                 }
                 var valid7 = _errs18 === errors;
               } else valid7 = !0;
               if (valid7) {
-                if (void 0 !== data.canvas_height) {
-                  let data4 = data.canvas_height, _errs20 = errors;
-                  if ("number" != typeof data4 || data4 % 1 || isNaN(data4) || !isFinite(data4)) return validate247.errors = [ {
-                    instancePath: instancePath + "/canvas_height",
-                    schemaPath: "#/properties/canvas_height/type",
-                    keyword: "type",
-                    params: {
-                      type: "integer"
-                    }
-                  } ], !1;
-                  if (errors === _errs20 && "number" == typeof data4 && isFinite(data4)) {
-                    if (data4 > 4e3 || isNaN(data4)) return validate247.errors = [ {
-                      instancePath: instancePath + "/canvas_height",
-                      schemaPath: "#/properties/canvas_height/maximum",
+                if (void 0 !== data.parent_y) {
+                  let data4 = data.parent_y, _errs20 = errors;
+                  if (errors === _errs20) {
+                    if ("number" != typeof data4 || !isFinite(data4)) return validate247.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/type",
+                      keyword: "type",
+                      params: {
+                        type: "number"
+                      }
+                    } ], !1;
+                    if (data4 > 1 || isNaN(data4)) return validate247.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/maximum",
                       keyword: "maximum",
                       params: {
                         comparison: "<=",
-                        limit: 4e3
+                        limit: 1
                       }
                     } ], !1;
-                    if (data4 < 300 || isNaN(data4)) return validate247.errors = [ {
-                      instancePath: instancePath + "/canvas_height",
-                      schemaPath: "#/properties/canvas_height/minimum",
+                    if (data4 < 0 || isNaN(data4)) return validate247.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/minimum",
                       keyword: "minimum",
                       params: {
                         comparison: ">=",
-                        limit: 300
+                        limit: 0
                       }
                     } ], !1;
                   }
                   var valid8 = _errs20 === errors;
                 } else valid8 = !0;
                 if (valid8) {
-                  if (void 0 !== data.sketch) {
-                    let data5 = data.sketch, _errs22 = errors, _errs23 = errors, valid10 = !1, _errs24 = errors;
-                    validate244(data5, {
-                      instancePath: instancePath + "/sketch",
-                      parentData: data,
-                      parentDataProperty: "sketch",
-                      rootData: rootData,
-                      dynamicAnchors: dynamicAnchors
-                    }) || (vErrors = vErrors.concat(validate244.errors), errors = vErrors.length);
-                    var _valid2 = _errs24 === errors;
-                    valid10 = valid10 || _valid2;
-                    let _errs25 = errors;
-                    if (null !== data5) {
-                      let err8 = {
-                        instancePath: instancePath + "/sketch",
-                        schemaPath: "#/properties/sketch/anyOf/1/type",
-                        keyword: "type",
-                        params: {
-                          type: "null"
-                        }
-                      };
-                      vErrors.push(err8), errors++;
-                    }
-                    if (_valid2 = _errs25 === errors, valid10 = valid10 || _valid2, !valid10) {
-                      let err9 = {
-                        instancePath: instancePath + "/sketch",
-                        schemaPath: "#/properties/sketch/anyOf",
-                        keyword: "anyOf",
-                        params: {}
-                      };
-                      return vErrors.push(err9), errors++, validate247.errors = vErrors, !1;
-                    }
-                    errors = _errs23, vErrors.length = _errs23;
-                    var valid9 = _errs22 === errors;
-                  } else valid9 = !0;
-                  if (valid9 && void 0 !== data.cameras) {
-                    let data6 = data.cameras;
-                    if (!Array.isArray(data6)) return validate247.errors = [ {
-                      instancePath: instancePath + "/cameras",
-                      schemaPath: "#/properties/cameras/type",
+                  if (void 0 !== data.canvas_width) {
+                    let data5 = data.canvas_width, _errs22 = errors;
+                    if ("number" != typeof data5 || data5 % 1 || isNaN(data5) || !isFinite(data5)) return validate247.errors = [ {
+                      instancePath: instancePath + "/canvas_width",
+                      schemaPath: "#/properties/canvas_width/type",
                       keyword: "type",
                       params: {
-                        type: "array"
+                        type: "integer"
                       }
                     } ], !1;
-                    if (data6.length > 1e3) return validate247.errors = [ {
-                      instancePath: instancePath + "/cameras",
-                      schemaPath: "#/properties/cameras/maxItems",
-                      keyword: "maxItems",
-                      params: {
-                        limit: 1e3
+                    if (errors === _errs22 && "number" == typeof data5 && isFinite(data5)) {
+                      if (data5 > 4e3 || isNaN(data5)) return validate247.errors = [ {
+                        instancePath: instancePath + "/canvas_width",
+                        schemaPath: "#/properties/canvas_width/maximum",
+                        keyword: "maximum",
+                        params: {
+                          comparison: "<=",
+                          limit: 4e3
+                        }
+                      } ], !1;
+                      if (data5 < 400 || isNaN(data5)) return validate247.errors = [ {
+                        instancePath: instancePath + "/canvas_width",
+                        schemaPath: "#/properties/canvas_width/minimum",
+                        keyword: "minimum",
+                        params: {
+                          comparison: ">=",
+                          limit: 400
+                        }
+                      } ], !1;
+                    }
+                    var valid9 = _errs22 === errors;
+                  } else valid9 = !0;
+                  if (valid9) {
+                    if (void 0 !== data.canvas_height) {
+                      let data6 = data.canvas_height, _errs24 = errors;
+                      if ("number" != typeof data6 || data6 % 1 || isNaN(data6) || !isFinite(data6)) return validate247.errors = [ {
+                        instancePath: instancePath + "/canvas_height",
+                        schemaPath: "#/properties/canvas_height/type",
+                        keyword: "type",
+                        params: {
+                          type: "integer"
+                        }
+                      } ], !1;
+                      if (errors === _errs24 && "number" == typeof data6 && isFinite(data6)) {
+                        if (data6 > 4e3 || isNaN(data6)) return validate247.errors = [ {
+                          instancePath: instancePath + "/canvas_height",
+                          schemaPath: "#/properties/canvas_height/maximum",
+                          keyword: "maximum",
+                          params: {
+                            comparison: "<=",
+                            limit: 4e3
+                          }
+                        } ], !1;
+                        if (data6 < 300 || isNaN(data6)) return validate247.errors = [ {
+                          instancePath: instancePath + "/canvas_height",
+                          schemaPath: "#/properties/canvas_height/minimum",
+                          keyword: "minimum",
+                          params: {
+                            comparison: ">=",
+                            limit: 300
+                          }
+                        } ], !1;
                       }
-                    } ], !1;
-                    {
-                      let len0 = data6.length;
-                      for (let i0 = 0; i0 < len0; i0++) {
-                        let _errs29 = errors;
-                        if (validate246(data6[i0], {
-                          instancePath: instancePath + "/cameras/" + i0,
-                          parentData: data6,
-                          parentDataProperty: i0,
+                      var valid10 = _errs24 === errors;
+                    } else valid10 = !0;
+                    if (valid10) {
+                      if (void 0 !== data.sketch) {
+                        let data7 = data.sketch, _errs26 = errors, _errs27 = errors, valid12 = !1, _errs28 = errors;
+                        validate244(data7, {
+                          instancePath: instancePath + "/sketch",
+                          parentData: data,
+                          parentDataProperty: "sketch",
                           rootData: rootData,
                           dynamicAnchors: dynamicAnchors
-                        }) || (vErrors = vErrors.concat(validate246.errors), errors = vErrors.length), _errs29 !== errors) break;
+                        }) || (vErrors = vErrors.concat(validate244.errors), errors = vErrors.length);
+                        var _valid2 = _errs28 === errors;
+                        valid12 = valid12 || _valid2;
+                        let _errs29 = errors;
+                        if (null !== data7) {
+                          let err8 = {
+                            instancePath: instancePath + "/sketch",
+                            schemaPath: "#/properties/sketch/anyOf/1/type",
+                            keyword: "type",
+                            params: {
+                              type: "null"
+                            }
+                          };
+                          vErrors.push(err8), errors++;
+                        }
+                        if (_valid2 = _errs29 === errors, valid12 = valid12 || _valid2, !valid12) {
+                          let err9 = {
+                            instancePath: instancePath + "/sketch",
+                            schemaPath: "#/properties/sketch/anyOf",
+                            keyword: "anyOf",
+                            params: {}
+                          };
+                          return vErrors.push(err9), errors++, validate247.errors = vErrors, !1;
+                        }
+                        errors = _errs27, vErrors.length = _errs27;
+                        var valid11 = _errs26 === errors;
+                      } else valid11 = !0;
+                      if (valid11 && void 0 !== data.cameras) {
+                        let data8 = data.cameras;
+                        if (!Array.isArray(data8)) return validate247.errors = [ {
+                          instancePath: instancePath + "/cameras",
+                          schemaPath: "#/properties/cameras/type",
+                          keyword: "type",
+                          params: {
+                            type: "array"
+                          }
+                        } ], !1;
+                        if (data8.length > 1e3) return validate247.errors = [ {
+                          instancePath: instancePath + "/cameras",
+                          schemaPath: "#/properties/cameras/maxItems",
+                          keyword: "maxItems",
+                          params: {
+                            limit: 1e3
+                          }
+                        } ], !1;
+                        {
+                          let len0 = data8.length;
+                          for (let i0 = 0; i0 < len0; i0++) {
+                            let _errs33 = errors;
+                            if (validate246(data8[i0], {
+                              instancePath: instancePath + "/cameras/" + i0,
+                              parentData: data8,
+                              parentDataProperty: i0,
+                              rootData: rootData,
+                              dynamicAnchors: dynamicAnchors
+                            }) || (vErrors = vErrors.concat(validate246.errors), errors = vErrors.length), _errs33 !== errors) break;
+                          }
+                        }
                       }
                     }
                   }
@@ -56600,7 +56850,72 @@ validate258.evaluated = {
   dynamicItems: !1
 };
 
-var __contract_FloorPlanUpdate = validate250;
+var __contract_FloorPlanUpdate = validate250, schema272 = {
+  type: "object",
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: 127
+    },
+    location_uuid: {
+      anyOf: [ {
+        $ref: "#/$defs/CameraUuid"
+      }, {
+        type: "null"
+      } ]
+    },
+    parent_plan_uuid: {
+      anyOf: [ {
+        $ref: "#/$defs/CameraUuid"
+      }, {
+        type: "null"
+      } ]
+    },
+    parent_x: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description: "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+    },
+    parent_y: {
+      type: "number",
+      minimum: 0,
+      maximum: 1,
+      description: "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+    },
+    canvas_width: {
+      type: "integer",
+      minimum: 400,
+      maximum: 4e3
+    },
+    canvas_height: {
+      type: "integer",
+      minimum: 300,
+      maximum: 4e3
+    },
+    sketch: {
+      anyOf: [ {
+        $ref: "#/$defs/FloorSketch"
+      }, {
+        type: "null"
+      } ]
+    },
+    cameras: {
+      type: "array",
+      items: {
+        $ref: "#/$defs/FloorPlanCameraRequest"
+      },
+      maxItems: 1e3
+    },
+    revision: {
+      type: "integer",
+      minimum: 1
+    }
+  },
+  required: [ "name", "cameras", "revision" ],
+  additionalProperties: !1
+};
 
 function validate250(data, {instancePath: instancePath = "", parentData: parentData, parentDataProperty: parentDataProperty, rootData: rootData = data, dynamicAnchors: dynamicAnchors = {}} = {}) {
   let vErrors = [], errors = 0, evaluated0 = validate250.evaluated;
@@ -56640,7 +56955,7 @@ function validate250(data, {instancePath: instancePath = "", parentData: parentD
     } ], !1;
     {
       let _errs1 = errors;
-      for (let key0 in data) if ("name" !== key0 && "location_uuid" !== key0 && "parent_plan_uuid" !== key0 && "canvas_width" !== key0 && "canvas_height" !== key0 && "sketch" !== key0 && "cameras" !== key0 && "revision" !== key0) return validate250.errors = [ {
+      for (let key0 in data) if (!func7.call(schema272.properties, key0)) return validate250.errors = [ {
         instancePath: instancePath,
         schemaPath: "#/additionalProperties",
         keyword: "additionalProperties",
@@ -56784,162 +57099,230 @@ function validate250(data, {instancePath: instancePath = "", parentData: parentD
               var valid4 = _errs11 === errors;
             } else valid4 = !0;
             if (valid4) {
-              if (void 0 !== data.canvas_width) {
-                let data3 = data.canvas_width, _errs18 = errors;
-                if ("number" != typeof data3 || data3 % 1 || isNaN(data3) || !isFinite(data3)) return validate250.errors = [ {
-                  instancePath: instancePath + "/canvas_width",
-                  schemaPath: "#/properties/canvas_width/type",
-                  keyword: "type",
-                  params: {
-                    type: "integer"
-                  }
-                } ], !1;
-                if (errors === _errs18 && "number" == typeof data3 && isFinite(data3)) {
-                  if (data3 > 4e3 || isNaN(data3)) return validate250.errors = [ {
-                    instancePath: instancePath + "/canvas_width",
-                    schemaPath: "#/properties/canvas_width/maximum",
+              if (void 0 !== data.parent_x) {
+                let data3 = data.parent_x, _errs18 = errors;
+                if (errors === _errs18) {
+                  if ("number" != typeof data3 || !isFinite(data3)) return validate250.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/type",
+                    keyword: "type",
+                    params: {
+                      type: "number"
+                    }
+                  } ], !1;
+                  if (data3 > 1 || isNaN(data3)) return validate250.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/maximum",
                     keyword: "maximum",
                     params: {
                       comparison: "<=",
-                      limit: 4e3
+                      limit: 1
                     }
                   } ], !1;
-                  if (data3 < 400 || isNaN(data3)) return validate250.errors = [ {
-                    instancePath: instancePath + "/canvas_width",
-                    schemaPath: "#/properties/canvas_width/minimum",
+                  if (data3 < 0 || isNaN(data3)) return validate250.errors = [ {
+                    instancePath: instancePath + "/parent_x",
+                    schemaPath: "#/properties/parent_x/minimum",
                     keyword: "minimum",
                     params: {
                       comparison: ">=",
-                      limit: 400
+                      limit: 0
                     }
                   } ], !1;
                 }
                 var valid7 = _errs18 === errors;
               } else valid7 = !0;
               if (valid7) {
-                if (void 0 !== data.canvas_height) {
-                  let data4 = data.canvas_height, _errs20 = errors;
-                  if ("number" != typeof data4 || data4 % 1 || isNaN(data4) || !isFinite(data4)) return validate250.errors = [ {
-                    instancePath: instancePath + "/canvas_height",
-                    schemaPath: "#/properties/canvas_height/type",
-                    keyword: "type",
-                    params: {
-                      type: "integer"
-                    }
-                  } ], !1;
-                  if (errors === _errs20 && "number" == typeof data4 && isFinite(data4)) {
-                    if (data4 > 4e3 || isNaN(data4)) return validate250.errors = [ {
-                      instancePath: instancePath + "/canvas_height",
-                      schemaPath: "#/properties/canvas_height/maximum",
+                if (void 0 !== data.parent_y) {
+                  let data4 = data.parent_y, _errs20 = errors;
+                  if (errors === _errs20) {
+                    if ("number" != typeof data4 || !isFinite(data4)) return validate250.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/type",
+                      keyword: "type",
+                      params: {
+                        type: "number"
+                      }
+                    } ], !1;
+                    if (data4 > 1 || isNaN(data4)) return validate250.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/maximum",
                       keyword: "maximum",
                       params: {
                         comparison: "<=",
-                        limit: 4e3
+                        limit: 1
                       }
                     } ], !1;
-                    if (data4 < 300 || isNaN(data4)) return validate250.errors = [ {
-                      instancePath: instancePath + "/canvas_height",
-                      schemaPath: "#/properties/canvas_height/minimum",
+                    if (data4 < 0 || isNaN(data4)) return validate250.errors = [ {
+                      instancePath: instancePath + "/parent_y",
+                      schemaPath: "#/properties/parent_y/minimum",
                       keyword: "minimum",
                       params: {
                         comparison: ">=",
-                        limit: 300
+                        limit: 0
                       }
                     } ], !1;
                   }
                   var valid8 = _errs20 === errors;
                 } else valid8 = !0;
                 if (valid8) {
-                  if (void 0 !== data.sketch) {
-                    let data5 = data.sketch, _errs22 = errors, _errs23 = errors, valid10 = !1, _errs24 = errors;
-                    validate244(data5, {
-                      instancePath: instancePath + "/sketch",
-                      parentData: data,
-                      parentDataProperty: "sketch",
-                      rootData: rootData,
-                      dynamicAnchors: dynamicAnchors
-                    }) || (vErrors = vErrors.concat(validate244.errors), errors = vErrors.length);
-                    var _valid2 = _errs24 === errors;
-                    valid10 = valid10 || _valid2;
-                    let _errs25 = errors;
-                    if (null !== data5) {
-                      let err8 = {
-                        instancePath: instancePath + "/sketch",
-                        schemaPath: "#/properties/sketch/anyOf/1/type",
-                        keyword: "type",
+                  if (void 0 !== data.canvas_width) {
+                    let data5 = data.canvas_width, _errs22 = errors;
+                    if ("number" != typeof data5 || data5 % 1 || isNaN(data5) || !isFinite(data5)) return validate250.errors = [ {
+                      instancePath: instancePath + "/canvas_width",
+                      schemaPath: "#/properties/canvas_width/type",
+                      keyword: "type",
+                      params: {
+                        type: "integer"
+                      }
+                    } ], !1;
+                    if (errors === _errs22 && "number" == typeof data5 && isFinite(data5)) {
+                      if (data5 > 4e3 || isNaN(data5)) return validate250.errors = [ {
+                        instancePath: instancePath + "/canvas_width",
+                        schemaPath: "#/properties/canvas_width/maximum",
+                        keyword: "maximum",
                         params: {
-                          type: "null"
+                          comparison: "<=",
+                          limit: 4e3
                         }
-                      };
-                      vErrors.push(err8), errors++;
+                      } ], !1;
+                      if (data5 < 400 || isNaN(data5)) return validate250.errors = [ {
+                        instancePath: instancePath + "/canvas_width",
+                        schemaPath: "#/properties/canvas_width/minimum",
+                        keyword: "minimum",
+                        params: {
+                          comparison: ">=",
+                          limit: 400
+                        }
+                      } ], !1;
                     }
-                    if (_valid2 = _errs25 === errors, valid10 = valid10 || _valid2, !valid10) {
-                      let err9 = {
-                        instancePath: instancePath + "/sketch",
-                        schemaPath: "#/properties/sketch/anyOf",
-                        keyword: "anyOf",
-                        params: {}
-                      };
-                      return vErrors.push(err9), errors++, validate250.errors = vErrors, !1;
-                    }
-                    errors = _errs23, vErrors.length = _errs23;
                     var valid9 = _errs22 === errors;
                   } else valid9 = !0;
                   if (valid9) {
-                    if (void 0 !== data.cameras) {
-                      let data6 = data.cameras, _errs27 = errors;
-                      if (errors === _errs27) {
-                        if (!Array.isArray(data6)) return validate250.errors = [ {
-                          instancePath: instancePath + "/cameras",
-                          schemaPath: "#/properties/cameras/type",
-                          keyword: "type",
-                          params: {
-                            type: "array"
-                          }
-                        } ], !1;
-                        if (data6.length > 1e3) return validate250.errors = [ {
-                          instancePath: instancePath + "/cameras",
-                          schemaPath: "#/properties/cameras/maxItems",
-                          keyword: "maxItems",
-                          params: {
-                            limit: 1e3
-                          }
-                        } ], !1;
-                        {
-                          let len0 = data6.length;
-                          for (let i0 = 0; i0 < len0; i0++) {
-                            let _errs29 = errors;
-                            if (validate246(data6[i0], {
-                              instancePath: instancePath + "/cameras/" + i0,
-                              parentData: data6,
-                              parentDataProperty: i0,
-                              rootData: rootData,
-                              dynamicAnchors: dynamicAnchors
-                            }) || (vErrors = vErrors.concat(validate246.errors), errors = vErrors.length), _errs29 !== errors) break;
-                          }
-                        }
-                      }
-                      var valid11 = _errs27 === errors;
-                    } else valid11 = !0;
-                    if (valid11 && void 0 !== data.revision) {
-                      let data8 = data.revision, _errs30 = errors;
-                      if ("number" != typeof data8 || data8 % 1 || isNaN(data8) || !isFinite(data8)) return validate250.errors = [ {
-                        instancePath: instancePath + "/revision",
-                        schemaPath: "#/properties/revision/type",
+                    if (void 0 !== data.canvas_height) {
+                      let data6 = data.canvas_height, _errs24 = errors;
+                      if ("number" != typeof data6 || data6 % 1 || isNaN(data6) || !isFinite(data6)) return validate250.errors = [ {
+                        instancePath: instancePath + "/canvas_height",
+                        schemaPath: "#/properties/canvas_height/type",
                         keyword: "type",
                         params: {
                           type: "integer"
                         }
                       } ], !1;
-                      if (errors === _errs30 && "number" == typeof data8 && isFinite(data8) && (data8 < 1 || isNaN(data8))) return validate250.errors = [ {
-                        instancePath: instancePath + "/revision",
-                        schemaPath: "#/properties/revision/minimum",
-                        keyword: "minimum",
-                        params: {
-                          comparison: ">=",
-                          limit: 1
+                      if (errors === _errs24 && "number" == typeof data6 && isFinite(data6)) {
+                        if (data6 > 4e3 || isNaN(data6)) return validate250.errors = [ {
+                          instancePath: instancePath + "/canvas_height",
+                          schemaPath: "#/properties/canvas_height/maximum",
+                          keyword: "maximum",
+                          params: {
+                            comparison: "<=",
+                            limit: 4e3
+                          }
+                        } ], !1;
+                        if (data6 < 300 || isNaN(data6)) return validate250.errors = [ {
+                          instancePath: instancePath + "/canvas_height",
+                          schemaPath: "#/properties/canvas_height/minimum",
+                          keyword: "minimum",
+                          params: {
+                            comparison: ">=",
+                            limit: 300
+                          }
+                        } ], !1;
+                      }
+                      var valid10 = _errs24 === errors;
+                    } else valid10 = !0;
+                    if (valid10) {
+                      if (void 0 !== data.sketch) {
+                        let data7 = data.sketch, _errs26 = errors, _errs27 = errors, valid12 = !1, _errs28 = errors;
+                        validate244(data7, {
+                          instancePath: instancePath + "/sketch",
+                          parentData: data,
+                          parentDataProperty: "sketch",
+                          rootData: rootData,
+                          dynamicAnchors: dynamicAnchors
+                        }) || (vErrors = vErrors.concat(validate244.errors), errors = vErrors.length);
+                        var _valid2 = _errs28 === errors;
+                        valid12 = valid12 || _valid2;
+                        let _errs29 = errors;
+                        if (null !== data7) {
+                          let err8 = {
+                            instancePath: instancePath + "/sketch",
+                            schemaPath: "#/properties/sketch/anyOf/1/type",
+                            keyword: "type",
+                            params: {
+                              type: "null"
+                            }
+                          };
+                          vErrors.push(err8), errors++;
                         }
-                      } ], !1;
+                        if (_valid2 = _errs29 === errors, valid12 = valid12 || _valid2, !valid12) {
+                          let err9 = {
+                            instancePath: instancePath + "/sketch",
+                            schemaPath: "#/properties/sketch/anyOf",
+                            keyword: "anyOf",
+                            params: {}
+                          };
+                          return vErrors.push(err9), errors++, validate250.errors = vErrors, !1;
+                        }
+                        errors = _errs27, vErrors.length = _errs27;
+                        var valid11 = _errs26 === errors;
+                      } else valid11 = !0;
+                      if (valid11) {
+                        if (void 0 !== data.cameras) {
+                          let data8 = data.cameras, _errs31 = errors;
+                          if (errors === _errs31) {
+                            if (!Array.isArray(data8)) return validate250.errors = [ {
+                              instancePath: instancePath + "/cameras",
+                              schemaPath: "#/properties/cameras/type",
+                              keyword: "type",
+                              params: {
+                                type: "array"
+                              }
+                            } ], !1;
+                            if (data8.length > 1e3) return validate250.errors = [ {
+                              instancePath: instancePath + "/cameras",
+                              schemaPath: "#/properties/cameras/maxItems",
+                              keyword: "maxItems",
+                              params: {
+                                limit: 1e3
+                              }
+                            } ], !1;
+                            {
+                              let len0 = data8.length;
+                              for (let i0 = 0; i0 < len0; i0++) {
+                                let _errs33 = errors;
+                                if (validate246(data8[i0], {
+                                  instancePath: instancePath + "/cameras/" + i0,
+                                  parentData: data8,
+                                  parentDataProperty: i0,
+                                  rootData: rootData,
+                                  dynamicAnchors: dynamicAnchors
+                                }) || (vErrors = vErrors.concat(validate246.errors), errors = vErrors.length), _errs33 !== errors) break;
+                              }
+                            }
+                          }
+                          var valid13 = _errs31 === errors;
+                        } else valid13 = !0;
+                        if (valid13 && void 0 !== data.revision) {
+                          let data10 = data.revision, _errs34 = errors;
+                          if ("number" != typeof data10 || data10 % 1 || isNaN(data10) || !isFinite(data10)) return validate250.errors = [ {
+                            instancePath: instancePath + "/revision",
+                            schemaPath: "#/properties/revision/type",
+                            keyword: "type",
+                            params: {
+                              type: "integer"
+                            }
+                          } ], !1;
+                          if (errors === _errs34 && "number" == typeof data10 && isFinite(data10) && (data10 < 1 || isNaN(data10))) return validate250.errors = [ {
+                            instancePath: instancePath + "/revision",
+                            schemaPath: "#/properties/revision/minimum",
+                            keyword: "minimum",
+                            params: {
+                              comparison: ">=",
+                              limit: 1
+                            }
+                          } ], !1;
+                        }
+                      }
                     }
                   }
                 }
@@ -119003,6 +119386,12 @@ var __contract_SystemSettings = validate260, schema282 = {
     detection_engine_delegate: {
       type: "string"
     },
+    go2rtc_direct_playback: {
+      type: "boolean"
+    },
+    go2rtc_direct_playback_demo: {
+      type: "boolean"
+    },
     go2rtc_enabled: {
       type: "boolean"
     },
@@ -120911,11 +121300,11 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                       var valid56 = _errs114 === errors;
                                                                                                                     } else valid56 = !0;
                                                                                                                     if (valid56) {
-                                                                                                                      if (void 0 !== data.go2rtc_enabled) {
+                                                                                                                      if (void 0 !== data.go2rtc_direct_playback) {
                                                                                                                         let _errs116 = errors;
-                                                                                                                        if ("boolean" != typeof data.go2rtc_enabled) return validate260.errors = [ {
-                                                                                                                          instancePath: instancePath + "/go2rtc_enabled",
-                                                                                                                          schemaPath: "#/properties/go2rtc_enabled/type",
+                                                                                                                        if ("boolean" != typeof data.go2rtc_direct_playback) return validate260.errors = [ {
+                                                                                                                          instancePath: instancePath + "/go2rtc_direct_playback",
+                                                                                                                          schemaPath: "#/properties/go2rtc_direct_playback/type",
                                                                                                                           keyword: "type",
                                                                                                                           params: {
                                                                                                                             type: "boolean"
@@ -120924,76 +121313,76 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                         var valid57 = _errs116 === errors;
                                                                                                                       } else valid57 = !0;
                                                                                                                       if (valid57) {
-                                                                                                                        if (void 0 !== data.go2rtc_binary_path) {
+                                                                                                                        if (void 0 !== data.go2rtc_direct_playback_demo) {
                                                                                                                           let _errs118 = errors;
-                                                                                                                          if ("string" != typeof data.go2rtc_binary_path) return validate260.errors = [ {
-                                                                                                                            instancePath: instancePath + "/go2rtc_binary_path",
-                                                                                                                            schemaPath: "#/properties/go2rtc_binary_path/type",
+                                                                                                                          if ("boolean" != typeof data.go2rtc_direct_playback_demo) return validate260.errors = [ {
+                                                                                                                            instancePath: instancePath + "/go2rtc_direct_playback_demo",
+                                                                                                                            schemaPath: "#/properties/go2rtc_direct_playback_demo/type",
                                                                                                                             keyword: "type",
                                                                                                                             params: {
-                                                                                                                              type: "string"
+                                                                                                                              type: "boolean"
                                                                                                                             }
                                                                                                                           } ], !1;
                                                                                                                           var valid58 = _errs118 === errors;
                                                                                                                         } else valid58 = !0;
                                                                                                                         if (valid58) {
-                                                                                                                          if (void 0 !== data.go2rtc_config_dir) {
+                                                                                                                          if (void 0 !== data.go2rtc_enabled) {
                                                                                                                             let _errs120 = errors;
-                                                                                                                            if ("string" != typeof data.go2rtc_config_dir) return validate260.errors = [ {
-                                                                                                                              instancePath: instancePath + "/go2rtc_config_dir",
-                                                                                                                              schemaPath: "#/properties/go2rtc_config_dir/type",
+                                                                                                                            if ("boolean" != typeof data.go2rtc_enabled) return validate260.errors = [ {
+                                                                                                                              instancePath: instancePath + "/go2rtc_enabled",
+                                                                                                                              schemaPath: "#/properties/go2rtc_enabled/type",
                                                                                                                               keyword: "type",
                                                                                                                               params: {
-                                                                                                                                type: "string"
+                                                                                                                                type: "boolean"
                                                                                                                               }
                                                                                                                             } ], !1;
                                                                                                                             var valid59 = _errs120 === errors;
                                                                                                                           } else valid59 = !0;
                                                                                                                           if (valid59) {
-                                                                                                                            if (void 0 !== data.go2rtc_api_port) {
-                                                                                                                              let data60 = data.go2rtc_api_port, _errs122 = errors;
-                                                                                                                              if ("number" != typeof data60 || !isFinite(data60)) return validate260.errors = [ {
-                                                                                                                                instancePath: instancePath + "/go2rtc_api_port",
-                                                                                                                                schemaPath: "#/properties/go2rtc_api_port/type",
+                                                                                                                            if (void 0 !== data.go2rtc_binary_path) {
+                                                                                                                              let _errs122 = errors;
+                                                                                                                              if ("string" != typeof data.go2rtc_binary_path) return validate260.errors = [ {
+                                                                                                                                instancePath: instancePath + "/go2rtc_binary_path",
+                                                                                                                                schemaPath: "#/properties/go2rtc_binary_path/type",
                                                                                                                                 keyword: "type",
                                                                                                                                 params: {
-                                                                                                                                  type: "number"
+                                                                                                                                  type: "string"
                                                                                                                                 }
                                                                                                                               } ], !1;
                                                                                                                               var valid60 = _errs122 === errors;
                                                                                                                             } else valid60 = !0;
                                                                                                                             if (valid60) {
-                                                                                                                              if (void 0 !== data.go2rtc_rtsp_port) {
-                                                                                                                                let data61 = data.go2rtc_rtsp_port, _errs124 = errors;
-                                                                                                                                if ("number" != typeof data61 || !isFinite(data61)) return validate260.errors = [ {
-                                                                                                                                  instancePath: instancePath + "/go2rtc_rtsp_port",
-                                                                                                                                  schemaPath: "#/properties/go2rtc_rtsp_port/type",
+                                                                                                                              if (void 0 !== data.go2rtc_config_dir) {
+                                                                                                                                let _errs124 = errors;
+                                                                                                                                if ("string" != typeof data.go2rtc_config_dir) return validate260.errors = [ {
+                                                                                                                                  instancePath: instancePath + "/go2rtc_config_dir",
+                                                                                                                                  schemaPath: "#/properties/go2rtc_config_dir/type",
                                                                                                                                   keyword: "type",
                                                                                                                                   params: {
-                                                                                                                                    type: "number"
+                                                                                                                                    type: "string"
                                                                                                                                   }
                                                                                                                                 } ], !1;
                                                                                                                                 var valid61 = _errs124 === errors;
                                                                                                                               } else valid61 = !0;
                                                                                                                               if (valid61) {
-                                                                                                                                if (void 0 !== data.go2rtc_webrtc_enabled) {
-                                                                                                                                  let _errs126 = errors;
-                                                                                                                                  if ("boolean" != typeof data.go2rtc_webrtc_enabled) return validate260.errors = [ {
-                                                                                                                                    instancePath: instancePath + "/go2rtc_webrtc_enabled",
-                                                                                                                                    schemaPath: "#/properties/go2rtc_webrtc_enabled/type",
+                                                                                                                                if (void 0 !== data.go2rtc_api_port) {
+                                                                                                                                  let data62 = data.go2rtc_api_port, _errs126 = errors;
+                                                                                                                                  if ("number" != typeof data62 || !isFinite(data62)) return validate260.errors = [ {
+                                                                                                                                    instancePath: instancePath + "/go2rtc_api_port",
+                                                                                                                                    schemaPath: "#/properties/go2rtc_api_port/type",
                                                                                                                                     keyword: "type",
                                                                                                                                     params: {
-                                                                                                                                      type: "boolean"
+                                                                                                                                      type: "number"
                                                                                                                                     }
                                                                                                                                   } ], !1;
                                                                                                                                   var valid62 = _errs126 === errors;
                                                                                                                                 } else valid62 = !0;
                                                                                                                                 if (valid62) {
-                                                                                                                                  if (void 0 !== data.go2rtc_webrtc_listen_port) {
-                                                                                                                                    let data63 = data.go2rtc_webrtc_listen_port, _errs128 = errors;
+                                                                                                                                  if (void 0 !== data.go2rtc_rtsp_port) {
+                                                                                                                                    let data63 = data.go2rtc_rtsp_port, _errs128 = errors;
                                                                                                                                     if ("number" != typeof data63 || !isFinite(data63)) return validate260.errors = [ {
-                                                                                                                                      instancePath: instancePath + "/go2rtc_webrtc_listen_port",
-                                                                                                                                      schemaPath: "#/properties/go2rtc_webrtc_listen_port/type",
+                                                                                                                                      instancePath: instancePath + "/go2rtc_rtsp_port",
+                                                                                                                                      schemaPath: "#/properties/go2rtc_rtsp_port/type",
                                                                                                                                       keyword: "type",
                                                                                                                                       params: {
                                                                                                                                         type: "number"
@@ -121002,11 +121391,11 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                     var valid63 = _errs128 === errors;
                                                                                                                                   } else valid63 = !0;
                                                                                                                                   if (valid63) {
-                                                                                                                                    if (void 0 !== data.go2rtc_stun_enabled) {
+                                                                                                                                    if (void 0 !== data.go2rtc_webrtc_enabled) {
                                                                                                                                       let _errs130 = errors;
-                                                                                                                                      if ("boolean" != typeof data.go2rtc_stun_enabled) return validate260.errors = [ {
-                                                                                                                                        instancePath: instancePath + "/go2rtc_stun_enabled",
-                                                                                                                                        schemaPath: "#/properties/go2rtc_stun_enabled/type",
+                                                                                                                                      if ("boolean" != typeof data.go2rtc_webrtc_enabled) return validate260.errors = [ {
+                                                                                                                                        instancePath: instancePath + "/go2rtc_webrtc_enabled",
+                                                                                                                                        schemaPath: "#/properties/go2rtc_webrtc_enabled/type",
                                                                                                                                         keyword: "type",
                                                                                                                                         params: {
                                                                                                                                           type: "boolean"
@@ -121015,37 +121404,37 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                       var valid64 = _errs130 === errors;
                                                                                                                                     } else valid64 = !0;
                                                                                                                                     if (valid64) {
-                                                                                                                                      if (void 0 !== data.go2rtc_stun_server) {
-                                                                                                                                        let _errs132 = errors;
-                                                                                                                                        if ("string" != typeof data.go2rtc_stun_server) return validate260.errors = [ {
-                                                                                                                                          instancePath: instancePath + "/go2rtc_stun_server",
-                                                                                                                                          schemaPath: "#/properties/go2rtc_stun_server/type",
+                                                                                                                                      if (void 0 !== data.go2rtc_webrtc_listen_port) {
+                                                                                                                                        let data65 = data.go2rtc_webrtc_listen_port, _errs132 = errors;
+                                                                                                                                        if ("number" != typeof data65 || !isFinite(data65)) return validate260.errors = [ {
+                                                                                                                                          instancePath: instancePath + "/go2rtc_webrtc_listen_port",
+                                                                                                                                          schemaPath: "#/properties/go2rtc_webrtc_listen_port/type",
                                                                                                                                           keyword: "type",
                                                                                                                                           params: {
-                                                                                                                                            type: "string"
+                                                                                                                                            type: "number"
                                                                                                                                           }
                                                                                                                                         } ], !1;
                                                                                                                                         var valid65 = _errs132 === errors;
                                                                                                                                       } else valid65 = !0;
                                                                                                                                       if (valid65) {
-                                                                                                                                        if (void 0 !== data.go2rtc_external_ip) {
+                                                                                                                                        if (void 0 !== data.go2rtc_stun_enabled) {
                                                                                                                                           let _errs134 = errors;
-                                                                                                                                          if ("string" != typeof data.go2rtc_external_ip) return validate260.errors = [ {
-                                                                                                                                            instancePath: instancePath + "/go2rtc_external_ip",
-                                                                                                                                            schemaPath: "#/properties/go2rtc_external_ip/type",
+                                                                                                                                          if ("boolean" != typeof data.go2rtc_stun_enabled) return validate260.errors = [ {
+                                                                                                                                            instancePath: instancePath + "/go2rtc_stun_enabled",
+                                                                                                                                            schemaPath: "#/properties/go2rtc_stun_enabled/type",
                                                                                                                                             keyword: "type",
                                                                                                                                             params: {
-                                                                                                                                              type: "string"
+                                                                                                                                              type: "boolean"
                                                                                                                                             }
                                                                                                                                           } ], !1;
                                                                                                                                           var valid66 = _errs134 === errors;
                                                                                                                                         } else valid66 = !0;
                                                                                                                                         if (valid66) {
-                                                                                                                                          if (void 0 !== data.go2rtc_ice_servers) {
+                                                                                                                                          if (void 0 !== data.go2rtc_stun_server) {
                                                                                                                                             let _errs136 = errors;
-                                                                                                                                            if ("string" != typeof data.go2rtc_ice_servers) return validate260.errors = [ {
-                                                                                                                                              instancePath: instancePath + "/go2rtc_ice_servers",
-                                                                                                                                              schemaPath: "#/properties/go2rtc_ice_servers/type",
+                                                                                                                                            if ("string" != typeof data.go2rtc_stun_server) return validate260.errors = [ {
+                                                                                                                                              instancePath: instancePath + "/go2rtc_stun_server",
+                                                                                                                                              schemaPath: "#/properties/go2rtc_stun_server/type",
                                                                                                                                               keyword: "type",
                                                                                                                                               params: {
                                                                                                                                                 type: "string"
@@ -121054,24 +121443,24 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                             var valid67 = _errs136 === errors;
                                                                                                                                           } else valid67 = !0;
                                                                                                                                           if (valid67) {
-                                                                                                                                            if (void 0 !== data.go2rtc_force_native_hls) {
+                                                                                                                                            if (void 0 !== data.go2rtc_external_ip) {
                                                                                                                                               let _errs138 = errors;
-                                                                                                                                              if ("boolean" != typeof data.go2rtc_force_native_hls) return validate260.errors = [ {
-                                                                                                                                                instancePath: instancePath + "/go2rtc_force_native_hls",
-                                                                                                                                                schemaPath: "#/properties/go2rtc_force_native_hls/type",
+                                                                                                                                              if ("string" != typeof data.go2rtc_external_ip) return validate260.errors = [ {
+                                                                                                                                                instancePath: instancePath + "/go2rtc_external_ip",
+                                                                                                                                                schemaPath: "#/properties/go2rtc_external_ip/type",
                                                                                                                                                 keyword: "type",
                                                                                                                                                 params: {
-                                                                                                                                                  type: "boolean"
+                                                                                                                                                  type: "string"
                                                                                                                                                 }
                                                                                                                                               } ], !1;
                                                                                                                                               var valid68 = _errs138 === errors;
                                                                                                                                             } else valid68 = !0;
                                                                                                                                             if (valid68) {
-                                                                                                                                              if (void 0 !== data.go2rtc_config_override) {
+                                                                                                                                              if (void 0 !== data.go2rtc_ice_servers) {
                                                                                                                                                 let _errs140 = errors;
-                                                                                                                                                if ("string" != typeof data.go2rtc_config_override) return validate260.errors = [ {
-                                                                                                                                                  instancePath: instancePath + "/go2rtc_config_override",
-                                                                                                                                                  schemaPath: "#/properties/go2rtc_config_override/type",
+                                                                                                                                                if ("string" != typeof data.go2rtc_ice_servers) return validate260.errors = [ {
+                                                                                                                                                  instancePath: instancePath + "/go2rtc_ice_servers",
+                                                                                                                                                  schemaPath: "#/properties/go2rtc_ice_servers/type",
                                                                                                                                                   keyword: "type",
                                                                                                                                                   params: {
                                                                                                                                                     type: "string"
@@ -121080,24 +121469,24 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                 var valid69 = _errs140 === errors;
                                                                                                                                               } else valid69 = !0;
                                                                                                                                               if (valid69) {
-                                                                                                                                                if (void 0 !== data.go2rtc_config_override_disabled_reason) {
+                                                                                                                                                if (void 0 !== data.go2rtc_force_native_hls) {
                                                                                                                                                   let _errs142 = errors;
-                                                                                                                                                  if ("string" != typeof data.go2rtc_config_override_disabled_reason) return validate260.errors = [ {
-                                                                                                                                                    instancePath: instancePath + "/go2rtc_config_override_disabled_reason",
-                                                                                                                                                    schemaPath: "#/properties/go2rtc_config_override_disabled_reason/type",
+                                                                                                                                                  if ("boolean" != typeof data.go2rtc_force_native_hls) return validate260.errors = [ {
+                                                                                                                                                    instancePath: instancePath + "/go2rtc_force_native_hls",
+                                                                                                                                                    schemaPath: "#/properties/go2rtc_force_native_hls/type",
                                                                                                                                                     keyword: "type",
                                                                                                                                                     params: {
-                                                                                                                                                      type: "string"
+                                                                                                                                                      type: "boolean"
                                                                                                                                                     }
                                                                                                                                                   } ], !1;
                                                                                                                                                   var valid70 = _errs142 === errors;
                                                                                                                                                 } else valid70 = !0;
                                                                                                                                                 if (valid70) {
-                                                                                                                                                  if (void 0 !== data.go2rtc_config_override_quarantined) {
+                                                                                                                                                  if (void 0 !== data.go2rtc_config_override) {
                                                                                                                                                     let _errs144 = errors;
-                                                                                                                                                    if ("string" != typeof data.go2rtc_config_override_quarantined) return validate260.errors = [ {
-                                                                                                                                                      instancePath: instancePath + "/go2rtc_config_override_quarantined",
-                                                                                                                                                      schemaPath: "#/properties/go2rtc_config_override_quarantined/type",
+                                                                                                                                                    if ("string" != typeof data.go2rtc_config_override) return validate260.errors = [ {
+                                                                                                                                                      instancePath: instancePath + "/go2rtc_config_override",
+                                                                                                                                                      schemaPath: "#/properties/go2rtc_config_override/type",
                                                                                                                                                       keyword: "type",
                                                                                                                                                       params: {
                                                                                                                                                         type: "string"
@@ -121106,24 +121495,24 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                     var valid71 = _errs144 === errors;
                                                                                                                                                   } else valid71 = !0;
                                                                                                                                                   if (valid71) {
-                                                                                                                                                    if (void 0 !== data.mqtt_enabled) {
+                                                                                                                                                    if (void 0 !== data.go2rtc_config_override_disabled_reason) {
                                                                                                                                                       let _errs146 = errors;
-                                                                                                                                                      if ("boolean" != typeof data.mqtt_enabled) return validate260.errors = [ {
-                                                                                                                                                        instancePath: instancePath + "/mqtt_enabled",
-                                                                                                                                                        schemaPath: "#/properties/mqtt_enabled/type",
+                                                                                                                                                      if ("string" != typeof data.go2rtc_config_override_disabled_reason) return validate260.errors = [ {
+                                                                                                                                                        instancePath: instancePath + "/go2rtc_config_override_disabled_reason",
+                                                                                                                                                        schemaPath: "#/properties/go2rtc_config_override_disabled_reason/type",
                                                                                                                                                         keyword: "type",
                                                                                                                                                         params: {
-                                                                                                                                                          type: "boolean"
+                                                                                                                                                          type: "string"
                                                                                                                                                         }
                                                                                                                                                       } ], !1;
                                                                                                                                                       var valid72 = _errs146 === errors;
                                                                                                                                                     } else valid72 = !0;
                                                                                                                                                     if (valid72) {
-                                                                                                                                                      if (void 0 !== data.mqtt_broker_host) {
+                                                                                                                                                      if (void 0 !== data.go2rtc_config_override_quarantined) {
                                                                                                                                                         let _errs148 = errors;
-                                                                                                                                                        if ("string" != typeof data.mqtt_broker_host) return validate260.errors = [ {
-                                                                                                                                                          instancePath: instancePath + "/mqtt_broker_host",
-                                                                                                                                                          schemaPath: "#/properties/mqtt_broker_host/type",
+                                                                                                                                                        if ("string" != typeof data.go2rtc_config_override_quarantined) return validate260.errors = [ {
+                                                                                                                                                          instancePath: instancePath + "/go2rtc_config_override_quarantined",
+                                                                                                                                                          schemaPath: "#/properties/go2rtc_config_override_quarantined/type",
                                                                                                                                                           keyword: "type",
                                                                                                                                                           params: {
                                                                                                                                                             type: "string"
@@ -121132,24 +121521,24 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                         var valid73 = _errs148 === errors;
                                                                                                                                                       } else valid73 = !0;
                                                                                                                                                       if (valid73) {
-                                                                                                                                                        if (void 0 !== data.mqtt_broker_port) {
-                                                                                                                                                          let data74 = data.mqtt_broker_port, _errs150 = errors;
-                                                                                                                                                          if ("number" != typeof data74 || !isFinite(data74)) return validate260.errors = [ {
-                                                                                                                                                            instancePath: instancePath + "/mqtt_broker_port",
-                                                                                                                                                            schemaPath: "#/properties/mqtt_broker_port/type",
+                                                                                                                                                        if (void 0 !== data.mqtt_enabled) {
+                                                                                                                                                          let _errs150 = errors;
+                                                                                                                                                          if ("boolean" != typeof data.mqtt_enabled) return validate260.errors = [ {
+                                                                                                                                                            instancePath: instancePath + "/mqtt_enabled",
+                                                                                                                                                            schemaPath: "#/properties/mqtt_enabled/type",
                                                                                                                                                             keyword: "type",
                                                                                                                                                             params: {
-                                                                                                                                                              type: "number"
+                                                                                                                                                              type: "boolean"
                                                                                                                                                             }
                                                                                                                                                           } ], !1;
                                                                                                                                                           var valid74 = _errs150 === errors;
                                                                                                                                                         } else valid74 = !0;
                                                                                                                                                         if (valid74) {
-                                                                                                                                                          if (void 0 !== data.mqtt_username) {
+                                                                                                                                                          if (void 0 !== data.mqtt_broker_host) {
                                                                                                                                                             let _errs152 = errors;
-                                                                                                                                                            if ("string" != typeof data.mqtt_username) return validate260.errors = [ {
-                                                                                                                                                              instancePath: instancePath + "/mqtt_username",
-                                                                                                                                                              schemaPath: "#/properties/mqtt_username/type",
+                                                                                                                                                            if ("string" != typeof data.mqtt_broker_host) return validate260.errors = [ {
+                                                                                                                                                              instancePath: instancePath + "/mqtt_broker_host",
+                                                                                                                                                              schemaPath: "#/properties/mqtt_broker_host/type",
                                                                                                                                                               keyword: "type",
                                                                                                                                                               params: {
                                                                                                                                                                 type: "string"
@@ -121158,32 +121547,24 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                             var valid75 = _errs152 === errors;
                                                                                                                                                           } else valid75 = !0;
                                                                                                                                                           if (valid75) {
-                                                                                                                                                            if (void 0 !== data.mqtt_password) {
-                                                                                                                                                              let data76 = data.mqtt_password, _errs154 = errors;
-                                                                                                                                                              if ("string" != typeof data76) return validate260.errors = [ {
-                                                                                                                                                                instancePath: instancePath + "/mqtt_password",
-                                                                                                                                                                schemaPath: "#/properties/mqtt_password/type",
+                                                                                                                                                            if (void 0 !== data.mqtt_broker_port) {
+                                                                                                                                                              let data76 = data.mqtt_broker_port, _errs154 = errors;
+                                                                                                                                                              if ("number" != typeof data76 || !isFinite(data76)) return validate260.errors = [ {
+                                                                                                                                                                instancePath: instancePath + "/mqtt_broker_port",
+                                                                                                                                                                schemaPath: "#/properties/mqtt_broker_port/type",
                                                                                                                                                                 keyword: "type",
                                                                                                                                                                 params: {
-                                                                                                                                                                  type: "string"
-                                                                                                                                                                }
-                                                                                                                                                              } ], !1;
-                                                                                                                                                              if ("" !== data76 && "********" !== data76) return validate260.errors = [ {
-                                                                                                                                                                instancePath: instancePath + "/mqtt_password",
-                                                                                                                                                                schemaPath: "#/properties/mqtt_password/enum",
-                                                                                                                                                                keyword: "enum",
-                                                                                                                                                                params: {
-                                                                                                                                                                  allowedValues: schema282.properties.mqtt_password.enum
+                                                                                                                                                                  type: "number"
                                                                                                                                                                 }
                                                                                                                                                               } ], !1;
                                                                                                                                                               var valid76 = _errs154 === errors;
                                                                                                                                                             } else valid76 = !0;
                                                                                                                                                             if (valid76) {
-                                                                                                                                                              if (void 0 !== data.mqtt_client_id) {
+                                                                                                                                                              if (void 0 !== data.mqtt_username) {
                                                                                                                                                                 let _errs156 = errors;
-                                                                                                                                                                if ("string" != typeof data.mqtt_client_id) return validate260.errors = [ {
-                                                                                                                                                                  instancePath: instancePath + "/mqtt_client_id",
-                                                                                                                                                                  schemaPath: "#/properties/mqtt_client_id/type",
+                                                                                                                                                                if ("string" != typeof data.mqtt_username) return validate260.errors = [ {
+                                                                                                                                                                  instancePath: instancePath + "/mqtt_username",
+                                                                                                                                                                  schemaPath: "#/properties/mqtt_username/type",
                                                                                                                                                                   keyword: "type",
                                                                                                                                                                   params: {
                                                                                                                                                                     type: "string"
@@ -121192,227 +121573,235 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                 var valid77 = _errs156 === errors;
                                                                                                                                                               } else valid77 = !0;
                                                                                                                                                               if (valid77) {
-                                                                                                                                                                if (void 0 !== data.mqtt_topic_prefix) {
-                                                                                                                                                                  let _errs158 = errors;
-                                                                                                                                                                  if ("string" != typeof data.mqtt_topic_prefix) return validate260.errors = [ {
-                                                                                                                                                                    instancePath: instancePath + "/mqtt_topic_prefix",
-                                                                                                                                                                    schemaPath: "#/properties/mqtt_topic_prefix/type",
+                                                                                                                                                                if (void 0 !== data.mqtt_password) {
+                                                                                                                                                                  let data78 = data.mqtt_password, _errs158 = errors;
+                                                                                                                                                                  if ("string" != typeof data78) return validate260.errors = [ {
+                                                                                                                                                                    instancePath: instancePath + "/mqtt_password",
+                                                                                                                                                                    schemaPath: "#/properties/mqtt_password/type",
                                                                                                                                                                     keyword: "type",
                                                                                                                                                                     params: {
                                                                                                                                                                       type: "string"
                                                                                                                                                                     }
                                                                                                                                                                   } ], !1;
+                                                                                                                                                                  if ("" !== data78 && "********" !== data78) return validate260.errors = [ {
+                                                                                                                                                                    instancePath: instancePath + "/mqtt_password",
+                                                                                                                                                                    schemaPath: "#/properties/mqtt_password/enum",
+                                                                                                                                                                    keyword: "enum",
+                                                                                                                                                                    params: {
+                                                                                                                                                                      allowedValues: schema282.properties.mqtt_password.enum
+                                                                                                                                                                    }
+                                                                                                                                                                  } ], !1;
                                                                                                                                                                   var valid78 = _errs158 === errors;
                                                                                                                                                                 } else valid78 = !0;
                                                                                                                                                                 if (valid78) {
-                                                                                                                                                                  if (void 0 !== data.mqtt_tls_enabled) {
+                                                                                                                                                                  if (void 0 !== data.mqtt_client_id) {
                                                                                                                                                                     let _errs160 = errors;
-                                                                                                                                                                    if ("boolean" != typeof data.mqtt_tls_enabled) return validate260.errors = [ {
-                                                                                                                                                                      instancePath: instancePath + "/mqtt_tls_enabled",
-                                                                                                                                                                      schemaPath: "#/properties/mqtt_tls_enabled/type",
+                                                                                                                                                                    if ("string" != typeof data.mqtt_client_id) return validate260.errors = [ {
+                                                                                                                                                                      instancePath: instancePath + "/mqtt_client_id",
+                                                                                                                                                                      schemaPath: "#/properties/mqtt_client_id/type",
                                                                                                                                                                       keyword: "type",
                                                                                                                                                                       params: {
-                                                                                                                                                                        type: "boolean"
+                                                                                                                                                                        type: "string"
                                                                                                                                                                       }
                                                                                                                                                                     } ], !1;
                                                                                                                                                                     var valid79 = _errs160 === errors;
                                                                                                                                                                   } else valid79 = !0;
                                                                                                                                                                   if (valid79) {
-                                                                                                                                                                    if (void 0 !== data.mqtt_keepalive) {
-                                                                                                                                                                      let data80 = data.mqtt_keepalive, _errs162 = errors;
-                                                                                                                                                                      if ("number" != typeof data80 || !isFinite(data80)) return validate260.errors = [ {
-                                                                                                                                                                        instancePath: instancePath + "/mqtt_keepalive",
-                                                                                                                                                                        schemaPath: "#/properties/mqtt_keepalive/type",
+                                                                                                                                                                    if (void 0 !== data.mqtt_topic_prefix) {
+                                                                                                                                                                      let _errs162 = errors;
+                                                                                                                                                                      if ("string" != typeof data.mqtt_topic_prefix) return validate260.errors = [ {
+                                                                                                                                                                        instancePath: instancePath + "/mqtt_topic_prefix",
+                                                                                                                                                                        schemaPath: "#/properties/mqtt_topic_prefix/type",
                                                                                                                                                                         keyword: "type",
                                                                                                                                                                         params: {
-                                                                                                                                                                          type: "number"
+                                                                                                                                                                          type: "string"
                                                                                                                                                                         }
                                                                                                                                                                       } ], !1;
                                                                                                                                                                       var valid80 = _errs162 === errors;
                                                                                                                                                                     } else valid80 = !0;
                                                                                                                                                                     if (valid80) {
-                                                                                                                                                                      if (void 0 !== data.mqtt_qos) {
-                                                                                                                                                                        let data81 = data.mqtt_qos, _errs164 = errors;
-                                                                                                                                                                        if ("number" != typeof data81 || !isFinite(data81)) return validate260.errors = [ {
-                                                                                                                                                                          instancePath: instancePath + "/mqtt_qos",
-                                                                                                                                                                          schemaPath: "#/properties/mqtt_qos/type",
+                                                                                                                                                                      if (void 0 !== data.mqtt_tls_enabled) {
+                                                                                                                                                                        let _errs164 = errors;
+                                                                                                                                                                        if ("boolean" != typeof data.mqtt_tls_enabled) return validate260.errors = [ {
+                                                                                                                                                                          instancePath: instancePath + "/mqtt_tls_enabled",
+                                                                                                                                                                          schemaPath: "#/properties/mqtt_tls_enabled/type",
                                                                                                                                                                           keyword: "type",
                                                                                                                                                                           params: {
-                                                                                                                                                                            type: "number"
+                                                                                                                                                                            type: "boolean"
                                                                                                                                                                           }
                                                                                                                                                                         } ], !1;
                                                                                                                                                                         var valid81 = _errs164 === errors;
                                                                                                                                                                       } else valid81 = !0;
                                                                                                                                                                       if (valid81) {
-                                                                                                                                                                        if (void 0 !== data.mqtt_retain) {
-                                                                                                                                                                          let _errs166 = errors;
-                                                                                                                                                                          if ("boolean" != typeof data.mqtt_retain) return validate260.errors = [ {
-                                                                                                                                                                            instancePath: instancePath + "/mqtt_retain",
-                                                                                                                                                                            schemaPath: "#/properties/mqtt_retain/type",
+                                                                                                                                                                        if (void 0 !== data.mqtt_keepalive) {
+                                                                                                                                                                          let data82 = data.mqtt_keepalive, _errs166 = errors;
+                                                                                                                                                                          if ("number" != typeof data82 || !isFinite(data82)) return validate260.errors = [ {
+                                                                                                                                                                            instancePath: instancePath + "/mqtt_keepalive",
+                                                                                                                                                                            schemaPath: "#/properties/mqtt_keepalive/type",
                                                                                                                                                                             keyword: "type",
                                                                                                                                                                             params: {
-                                                                                                                                                                              type: "boolean"
+                                                                                                                                                                              type: "number"
                                                                                                                                                                             }
                                                                                                                                                                           } ], !1;
                                                                                                                                                                           var valid82 = _errs166 === errors;
                                                                                                                                                                         } else valid82 = !0;
                                                                                                                                                                         if (valid82) {
-                                                                                                                                                                          if (void 0 !== data.mqtt_ha_discovery) {
-                                                                                                                                                                            let _errs168 = errors;
-                                                                                                                                                                            if ("boolean" != typeof data.mqtt_ha_discovery) return validate260.errors = [ {
-                                                                                                                                                                              instancePath: instancePath + "/mqtt_ha_discovery",
-                                                                                                                                                                              schemaPath: "#/properties/mqtt_ha_discovery/type",
+                                                                                                                                                                          if (void 0 !== data.mqtt_qos) {
+                                                                                                                                                                            let data83 = data.mqtt_qos, _errs168 = errors;
+                                                                                                                                                                            if ("number" != typeof data83 || !isFinite(data83)) return validate260.errors = [ {
+                                                                                                                                                                              instancePath: instancePath + "/mqtt_qos",
+                                                                                                                                                                              schemaPath: "#/properties/mqtt_qos/type",
                                                                                                                                                                               keyword: "type",
                                                                                                                                                                               params: {
-                                                                                                                                                                                type: "boolean"
+                                                                                                                                                                                type: "number"
                                                                                                                                                                               }
                                                                                                                                                                             } ], !1;
                                                                                                                                                                             var valid83 = _errs168 === errors;
                                                                                                                                                                           } else valid83 = !0;
                                                                                                                                                                           if (valid83) {
-                                                                                                                                                                            if (void 0 !== data.mqtt_ha_discovery_prefix) {
+                                                                                                                                                                            if (void 0 !== data.mqtt_retain) {
                                                                                                                                                                               let _errs170 = errors;
-                                                                                                                                                                              if ("string" != typeof data.mqtt_ha_discovery_prefix) return validate260.errors = [ {
-                                                                                                                                                                                instancePath: instancePath + "/mqtt_ha_discovery_prefix",
-                                                                                                                                                                                schemaPath: "#/properties/mqtt_ha_discovery_prefix/type",
+                                                                                                                                                                              if ("boolean" != typeof data.mqtt_retain) return validate260.errors = [ {
+                                                                                                                                                                                instancePath: instancePath + "/mqtt_retain",
+                                                                                                                                                                                schemaPath: "#/properties/mqtt_retain/type",
                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                 params: {
-                                                                                                                                                                                  type: "string"
+                                                                                                                                                                                  type: "boolean"
                                                                                                                                                                                 }
                                                                                                                                                                               } ], !1;
                                                                                                                                                                               var valid84 = _errs170 === errors;
                                                                                                                                                                             } else valid84 = !0;
                                                                                                                                                                             if (valid84) {
-                                                                                                                                                                              if (void 0 !== data.mqtt_ha_snapshot_interval) {
-                                                                                                                                                                                let data85 = data.mqtt_ha_snapshot_interval, _errs172 = errors;
-                                                                                                                                                                                if ("number" != typeof data85 || !isFinite(data85)) return validate260.errors = [ {
-                                                                                                                                                                                  instancePath: instancePath + "/mqtt_ha_snapshot_interval",
-                                                                                                                                                                                  schemaPath: "#/properties/mqtt_ha_snapshot_interval/type",
+                                                                                                                                                                              if (void 0 !== data.mqtt_ha_discovery) {
+                                                                                                                                                                                let _errs172 = errors;
+                                                                                                                                                                                if ("boolean" != typeof data.mqtt_ha_discovery) return validate260.errors = [ {
+                                                                                                                                                                                  instancePath: instancePath + "/mqtt_ha_discovery",
+                                                                                                                                                                                  schemaPath: "#/properties/mqtt_ha_discovery/type",
                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                   params: {
-                                                                                                                                                                                    type: "number"
+                                                                                                                                                                                    type: "boolean"
                                                                                                                                                                                   }
                                                                                                                                                                                 } ], !1;
                                                                                                                                                                                 var valid85 = _errs172 === errors;
                                                                                                                                                                               } else valid85 = !0;
                                                                                                                                                                               if (valid85) {
-                                                                                                                                                                                if (void 0 !== data.turn_enabled) {
+                                                                                                                                                                                if (void 0 !== data.mqtt_ha_discovery_prefix) {
                                                                                                                                                                                   let _errs174 = errors;
-                                                                                                                                                                                  if ("boolean" != typeof data.turn_enabled) return validate260.errors = [ {
-                                                                                                                                                                                    instancePath: instancePath + "/turn_enabled",
-                                                                                                                                                                                    schemaPath: "#/properties/turn_enabled/type",
+                                                                                                                                                                                  if ("string" != typeof data.mqtt_ha_discovery_prefix) return validate260.errors = [ {
+                                                                                                                                                                                    instancePath: instancePath + "/mqtt_ha_discovery_prefix",
+                                                                                                                                                                                    schemaPath: "#/properties/mqtt_ha_discovery_prefix/type",
                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                     params: {
-                                                                                                                                                                                      type: "boolean"
+                                                                                                                                                                                      type: "string"
                                                                                                                                                                                     }
                                                                                                                                                                                   } ], !1;
                                                                                                                                                                                   var valid86 = _errs174 === errors;
                                                                                                                                                                                 } else valid86 = !0;
                                                                                                                                                                                 if (valid86) {
-                                                                                                                                                                                  if (void 0 !== data.turn_server_url) {
-                                                                                                                                                                                    let _errs176 = errors;
-                                                                                                                                                                                    if ("string" != typeof data.turn_server_url) return validate260.errors = [ {
-                                                                                                                                                                                      instancePath: instancePath + "/turn_server_url",
-                                                                                                                                                                                      schemaPath: "#/properties/turn_server_url/type",
+                                                                                                                                                                                  if (void 0 !== data.mqtt_ha_snapshot_interval) {
+                                                                                                                                                                                    let data87 = data.mqtt_ha_snapshot_interval, _errs176 = errors;
+                                                                                                                                                                                    if ("number" != typeof data87 || !isFinite(data87)) return validate260.errors = [ {
+                                                                                                                                                                                      instancePath: instancePath + "/mqtt_ha_snapshot_interval",
+                                                                                                                                                                                      schemaPath: "#/properties/mqtt_ha_snapshot_interval/type",
                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                       params: {
-                                                                                                                                                                                        type: "string"
+                                                                                                                                                                                        type: "number"
                                                                                                                                                                                       }
                                                                                                                                                                                     } ], !1;
                                                                                                                                                                                     var valid87 = _errs176 === errors;
                                                                                                                                                                                   } else valid87 = !0;
                                                                                                                                                                                   if (valid87) {
-                                                                                                                                                                                    if (void 0 !== data.turn_username) {
+                                                                                                                                                                                    if (void 0 !== data.turn_enabled) {
                                                                                                                                                                                       let _errs178 = errors;
-                                                                                                                                                                                      if ("string" != typeof data.turn_username) return validate260.errors = [ {
-                                                                                                                                                                                        instancePath: instancePath + "/turn_username",
-                                                                                                                                                                                        schemaPath: "#/properties/turn_username/type",
+                                                                                                                                                                                      if ("boolean" != typeof data.turn_enabled) return validate260.errors = [ {
+                                                                                                                                                                                        instancePath: instancePath + "/turn_enabled",
+                                                                                                                                                                                        schemaPath: "#/properties/turn_enabled/type",
                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                         params: {
-                                                                                                                                                                                          type: "string"
+                                                                                                                                                                                          type: "boolean"
                                                                                                                                                                                         }
                                                                                                                                                                                       } ], !1;
                                                                                                                                                                                       var valid88 = _errs178 === errors;
                                                                                                                                                                                     } else valid88 = !0;
                                                                                                                                                                                     if (valid88) {
-                                                                                                                                                                                      if (void 0 !== data.turn_password) {
-                                                                                                                                                                                        let data89 = data.turn_password, _errs180 = errors;
-                                                                                                                                                                                        if ("string" != typeof data89) return validate260.errors = [ {
-                                                                                                                                                                                          instancePath: instancePath + "/turn_password",
-                                                                                                                                                                                          schemaPath: "#/properties/turn_password/type",
+                                                                                                                                                                                      if (void 0 !== data.turn_server_url) {
+                                                                                                                                                                                        let _errs180 = errors;
+                                                                                                                                                                                        if ("string" != typeof data.turn_server_url) return validate260.errors = [ {
+                                                                                                                                                                                          instancePath: instancePath + "/turn_server_url",
+                                                                                                                                                                                          schemaPath: "#/properties/turn_server_url/type",
                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                           params: {
                                                                                                                                                                                             type: "string"
                                                                                                                                                                                           }
                                                                                                                                                                                         } ], !1;
-                                                                                                                                                                                        if ("" !== data89 && "********" !== data89) return validate260.errors = [ {
-                                                                                                                                                                                          instancePath: instancePath + "/turn_password",
-                                                                                                                                                                                          schemaPath: "#/properties/turn_password/enum",
-                                                                                                                                                                                          keyword: "enum",
-                                                                                                                                                                                          params: {
-                                                                                                                                                                                            allowedValues: schema282.properties.turn_password.enum
-                                                                                                                                                                                          }
-                                                                                                                                                                                        } ], !1;
                                                                                                                                                                                         var valid89 = _errs180 === errors;
                                                                                                                                                                                       } else valid89 = !0;
                                                                                                                                                                                       if (valid89) {
-                                                                                                                                                                                        if (void 0 !== data.onvif_discovery_enabled) {
+                                                                                                                                                                                        if (void 0 !== data.turn_username) {
                                                                                                                                                                                           let _errs182 = errors;
-                                                                                                                                                                                          if ("boolean" != typeof data.onvif_discovery_enabled) return validate260.errors = [ {
-                                                                                                                                                                                            instancePath: instancePath + "/onvif_discovery_enabled",
-                                                                                                                                                                                            schemaPath: "#/properties/onvif_discovery_enabled/type",
+                                                                                                                                                                                          if ("string" != typeof data.turn_username) return validate260.errors = [ {
+                                                                                                                                                                                            instancePath: instancePath + "/turn_username",
+                                                                                                                                                                                            schemaPath: "#/properties/turn_username/type",
                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                             params: {
-                                                                                                                                                                                              type: "boolean"
+                                                                                                                                                                                              type: "string"
                                                                                                                                                                                             }
                                                                                                                                                                                           } ], !1;
                                                                                                                                                                                           var valid90 = _errs182 === errors;
                                                                                                                                                                                         } else valid90 = !0;
                                                                                                                                                                                         if (valid90) {
-                                                                                                                                                                                          if (void 0 !== data.onvif_discovery_interval) {
-                                                                                                                                                                                            let data91 = data.onvif_discovery_interval, _errs184 = errors;
-                                                                                                                                                                                            if ("number" != typeof data91 || !isFinite(data91)) return validate260.errors = [ {
-                                                                                                                                                                                              instancePath: instancePath + "/onvif_discovery_interval",
-                                                                                                                                                                                              schemaPath: "#/properties/onvif_discovery_interval/type",
+                                                                                                                                                                                          if (void 0 !== data.turn_password) {
+                                                                                                                                                                                            let data91 = data.turn_password, _errs184 = errors;
+                                                                                                                                                                                            if ("string" != typeof data91) return validate260.errors = [ {
+                                                                                                                                                                                              instancePath: instancePath + "/turn_password",
+                                                                                                                                                                                              schemaPath: "#/properties/turn_password/type",
                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                               params: {
-                                                                                                                                                                                                type: "number"
+                                                                                                                                                                                                type: "string"
+                                                                                                                                                                                              }
+                                                                                                                                                                                            } ], !1;
+                                                                                                                                                                                            if ("" !== data91 && "********" !== data91) return validate260.errors = [ {
+                                                                                                                                                                                              instancePath: instancePath + "/turn_password",
+                                                                                                                                                                                              schemaPath: "#/properties/turn_password/enum",
+                                                                                                                                                                                              keyword: "enum",
+                                                                                                                                                                                              params: {
+                                                                                                                                                                                                allowedValues: schema282.properties.turn_password.enum
                                                                                                                                                                                               }
                                                                                                                                                                                             } ], !1;
                                                                                                                                                                                             var valid91 = _errs184 === errors;
                                                                                                                                                                                           } else valid91 = !0;
                                                                                                                                                                                           if (valid91) {
-                                                                                                                                                                                            if (void 0 !== data.onvif_discovery_network) {
+                                                                                                                                                                                            if (void 0 !== data.onvif_discovery_enabled) {
                                                                                                                                                                                               let _errs186 = errors;
-                                                                                                                                                                                              if ("string" != typeof data.onvif_discovery_network) return validate260.errors = [ {
-                                                                                                                                                                                                instancePath: instancePath + "/onvif_discovery_network",
-                                                                                                                                                                                                schemaPath: "#/properties/onvif_discovery_network/type",
+                                                                                                                                                                                              if ("boolean" != typeof data.onvif_discovery_enabled) return validate260.errors = [ {
+                                                                                                                                                                                                instancePath: instancePath + "/onvif_discovery_enabled",
+                                                                                                                                                                                                schemaPath: "#/properties/onvif_discovery_enabled/type",
                                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                                 params: {
-                                                                                                                                                                                                  type: "string"
+                                                                                                                                                                                                  type: "boolean"
                                                                                                                                                                                                 }
                                                                                                                                                                                               } ], !1;
                                                                                                                                                                                               var valid92 = _errs186 === errors;
                                                                                                                                                                                             } else valid92 = !0;
                                                                                                                                                                                             if (valid92) {
-                                                                                                                                                                                              if (void 0 !== data.health_enabled) {
-                                                                                                                                                                                                let _errs188 = errors;
-                                                                                                                                                                                                if ("boolean" != typeof data.health_enabled) return validate260.errors = [ {
-                                                                                                                                                                                                  instancePath: instancePath + "/health_enabled",
-                                                                                                                                                                                                  schemaPath: "#/properties/health_enabled/type",
+                                                                                                                                                                                              if (void 0 !== data.onvif_discovery_interval) {
+                                                                                                                                                                                                let data93 = data.onvif_discovery_interval, _errs188 = errors;
+                                                                                                                                                                                                if ("number" != typeof data93 || !isFinite(data93)) return validate260.errors = [ {
+                                                                                                                                                                                                  instancePath: instancePath + "/onvif_discovery_interval",
+                                                                                                                                                                                                  schemaPath: "#/properties/onvif_discovery_interval/type",
                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                   params: {
-                                                                                                                                                                                                    type: "boolean"
+                                                                                                                                                                                                    type: "number"
                                                                                                                                                                                                   }
                                                                                                                                                                                                 } ], !1;
                                                                                                                                                                                                 var valid93 = _errs188 === errors;
                                                                                                                                                                                               } else valid93 = !0;
                                                                                                                                                                                               if (valid93) {
-                                                                                                                                                                                                if (void 0 !== data.health_profile) {
+                                                                                                                                                                                                if (void 0 !== data.onvif_discovery_network) {
                                                                                                                                                                                                   let _errs190 = errors;
-                                                                                                                                                                                                  if ("string" != typeof data.health_profile) return validate260.errors = [ {
-                                                                                                                                                                                                    instancePath: instancePath + "/health_profile",
-                                                                                                                                                                                                    schemaPath: "#/properties/health_profile/type",
+                                                                                                                                                                                                  if ("string" != typeof data.onvif_discovery_network) return validate260.errors = [ {
+                                                                                                                                                                                                    instancePath: instancePath + "/onvif_discovery_network",
+                                                                                                                                                                                                    schemaPath: "#/properties/onvif_discovery_network/type",
                                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                                     params: {
                                                                                                                                                                                                       type: "string"
@@ -121421,37 +121810,37 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                   var valid94 = _errs190 === errors;
                                                                                                                                                                                                 } else valid94 = !0;
                                                                                                                                                                                                 if (valid94) {
-                                                                                                                                                                                                  if (void 0 !== data.health_fast_interval_seconds) {
-                                                                                                                                                                                                    let data95 = data.health_fast_interval_seconds, _errs192 = errors;
-                                                                                                                                                                                                    if ("number" != typeof data95 || !isFinite(data95)) return validate260.errors = [ {
-                                                                                                                                                                                                      instancePath: instancePath + "/health_fast_interval_seconds",
-                                                                                                                                                                                                      schemaPath: "#/properties/health_fast_interval_seconds/type",
+                                                                                                                                                                                                  if (void 0 !== data.health_enabled) {
+                                                                                                                                                                                                    let _errs192 = errors;
+                                                                                                                                                                                                    if ("boolean" != typeof data.health_enabled) return validate260.errors = [ {
+                                                                                                                                                                                                      instancePath: instancePath + "/health_enabled",
+                                                                                                                                                                                                      schemaPath: "#/properties/health_enabled/type",
                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                       params: {
-                                                                                                                                                                                                        type: "number"
+                                                                                                                                                                                                        type: "boolean"
                                                                                                                                                                                                       }
                                                                                                                                                                                                     } ], !1;
                                                                                                                                                                                                     var valid95 = _errs192 === errors;
                                                                                                                                                                                                   } else valid95 = !0;
                                                                                                                                                                                                   if (valid95) {
-                                                                                                                                                                                                    if (void 0 !== data.health_normal_interval_seconds) {
-                                                                                                                                                                                                      let data96 = data.health_normal_interval_seconds, _errs194 = errors;
-                                                                                                                                                                                                      if ("number" != typeof data96 || !isFinite(data96)) return validate260.errors = [ {
-                                                                                                                                                                                                        instancePath: instancePath + "/health_normal_interval_seconds",
-                                                                                                                                                                                                        schemaPath: "#/properties/health_normal_interval_seconds/type",
+                                                                                                                                                                                                    if (void 0 !== data.health_profile) {
+                                                                                                                                                                                                      let _errs194 = errors;
+                                                                                                                                                                                                      if ("string" != typeof data.health_profile) return validate260.errors = [ {
+                                                                                                                                                                                                        instancePath: instancePath + "/health_profile",
+                                                                                                                                                                                                        schemaPath: "#/properties/health_profile/type",
                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                         params: {
-                                                                                                                                                                                                          type: "number"
+                                                                                                                                                                                                          type: "string"
                                                                                                                                                                                                         }
                                                                                                                                                                                                       } ], !1;
                                                                                                                                                                                                       var valid96 = _errs194 === errors;
                                                                                                                                                                                                     } else valid96 = !0;
                                                                                                                                                                                                     if (valid96) {
-                                                                                                                                                                                                      if (void 0 !== data.health_slow_interval_seconds) {
-                                                                                                                                                                                                        let data97 = data.health_slow_interval_seconds, _errs196 = errors;
+                                                                                                                                                                                                      if (void 0 !== data.health_fast_interval_seconds) {
+                                                                                                                                                                                                        let data97 = data.health_fast_interval_seconds, _errs196 = errors;
                                                                                                                                                                                                         if ("number" != typeof data97 || !isFinite(data97)) return validate260.errors = [ {
-                                                                                                                                                                                                          instancePath: instancePath + "/health_slow_interval_seconds",
-                                                                                                                                                                                                          schemaPath: "#/properties/health_slow_interval_seconds/type",
+                                                                                                                                                                                                          instancePath: instancePath + "/health_fast_interval_seconds",
+                                                                                                                                                                                                          schemaPath: "#/properties/health_fast_interval_seconds/type",
                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                           params: {
                                                                                                                                                                                                             type: "number"
@@ -121460,11 +121849,11 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                         var valid97 = _errs196 === errors;
                                                                                                                                                                                                       } else valid97 = !0;
                                                                                                                                                                                                       if (valid97) {
-                                                                                                                                                                                                        if (void 0 !== data.health_device_interval_seconds) {
-                                                                                                                                                                                                          let data98 = data.health_device_interval_seconds, _errs198 = errors;
+                                                                                                                                                                                                        if (void 0 !== data.health_normal_interval_seconds) {
+                                                                                                                                                                                                          let data98 = data.health_normal_interval_seconds, _errs198 = errors;
                                                                                                                                                                                                           if ("number" != typeof data98 || !isFinite(data98)) return validate260.errors = [ {
-                                                                                                                                                                                                            instancePath: instancePath + "/health_device_interval_seconds",
-                                                                                                                                                                                                            schemaPath: "#/properties/health_device_interval_seconds/type",
+                                                                                                                                                                                                            instancePath: instancePath + "/health_normal_interval_seconds",
+                                                                                                                                                                                                            schemaPath: "#/properties/health_normal_interval_seconds/type",
                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                             params: {
                                                                                                                                                                                                               type: "number"
@@ -121473,246 +121862,274 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                           var valid98 = _errs198 === errors;
                                                                                                                                                                                                         } else valid98 = !0;
                                                                                                                                                                                                         if (valid98) {
-                                                                                                                                                                                                          if (void 0 !== data.health_write_probe_enabled) {
-                                                                                                                                                                                                            let _errs200 = errors;
-                                                                                                                                                                                                            if ("boolean" != typeof data.health_write_probe_enabled) return validate260.errors = [ {
-                                                                                                                                                                                                              instancePath: instancePath + "/health_write_probe_enabled",
-                                                                                                                                                                                                              schemaPath: "#/properties/health_write_probe_enabled/type",
+                                                                                                                                                                                                          if (void 0 !== data.health_slow_interval_seconds) {
+                                                                                                                                                                                                            let data99 = data.health_slow_interval_seconds, _errs200 = errors;
+                                                                                                                                                                                                            if ("number" != typeof data99 || !isFinite(data99)) return validate260.errors = [ {
+                                                                                                                                                                                                              instancePath: instancePath + "/health_slow_interval_seconds",
+                                                                                                                                                                                                              schemaPath: "#/properties/health_slow_interval_seconds/type",
                                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                                               params: {
-                                                                                                                                                                                                                type: "boolean"
+                                                                                                                                                                                                                type: "number"
                                                                                                                                                                                                               }
                                                                                                                                                                                                             } ], !1;
                                                                                                                                                                                                             var valid99 = _errs200 === errors;
                                                                                                                                                                                                           } else valid99 = !0;
                                                                                                                                                                                                           if (valid99) {
-                                                                                                                                                                                                            if (void 0 !== data.health_hardware_provider) {
-                                                                                                                                                                                                              let _errs202 = errors;
-                                                                                                                                                                                                              if ("string" != typeof data.health_hardware_provider) return validate260.errors = [ {
-                                                                                                                                                                                                                instancePath: instancePath + "/health_hardware_provider",
-                                                                                                                                                                                                                schemaPath: "#/properties/health_hardware_provider/type",
+                                                                                                                                                                                                            if (void 0 !== data.health_device_interval_seconds) {
+                                                                                                                                                                                                              let data100 = data.health_device_interval_seconds, _errs202 = errors;
+                                                                                                                                                                                                              if ("number" != typeof data100 || !isFinite(data100)) return validate260.errors = [ {
+                                                                                                                                                                                                                instancePath: instancePath + "/health_device_interval_seconds",
+                                                                                                                                                                                                                schemaPath: "#/properties/health_device_interval_seconds/type",
                                                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                                                 params: {
-                                                                                                                                                                                                                  type: "string"
+                                                                                                                                                                                                                  type: "number"
                                                                                                                                                                                                                 }
                                                                                                                                                                                                               } ], !1;
                                                                                                                                                                                                               var valid100 = _errs202 === errors;
                                                                                                                                                                                                             } else valid100 = !0;
                                                                                                                                                                                                             if (valid100) {
-                                                                                                                                                                                                              if (void 0 !== data.health_presence_interval_seconds) {
-                                                                                                                                                                                                                let data101 = data.health_presence_interval_seconds, _errs204 = errors;
-                                                                                                                                                                                                                if ("number" != typeof data101 || !isFinite(data101)) return validate260.errors = [ {
-                                                                                                                                                                                                                  instancePath: instancePath + "/health_presence_interval_seconds",
-                                                                                                                                                                                                                  schemaPath: "#/properties/health_presence_interval_seconds/type",
+                                                                                                                                                                                                              if (void 0 !== data.health_write_probe_enabled) {
+                                                                                                                                                                                                                let _errs204 = errors;
+                                                                                                                                                                                                                if ("boolean" != typeof data.health_write_probe_enabled) return validate260.errors = [ {
+                                                                                                                                                                                                                  instancePath: instancePath + "/health_write_probe_enabled",
+                                                                                                                                                                                                                  schemaPath: "#/properties/health_write_probe_enabled/type",
                                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                                   params: {
-                                                                                                                                                                                                                    type: "number"
+                                                                                                                                                                                                                    type: "boolean"
                                                                                                                                                                                                                   }
                                                                                                                                                                                                                 } ], !1;
                                                                                                                                                                                                                 var valid101 = _errs204 === errors;
                                                                                                                                                                                                               } else valid101 = !0;
                                                                                                                                                                                                               if (valid101) {
-                                                                                                                                                                                                                if (void 0 !== data.health_incident_retention_days) {
-                                                                                                                                                                                                                  let data102 = data.health_incident_retention_days, _errs206 = errors;
-                                                                                                                                                                                                                  if ("number" != typeof data102 || !isFinite(data102)) return validate260.errors = [ {
-                                                                                                                                                                                                                    instancePath: instancePath + "/health_incident_retention_days",
-                                                                                                                                                                                                                    schemaPath: "#/properties/health_incident_retention_days/type",
+                                                                                                                                                                                                                if (void 0 !== data.health_hardware_provider) {
+                                                                                                                                                                                                                  let _errs206 = errors;
+                                                                                                                                                                                                                  if ("string" != typeof data.health_hardware_provider) return validate260.errors = [ {
+                                                                                                                                                                                                                    instancePath: instancePath + "/health_hardware_provider",
+                                                                                                                                                                                                                    schemaPath: "#/properties/health_hardware_provider/type",
                                                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                                                     params: {
-                                                                                                                                                                                                                      type: "number"
+                                                                                                                                                                                                                      type: "string"
                                                                                                                                                                                                                     }
                                                                                                                                                                                                                   } ], !1;
                                                                                                                                                                                                                   var valid102 = _errs206 === errors;
                                                                                                                                                                                                                 } else valid102 = !0;
                                                                                                                                                                                                                 if (valid102) {
-                                                                                                                                                                                                                  if (void 0 !== data.health_condition_overrides) {
-                                                                                                                                                                                                                    let data103 = data.health_condition_overrides, _errs208 = errors, _errs209 = errors, valid104 = !1, _errs210 = errors;
-                                                                                                                                                                                                                    if (null !== data103) {
-                                                                                                                                                                                                                      let err0 = {
-                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides",
-                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf/0/type",
+                                                                                                                                                                                                                  if (void 0 !== data.health_presence_interval_seconds) {
+                                                                                                                                                                                                                    let data103 = data.health_presence_interval_seconds, _errs208 = errors;
+                                                                                                                                                                                                                    if ("number" != typeof data103 || !isFinite(data103)) return validate260.errors = [ {
+                                                                                                                                                                                                                      instancePath: instancePath + "/health_presence_interval_seconds",
+                                                                                                                                                                                                                      schemaPath: "#/properties/health_presence_interval_seconds/type",
+                                                                                                                                                                                                                      keyword: "type",
+                                                                                                                                                                                                                      params: {
+                                                                                                                                                                                                                        type: "number"
+                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                    } ], !1;
+                                                                                                                                                                                                                    var valid103 = _errs208 === errors;
+                                                                                                                                                                                                                  } else valid103 = !0;
+                                                                                                                                                                                                                  if (valid103) {
+                                                                                                                                                                                                                    if (void 0 !== data.health_incident_retention_days) {
+                                                                                                                                                                                                                      let data104 = data.health_incident_retention_days, _errs210 = errors;
+                                                                                                                                                                                                                      if ("number" != typeof data104 || !isFinite(data104)) return validate260.errors = [ {
+                                                                                                                                                                                                                        instancePath: instancePath + "/health_incident_retention_days",
+                                                                                                                                                                                                                        schemaPath: "#/properties/health_incident_retention_days/type",
                                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                                         params: {
-                                                                                                                                                                                                                          type: "null"
+                                                                                                                                                                                                                          type: "number"
                                                                                                                                                                                                                         }
-                                                                                                                                                                                                                      };
-                                                                                                                                                                                                                      vErrors.push(err0), errors++;
-                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                    var _valid0 = _errs210 === errors;
-                                                                                                                                                                                                                    valid104 = valid104 || _valid0;
-                                                                                                                                                                                                                    let _errs212 = errors;
-                                                                                                                                                                                                                    if (errors === _errs212) if (data103 && "object" == typeof data103 && !Array.isArray(data103)) {
-                                                                                                                                                                                                                      if (void 0 !== data103.version) {
-                                                                                                                                                                                                                        let data104 = data103.version, _errs215 = errors;
-                                                                                                                                                                                                                        if ("number" != typeof data104 || !isFinite(data104)) {
-                                                                                                                                                                                                                          let err1 = {
-                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/version",
-                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/version/type",
+                                                                                                                                                                                                                      } ], !1;
+                                                                                                                                                                                                                      var valid104 = _errs210 === errors;
+                                                                                                                                                                                                                    } else valid104 = !0;
+                                                                                                                                                                                                                    if (valid104) {
+                                                                                                                                                                                                                      if (void 0 !== data.health_condition_overrides) {
+                                                                                                                                                                                                                        let data105 = data.health_condition_overrides, _errs212 = errors, _errs213 = errors, valid106 = !1, _errs214 = errors;
+                                                                                                                                                                                                                        if (null !== data105) {
+                                                                                                                                                                                                                          let err0 = {
+                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides",
+                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/0/type",
                                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                                             params: {
-                                                                                                                                                                                                                              type: "number"
+                                                                                                                                                                                                                              type: "null"
                                                                                                                                                                                                                             }
                                                                                                                                                                                                                           };
-                                                                                                                                                                                                                          vErrors.push(err1), errors++;
+                                                                                                                                                                                                                          vErrors.push(err0), errors++;
                                                                                                                                                                                                                         }
-                                                                                                                                                                                                                        var valid105 = _errs215 === errors;
-                                                                                                                                                                                                                      } else valid105 = !0;
-                                                                                                                                                                                                                      if (valid105 && void 0 !== data103.conditions) {
-                                                                                                                                                                                                                        let data105 = data103.conditions;
-                                                                                                                                                                                                                        if (Array.isArray(data105)) {
-                                                                                                                                                                                                                          let len0 = data105.length;
-                                                                                                                                                                                                                          for (let i0 = 0; i0 < len0; i0++) {
-                                                                                                                                                                                                                            let data106 = data105[i0], _errs219 = errors;
-                                                                                                                                                                                                                            if (errors === _errs219) if (data106 && "object" == typeof data106 && !Array.isArray(data106)) if (void 0 === data106.code) {
-                                                                                                                                                                                                                              let err2 = {
-                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
-                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/required",
-                                                                                                                                                                                                                                keyword: "required",
+                                                                                                                                                                                                                        var _valid0 = _errs214 === errors;
+                                                                                                                                                                                                                        valid106 = valid106 || _valid0;
+                                                                                                                                                                                                                        let _errs216 = errors;
+                                                                                                                                                                                                                        if (errors === _errs216) if (data105 && "object" == typeof data105 && !Array.isArray(data105)) {
+                                                                                                                                                                                                                          if (void 0 !== data105.version) {
+                                                                                                                                                                                                                            let data106 = data105.version, _errs219 = errors;
+                                                                                                                                                                                                                            if ("number" != typeof data106 || !isFinite(data106)) {
+                                                                                                                                                                                                                              let err1 = {
+                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/version",
+                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/version/type",
+                                                                                                                                                                                                                                keyword: "type",
                                                                                                                                                                                                                                 params: {
-                                                                                                                                                                                                                                  missingProperty: "code"
+                                                                                                                                                                                                                                  type: "number"
                                                                                                                                                                                                                                 }
                                                                                                                                                                                                                               };
-                                                                                                                                                                                                                              vErrors.push(err2), errors++;
-                                                                                                                                                                                                                            } else {
-                                                                                                                                                                                                                              if (void 0 !== data106.profile) {
-                                                                                                                                                                                                                                let _errs222 = errors;
-                                                                                                                                                                                                                                if ("string" != typeof data106.profile) {
-                                                                                                                                                                                                                                  let err3 = {
-                                                                                                                                                                                                                                    instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/profile",
-                                                                                                                                                                                                                                    schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/profile/type",
-                                                                                                                                                                                                                                    keyword: "type",
+                                                                                                                                                                                                                              vErrors.push(err1), errors++;
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                            var valid107 = _errs219 === errors;
+                                                                                                                                                                                                                          } else valid107 = !0;
+                                                                                                                                                                                                                          if (valid107 && void 0 !== data105.conditions) {
+                                                                                                                                                                                                                            let data107 = data105.conditions;
+                                                                                                                                                                                                                            if (Array.isArray(data107)) {
+                                                                                                                                                                                                                              let len0 = data107.length;
+                                                                                                                                                                                                                              for (let i0 = 0; i0 < len0; i0++) {
+                                                                                                                                                                                                                                let data108 = data107[i0], _errs223 = errors;
+                                                                                                                                                                                                                                if (errors === _errs223) if (data108 && "object" == typeof data108 && !Array.isArray(data108)) if (void 0 === data108.code) {
+                                                                                                                                                                                                                                  let err2 = {
+                                                                                                                                                                                                                                    instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
+                                                                                                                                                                                                                                    schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/required",
+                                                                                                                                                                                                                                    keyword: "required",
                                                                                                                                                                                                                                     params: {
-                                                                                                                                                                                                                                      type: "string"
+                                                                                                                                                                                                                                      missingProperty: "code"
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                   };
-                                                                                                                                                                                                                                  vErrors.push(err3), errors++;
-                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                var valid108 = _errs222 === errors;
-                                                                                                                                                                                                                              } else valid108 = !0;
-                                                                                                                                                                                                                              if (valid108) {
-                                                                                                                                                                                                                                if (void 0 !== data106.code) {
-                                                                                                                                                                                                                                  let _errs224 = errors;
-                                                                                                                                                                                                                                  if ("string" != typeof data106.code) {
-                                                                                                                                                                                                                                    let err4 = {
-                                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/code",
-                                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/code/type",
-                                                                                                                                                                                                                                      keyword: "type",
-                                                                                                                                                                                                                                      params: {
-                                                                                                                                                                                                                                        type: "string"
-                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                    };
-                                                                                                                                                                                                                                    vErrors.push(err4), errors++;
-                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                  var valid109 = _errs224 === errors;
-                                                                                                                                                                                                                                } else valid109 = !0;
-                                                                                                                                                                                                                                if (valid109) {
-                                                                                                                                                                                                                                  if (void 0 !== data106.unit) {
+                                                                                                                                                                                                                                  vErrors.push(err2), errors++;
+                                                                                                                                                                                                                                } else {
+                                                                                                                                                                                                                                  if (void 0 !== data108.profile) {
                                                                                                                                                                                                                                     let _errs226 = errors;
-                                                                                                                                                                                                                                    if ("string" != typeof data106.unit) {
-                                                                                                                                                                                                                                      let err5 = {
-                                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/unit",
-                                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/unit/type",
+                                                                                                                                                                                                                                    if ("string" != typeof data108.profile) {
+                                                                                                                                                                                                                                      let err3 = {
+                                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/profile",
+                                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/profile/type",
                                                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                                                         params: {
                                                                                                                                                                                                                                           type: "string"
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                       };
-                                                                                                                                                                                                                                      vErrors.push(err5), errors++;
+                                                                                                                                                                                                                                      vErrors.push(err3), errors++;
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                     var valid110 = _errs226 === errors;
                                                                                                                                                                                                                                   } else valid110 = !0;
                                                                                                                                                                                                                                   if (valid110) {
-                                                                                                                                                                                                                                    if (void 0 !== data106.warning) {
-                                                                                                                                                                                                                                      let data110 = data106.warning, _errs228 = errors;
-                                                                                                                                                                                                                                      if ("number" != typeof data110 || !isFinite(data110)) {
-                                                                                                                                                                                                                                        let err6 = {
-                                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning",
-                                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning/type",
+                                                                                                                                                                                                                                    if (void 0 !== data108.code) {
+                                                                                                                                                                                                                                      let _errs228 = errors;
+                                                                                                                                                                                                                                      if ("string" != typeof data108.code) {
+                                                                                                                                                                                                                                        let err4 = {
+                                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/code",
+                                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/code/type",
                                                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                                                           params: {
-                                                                                                                                                                                                                                            type: "number"
+                                                                                                                                                                                                                                            type: "string"
                                                                                                                                                                                                                                           }
                                                                                                                                                                                                                                         };
-                                                                                                                                                                                                                                        vErrors.push(err6), errors++;
+                                                                                                                                                                                                                                        vErrors.push(err4), errors++;
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                       var valid111 = _errs228 === errors;
                                                                                                                                                                                                                                     } else valid111 = !0;
                                                                                                                                                                                                                                     if (valid111) {
-                                                                                                                                                                                                                                      if (void 0 !== data106.critical) {
-                                                                                                                                                                                                                                        let data111 = data106.critical, _errs230 = errors;
-                                                                                                                                                                                                                                        if ("number" != typeof data111 || !isFinite(data111)) {
-                                                                                                                                                                                                                                          let err7 = {
-                                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical",
-                                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical/type",
+                                                                                                                                                                                                                                      if (void 0 !== data108.unit) {
+                                                                                                                                                                                                                                        let _errs230 = errors;
+                                                                                                                                                                                                                                        if ("string" != typeof data108.unit) {
+                                                                                                                                                                                                                                          let err5 = {
+                                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/unit",
+                                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/unit/type",
                                                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                                                             params: {
-                                                                                                                                                                                                                                              type: "number"
+                                                                                                                                                                                                                                              type: "string"
                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                           };
-                                                                                                                                                                                                                                          vErrors.push(err7), errors++;
+                                                                                                                                                                                                                                          vErrors.push(err5), errors++;
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                         var valid112 = _errs230 === errors;
                                                                                                                                                                                                                                       } else valid112 = !0;
                                                                                                                                                                                                                                       if (valid112) {
-                                                                                                                                                                                                                                        if (void 0 !== data106.recovery) {
-                                                                                                                                                                                                                                          let data112 = data106.recovery, _errs232 = errors;
+                                                                                                                                                                                                                                        if (void 0 !== data108.warning) {
+                                                                                                                                                                                                                                          let data112 = data108.warning, _errs232 = errors;
                                                                                                                                                                                                                                           if ("number" != typeof data112 || !isFinite(data112)) {
-                                                                                                                                                                                                                                            let err8 = {
-                                                                                                                                                                                                                                              instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery",
-                                                                                                                                                                                                                                              schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery/type",
+                                                                                                                                                                                                                                            let err6 = {
+                                                                                                                                                                                                                                              instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning",
+                                                                                                                                                                                                                                              schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning/type",
                                                                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                                                                               params: {
                                                                                                                                                                                                                                                 type: "number"
                                                                                                                                                                                                                                               }
                                                                                                                                                                                                                                             };
-                                                                                                                                                                                                                                            vErrors.push(err8), errors++;
+                                                                                                                                                                                                                                            vErrors.push(err6), errors++;
                                                                                                                                                                                                                                           }
                                                                                                                                                                                                                                           var valid113 = _errs232 === errors;
                                                                                                                                                                                                                                         } else valid113 = !0;
                                                                                                                                                                                                                                         if (valid113) {
-                                                                                                                                                                                                                                          if (void 0 !== data106.warning_for_seconds) {
-                                                                                                                                                                                                                                            let data113 = data106.warning_for_seconds, _errs234 = errors;
+                                                                                                                                                                                                                                          if (void 0 !== data108.critical) {
+                                                                                                                                                                                                                                            let data113 = data108.critical, _errs234 = errors;
                                                                                                                                                                                                                                             if ("number" != typeof data113 || !isFinite(data113)) {
-                                                                                                                                                                                                                                              let err9 = {
-                                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning_for_seconds",
-                                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning_for_seconds/type",
+                                                                                                                                                                                                                                              let err7 = {
+                                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical",
+                                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical/type",
                                                                                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                                                                                 params: {
                                                                                                                                                                                                                                                   type: "number"
                                                                                                                                                                                                                                                 }
                                                                                                                                                                                                                                               };
-                                                                                                                                                                                                                                              vErrors.push(err9), errors++;
+                                                                                                                                                                                                                                              vErrors.push(err7), errors++;
                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                             var valid114 = _errs234 === errors;
                                                                                                                                                                                                                                           } else valid114 = !0;
                                                                                                                                                                                                                                           if (valid114) {
-                                                                                                                                                                                                                                            if (void 0 !== data106.critical_for_seconds) {
-                                                                                                                                                                                                                                              let data114 = data106.critical_for_seconds, _errs236 = errors;
+                                                                                                                                                                                                                                            if (void 0 !== data108.recovery) {
+                                                                                                                                                                                                                                              let data114 = data108.recovery, _errs236 = errors;
                                                                                                                                                                                                                                               if ("number" != typeof data114 || !isFinite(data114)) {
-                                                                                                                                                                                                                                                let err10 = {
-                                                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical_for_seconds",
-                                                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical_for_seconds/type",
+                                                                                                                                                                                                                                                let err8 = {
+                                                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery",
+                                                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery/type",
                                                                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                                                                   params: {
                                                                                                                                                                                                                                                     type: "number"
                                                                                                                                                                                                                                                   }
                                                                                                                                                                                                                                                 };
-                                                                                                                                                                                                                                                vErrors.push(err10), errors++;
+                                                                                                                                                                                                                                                vErrors.push(err8), errors++;
                                                                                                                                                                                                                                               }
                                                                                                                                                                                                                                               var valid115 = _errs236 === errors;
                                                                                                                                                                                                                                             } else valid115 = !0;
-                                                                                                                                                                                                                                            if (valid115 && void 0 !== data106.recovery_for_seconds) {
-                                                                                                                                                                                                                                              let data115 = data106.recovery_for_seconds;
-                                                                                                                                                                                                                                              if ("number" != typeof data115 || !isFinite(data115)) {
-                                                                                                                                                                                                                                                let err11 = {
-                                                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery_for_seconds",
-                                                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery_for_seconds/type",
-                                                                                                                                                                                                                                                  keyword: "type",
-                                                                                                                                                                                                                                                  params: {
-                                                                                                                                                                                                                                                    type: "number"
+                                                                                                                                                                                                                                            if (valid115) {
+                                                                                                                                                                                                                                              if (void 0 !== data108.warning_for_seconds) {
+                                                                                                                                                                                                                                                let data115 = data108.warning_for_seconds, _errs238 = errors;
+                                                                                                                                                                                                                                                if ("number" != typeof data115 || !isFinite(data115)) {
+                                                                                                                                                                                                                                                  let err9 = {
+                                                                                                                                                                                                                                                    instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning_for_seconds",
+                                                                                                                                                                                                                                                    schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning_for_seconds/type",
+                                                                                                                                                                                                                                                    keyword: "type",
+                                                                                                                                                                                                                                                    params: {
+                                                                                                                                                                                                                                                      type: "number"
+                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                  };
+                                                                                                                                                                                                                                                  vErrors.push(err9), errors++;
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                var valid116 = _errs238 === errors;
+                                                                                                                                                                                                                                              } else valid116 = !0;
+                                                                                                                                                                                                                                              if (valid116) {
+                                                                                                                                                                                                                                                if (void 0 !== data108.critical_for_seconds) {
+                                                                                                                                                                                                                                                  let data116 = data108.critical_for_seconds, _errs240 = errors;
+                                                                                                                                                                                                                                                  if ("number" != typeof data116 || !isFinite(data116)) {
+                                                                                                                                                                                                                                                    let err10 = {
+                                                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical_for_seconds",
+                                                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical_for_seconds/type",
+                                                                                                                                                                                                                                                      keyword: "type",
+                                                                                                                                                                                                                                                      params: {
+                                                                                                                                                                                                                                                        type: "number"
+                                                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                                                    };
+                                                                                                                                                                                                                                                    vErrors.push(err10), errors++;
                                                                                                                                                                                                                                                   }
-                                                                                                                                                                                                                                                };
-                                                                                                                                                                                                                                                vErrors.push(err11), errors++;
+                                                                                                                                                                                                                                                  var valid117 = _errs240 === errors;
+                                                                                                                                                                                                                                                } else valid117 = !0;
+                                                                                                                                                                                                                                                if (valid117 && void 0 !== data108.recovery_for_seconds) {
+                                                                                                                                                                                                                                                  let data117 = data108.recovery_for_seconds;
+                                                                                                                                                                                                                                                  if ("number" != typeof data117 || !isFinite(data117)) {
+                                                                                                                                                                                                                                                    let err11 = {
+                                                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery_for_seconds",
+                                                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery_for_seconds/type",
+                                                                                                                                                                                                                                                      keyword: "type",
+                                                                                                                                                                                                                                                      params: {
+                                                                                                                                                                                                                                                        type: "number"
+                                                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                                                    };
+                                                                                                                                                                                                                                                    vErrors.push(err11), errors++;
+                                                                                                                                                                                                                                                  }
+                                                                                                                                                                                                                                                }
                                                                                                                                                                                                                                               }
                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                           }
@@ -121720,156 +122137,128 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                   }
-                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                              }
-                                                                                                                                                                                                                            } else {
-                                                                                                                                                                                                                              let err12 = {
-                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
-                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/type",
-                                                                                                                                                                                                                                keyword: "type",
-                                                                                                                                                                                                                                params: {
-                                                                                                                                                                                                                                  type: "object"
-                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                              };
-                                                                                                                                                                                                                              vErrors.push(err12), errors++;
-                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                            if (_errs219 !== errors) break;
-                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                        } else {
-                                                                                                                                                                                                                          let err13 = {
-                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/conditions",
-                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/type",
-                                                                                                                                                                                                                            keyword: "type",
-                                                                                                                                                                                                                            params: {
-                                                                                                                                                                                                                              type: "array"
-                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                          };
-                                                                                                                                                                                                                          vErrors.push(err13), errors++;
-                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                    } else {
-                                                                                                                                                                                                                      let err14 = {
-                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides",
-                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf/1/type",
-                                                                                                                                                                                                                        keyword: "type",
-                                                                                                                                                                                                                        params: {
-                                                                                                                                                                                                                          type: "object"
-                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                      };
-                                                                                                                                                                                                                      vErrors.push(err14), errors++;
-                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                    if (_valid0 = _errs212 === errors, valid104 = valid104 || _valid0, !valid104) {
-                                                                                                                                                                                                                      let err15 = {
-                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides",
-                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf",
-                                                                                                                                                                                                                        keyword: "anyOf",
-                                                                                                                                                                                                                        params: {}
-                                                                                                                                                                                                                      };
-                                                                                                                                                                                                                      return vErrors.push(err15), errors++, validate260.errors = vErrors, !1;
-                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                    errors = _errs209, vErrors.length = _errs209;
-                                                                                                                                                                                                                    var valid103 = _errs208 === errors;
-                                                                                                                                                                                                                  } else valid103 = !0;
-                                                                                                                                                                                                                  if (valid103) {
-                                                                                                                                                                                                                    if (void 0 !== data.health_effective_policy) {
-                                                                                                                                                                                                                      let data116 = data.health_effective_policy, _errs240 = errors;
-                                                                                                                                                                                                                      if (errors === _errs240) {
-                                                                                                                                                                                                                        if (!data116 || "object" != typeof data116 || Array.isArray(data116)) return validate260.errors = [ {
-                                                                                                                                                                                                                          instancePath: instancePath + "/health_effective_policy",
-                                                                                                                                                                                                                          schemaPath: "#/properties/health_effective_policy/type",
-                                                                                                                                                                                                                          keyword: "type",
-                                                                                                                                                                                                                          params: {
-                                                                                                                                                                                                                            type: "object"
-                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                        } ], !1;
-                                                                                                                                                                                                                        if (void 0 !== data116.conditions) {
-                                                                                                                                                                                                                          let data117 = data116.conditions;
-                                                                                                                                                                                                                          if (!Array.isArray(data117)) return validate260.errors = [ {
-                                                                                                                                                                                                                            instancePath: instancePath + "/health_effective_policy/conditions",
-                                                                                                                                                                                                                            schemaPath: "#/properties/health_effective_policy/properties/conditions/type",
-                                                                                                                                                                                                                            keyword: "type",
-                                                                                                                                                                                                                            params: {
-                                                                                                                                                                                                                              type: "array"
-                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                          } ], !1;
-                                                                                                                                                                                                                          {
-                                                                                                                                                                                                                            let len1 = data117.length;
-                                                                                                                                                                                                                            for (let i1 = 0; i1 < len1; i1++) {
-                                                                                                                                                                                                                              let data118 = data117[i1], _errs245 = errors;
-                                                                                                                                                                                                                              if (errors === _errs245) {
-                                                                                                                                                                                                                                if (!data118 || "object" != typeof data118 || Array.isArray(data118)) return validate260.errors = [ {
-                                                                                                                                                                                                                                  instancePath: instancePath + "/health_effective_policy/conditions/" + i1,
-                                                                                                                                                                                                                                  schemaPath: "#/properties/health_effective_policy/properties/conditions/items/type",
-                                                                                                                                                                                                                                  keyword: "type",
-                                                                                                                                                                                                                                  params: {
-                                                                                                                                                                                                                                    type: "object"
-                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                } ], !1;
-                                                                                                                                                                                                                                if (void 0 === data118.code) return validate260.errors = [ {
-                                                                                                                                                                                                                                  instancePath: instancePath + "/health_effective_policy/conditions/" + i1,
-                                                                                                                                                                                                                                  schemaPath: "#/properties/health_effective_policy/properties/conditions/items/required",
-                                                                                                                                                                                                                                  keyword: "required",
-                                                                                                                                                                                                                                  params: {
-                                                                                                                                                                                                                                    missingProperty: "code"
-                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                } ], !1;
-                                                                                                                                                                                                                                if (void 0 !== data118.code) {
-                                                                                                                                                                                                                                  let _errs248 = errors;
-                                                                                                                                                                                                                                  if ("string" != typeof data118.code) return validate260.errors = [ {
-                                                                                                                                                                                                                                    instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/code",
-                                                                                                                                                                                                                                    schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/code/type",
+                                                                                                                                                                                                                                } else {
+                                                                                                                                                                                                                                  let err12 = {
+                                                                                                                                                                                                                                    instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
+                                                                                                                                                                                                                                    schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/type",
                                                                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                                                                     params: {
-                                                                                                                                                                                                                                      type: "string"
+                                                                                                                                                                                                                                      type: "object"
                                                                                                                                                                                                                                     }
-                                                                                                                                                                                                                                  } ], !1;
-                                                                                                                                                                                                                                  var valid120 = _errs248 === errors;
-                                                                                                                                                                                                                                } else valid120 = !0;
-                                                                                                                                                                                                                                if (valid120) {
-                                                                                                                                                                                                                                  if (void 0 !== data118.unit) {
-                                                                                                                                                                                                                                    let _errs250 = errors;
-                                                                                                                                                                                                                                    if ("string" != typeof data118.unit) return validate260.errors = [ {
-                                                                                                                                                                                                                                      instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/unit",
-                                                                                                                                                                                                                                      schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/unit/type",
+                                                                                                                                                                                                                                  };
+                                                                                                                                                                                                                                  vErrors.push(err12), errors++;
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                if (_errs223 !== errors) break;
+                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                            } else {
+                                                                                                                                                                                                                              let err13 = {
+                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions",
+                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/type",
+                                                                                                                                                                                                                                keyword: "type",
+                                                                                                                                                                                                                                params: {
+                                                                                                                                                                                                                                  type: "array"
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                              };
+                                                                                                                                                                                                                              vErrors.push(err13), errors++;
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                          }
+                                                                                                                                                                                                                        } else {
+                                                                                                                                                                                                                          let err14 = {
+                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides",
+                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/type",
+                                                                                                                                                                                                                            keyword: "type",
+                                                                                                                                                                                                                            params: {
+                                                                                                                                                                                                                              type: "object"
+                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                          };
+                                                                                                                                                                                                                          vErrors.push(err14), errors++;
+                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                        if (_valid0 = _errs216 === errors, valid106 = valid106 || _valid0, !valid106) {
+                                                                                                                                                                                                                          let err15 = {
+                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides",
+                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf",
+                                                                                                                                                                                                                            keyword: "anyOf",
+                                                                                                                                                                                                                            params: {}
+                                                                                                                                                                                                                          };
+                                                                                                                                                                                                                          return vErrors.push(err15), errors++, validate260.errors = vErrors, !1;
+                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                        errors = _errs213, vErrors.length = _errs213;
+                                                                                                                                                                                                                        var valid105 = _errs212 === errors;
+                                                                                                                                                                                                                      } else valid105 = !0;
+                                                                                                                                                                                                                      if (valid105) {
+                                                                                                                                                                                                                        if (void 0 !== data.health_effective_policy) {
+                                                                                                                                                                                                                          let data118 = data.health_effective_policy, _errs244 = errors;
+                                                                                                                                                                                                                          if (errors === _errs244) {
+                                                                                                                                                                                                                            if (!data118 || "object" != typeof data118 || Array.isArray(data118)) return validate260.errors = [ {
+                                                                                                                                                                                                                              instancePath: instancePath + "/health_effective_policy",
+                                                                                                                                                                                                                              schemaPath: "#/properties/health_effective_policy/type",
+                                                                                                                                                                                                                              keyword: "type",
+                                                                                                                                                                                                                              params: {
+                                                                                                                                                                                                                                type: "object"
+                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                            } ], !1;
+                                                                                                                                                                                                                            if (void 0 !== data118.conditions) {
+                                                                                                                                                                                                                              let data119 = data118.conditions;
+                                                                                                                                                                                                                              if (!Array.isArray(data119)) return validate260.errors = [ {
+                                                                                                                                                                                                                                instancePath: instancePath + "/health_effective_policy/conditions",
+                                                                                                                                                                                                                                schemaPath: "#/properties/health_effective_policy/properties/conditions/type",
+                                                                                                                                                                                                                                keyword: "type",
+                                                                                                                                                                                                                                params: {
+                                                                                                                                                                                                                                  type: "array"
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                              } ], !1;
+                                                                                                                                                                                                                              {
+                                                                                                                                                                                                                                let len1 = data119.length;
+                                                                                                                                                                                                                                for (let i1 = 0; i1 < len1; i1++) {
+                                                                                                                                                                                                                                  let data120 = data119[i1], _errs249 = errors;
+                                                                                                                                                                                                                                  if (errors === _errs249) {
+                                                                                                                                                                                                                                    if (!data120 || "object" != typeof data120 || Array.isArray(data120)) return validate260.errors = [ {
+                                                                                                                                                                                                                                      instancePath: instancePath + "/health_effective_policy/conditions/" + i1,
+                                                                                                                                                                                                                                      schemaPath: "#/properties/health_effective_policy/properties/conditions/items/type",
                                                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                                                       params: {
-                                                                                                                                                                                                                                        type: "string"
+                                                                                                                                                                                                                                        type: "object"
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                     } ], !1;
-                                                                                                                                                                                                                                    var valid121 = _errs250 === errors;
-                                                                                                                                                                                                                                  } else valid121 = !0;
-                                                                                                                                                                                                                                  if (valid121) {
-                                                                                                                                                                                                                                    if (void 0 !== data118.warning) {
-                                                                                                                                                                                                                                      let data121 = data118.warning, _errs252 = errors;
-                                                                                                                                                                                                                                      if ("number" != typeof data121 || !isFinite(data121)) return validate260.errors = [ {
-                                                                                                                                                                                                                                        instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/warning",
-                                                                                                                                                                                                                                        schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/warning/type",
+                                                                                                                                                                                                                                    if (void 0 === data120.code) return validate260.errors = [ {
+                                                                                                                                                                                                                                      instancePath: instancePath + "/health_effective_policy/conditions/" + i1,
+                                                                                                                                                                                                                                      schemaPath: "#/properties/health_effective_policy/properties/conditions/items/required",
+                                                                                                                                                                                                                                      keyword: "required",
+                                                                                                                                                                                                                                      params: {
+                                                                                                                                                                                                                                        missingProperty: "code"
+                                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                                    } ], !1;
+                                                                                                                                                                                                                                    if (void 0 !== data120.code) {
+                                                                                                                                                                                                                                      let _errs252 = errors;
+                                                                                                                                                                                                                                      if ("string" != typeof data120.code) return validate260.errors = [ {
+                                                                                                                                                                                                                                        instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/code",
+                                                                                                                                                                                                                                        schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/code/type",
                                                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                                                         params: {
-                                                                                                                                                                                                                                          type: "number"
+                                                                                                                                                                                                                                          type: "string"
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                       } ], !1;
                                                                                                                                                                                                                                       var valid122 = _errs252 === errors;
                                                                                                                                                                                                                                     } else valid122 = !0;
                                                                                                                                                                                                                                     if (valid122) {
-                                                                                                                                                                                                                                      if (void 0 !== data118.critical) {
-                                                                                                                                                                                                                                        let data122 = data118.critical, _errs254 = errors;
-                                                                                                                                                                                                                                        if ("number" != typeof data122 || !isFinite(data122)) return validate260.errors = [ {
-                                                                                                                                                                                                                                          instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/critical",
-                                                                                                                                                                                                                                          schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/critical/type",
+                                                                                                                                                                                                                                      if (void 0 !== data120.unit) {
+                                                                                                                                                                                                                                        let _errs254 = errors;
+                                                                                                                                                                                                                                        if ("string" != typeof data120.unit) return validate260.errors = [ {
+                                                                                                                                                                                                                                          instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/unit",
+                                                                                                                                                                                                                                          schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/unit/type",
                                                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                                                           params: {
-                                                                                                                                                                                                                                            type: "number"
+                                                                                                                                                                                                                                            type: "string"
                                                                                                                                                                                                                                           }
                                                                                                                                                                                                                                         } ], !1;
                                                                                                                                                                                                                                         var valid123 = _errs254 === errors;
                                                                                                                                                                                                                                       } else valid123 = !0;
                                                                                                                                                                                                                                       if (valid123) {
-                                                                                                                                                                                                                                        if (void 0 !== data118.recovery) {
-                                                                                                                                                                                                                                          let data123 = data118.recovery, _errs256 = errors;
+                                                                                                                                                                                                                                        if (void 0 !== data120.warning) {
+                                                                                                                                                                                                                                          let data123 = data120.warning, _errs256 = errors;
                                                                                                                                                                                                                                           if ("number" != typeof data123 || !isFinite(data123)) return validate260.errors = [ {
-                                                                                                                                                                                                                                            instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/recovery",
-                                                                                                                                                                                                                                            schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/recovery/type",
+                                                                                                                                                                                                                                            instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/warning",
+                                                                                                                                                                                                                                            schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/warning/type",
                                                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                                                             params: {
                                                                                                                                                                                                                                               type: "number"
@@ -121878,11 +122267,11 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                                           var valid124 = _errs256 === errors;
                                                                                                                                                                                                                                         } else valid124 = !0;
                                                                                                                                                                                                                                         if (valid124) {
-                                                                                                                                                                                                                                          if (void 0 !== data118.warning_for_seconds) {
-                                                                                                                                                                                                                                            let data124 = data118.warning_for_seconds, _errs258 = errors;
+                                                                                                                                                                                                                                          if (void 0 !== data120.critical) {
+                                                                                                                                                                                                                                            let data124 = data120.critical, _errs258 = errors;
                                                                                                                                                                                                                                             if ("number" != typeof data124 || !isFinite(data124)) return validate260.errors = [ {
-                                                                                                                                                                                                                                              instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/warning_for_seconds",
-                                                                                                                                                                                                                                              schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/warning_for_seconds/type",
+                                                                                                                                                                                                                                              instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/critical",
+                                                                                                                                                                                                                                              schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/critical/type",
                                                                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                                                                               params: {
                                                                                                                                                                                                                                                 type: "number"
@@ -121891,11 +122280,11 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                                             var valid125 = _errs258 === errors;
                                                                                                                                                                                                                                           } else valid125 = !0;
                                                                                                                                                                                                                                           if (valid125) {
-                                                                                                                                                                                                                                            if (void 0 !== data118.critical_for_seconds) {
-                                                                                                                                                                                                                                              let data125 = data118.critical_for_seconds, _errs260 = errors;
+                                                                                                                                                                                                                                            if (void 0 !== data120.recovery) {
+                                                                                                                                                                                                                                              let data125 = data120.recovery, _errs260 = errors;
                                                                                                                                                                                                                                               if ("number" != typeof data125 || !isFinite(data125)) return validate260.errors = [ {
-                                                                                                                                                                                                                                                instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/critical_for_seconds",
-                                                                                                                                                                                                                                                schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/critical_for_seconds/type",
+                                                                                                                                                                                                                                                instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/recovery",
+                                                                                                                                                                                                                                                schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/recovery/type",
                                                                                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                                                                                 params: {
                                                                                                                                                                                                                                                   type: "number"
@@ -121903,63 +122292,63 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                                               } ], !1;
                                                                                                                                                                                                                                               var valid126 = _errs260 === errors;
                                                                                                                                                                                                                                             } else valid126 = !0;
-                                                                                                                                                                                                                                            if (valid126 && void 0 !== data118.recovery_for_seconds) {
-                                                                                                                                                                                                                                              let data126 = data118.recovery_for_seconds;
-                                                                                                                                                                                                                                              if ("number" != typeof data126 || !isFinite(data126)) return validate260.errors = [ {
-                                                                                                                                                                                                                                                instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/recovery_for_seconds",
-                                                                                                                                                                                                                                                schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/recovery_for_seconds/type",
-                                                                                                                                                                                                                                                keyword: "type",
-                                                                                                                                                                                                                                                params: {
-                                                                                                                                                                                                                                                  type: "number"
+                                                                                                                                                                                                                                            if (valid126) {
+                                                                                                                                                                                                                                              if (void 0 !== data120.warning_for_seconds) {
+                                                                                                                                                                                                                                                let data126 = data120.warning_for_seconds, _errs262 = errors;
+                                                                                                                                                                                                                                                if ("number" != typeof data126 || !isFinite(data126)) return validate260.errors = [ {
+                                                                                                                                                                                                                                                  instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/warning_for_seconds",
+                                                                                                                                                                                                                                                  schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/warning_for_seconds/type",
+                                                                                                                                                                                                                                                  keyword: "type",
+                                                                                                                                                                                                                                                  params: {
+                                                                                                                                                                                                                                                    type: "number"
+                                                                                                                                                                                                                                                  }
+                                                                                                                                                                                                                                                } ], !1;
+                                                                                                                                                                                                                                                var valid127 = _errs262 === errors;
+                                                                                                                                                                                                                                              } else valid127 = !0;
+                                                                                                                                                                                                                                              if (valid127) {
+                                                                                                                                                                                                                                                if (void 0 !== data120.critical_for_seconds) {
+                                                                                                                                                                                                                                                  let data127 = data120.critical_for_seconds, _errs264 = errors;
+                                                                                                                                                                                                                                                  if ("number" != typeof data127 || !isFinite(data127)) return validate260.errors = [ {
+                                                                                                                                                                                                                                                    instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/critical_for_seconds",
+                                                                                                                                                                                                                                                    schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/critical_for_seconds/type",
+                                                                                                                                                                                                                                                    keyword: "type",
+                                                                                                                                                                                                                                                    params: {
+                                                                                                                                                                                                                                                      type: "number"
+                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                  } ], !1;
+                                                                                                                                                                                                                                                  var valid128 = _errs264 === errors;
+                                                                                                                                                                                                                                                } else valid128 = !0;
+                                                                                                                                                                                                                                                if (valid128 && void 0 !== data120.recovery_for_seconds) {
+                                                                                                                                                                                                                                                  let data128 = data120.recovery_for_seconds;
+                                                                                                                                                                                                                                                  if ("number" != typeof data128 || !isFinite(data128)) return validate260.errors = [ {
+                                                                                                                                                                                                                                                    instancePath: instancePath + "/health_effective_policy/conditions/" + i1 + "/recovery_for_seconds",
+                                                                                                                                                                                                                                                    schemaPath: "#/properties/health_effective_policy/properties/conditions/items/properties/recovery_for_seconds/type",
+                                                                                                                                                                                                                                                    keyword: "type",
+                                                                                                                                                                                                                                                    params: {
+                                                                                                                                                                                                                                                      type: "number"
+                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                  } ], !1;
                                                                                                                                                                                                                                                 }
-                                                                                                                                                                                                                                              } ], !1;
+                                                                                                                                                                                                                                              }
                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                           }
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                   }
+                                                                                                                                                                                                                                  if (_errs249 !== errors) break;
                                                                                                                                                                                                                                 }
                                                                                                                                                                                                                               }
-                                                                                                                                                                                                                              if (_errs245 !== errors) break;
                                                                                                                                                                                                                             }
                                                                                                                                                                                                                           }
-                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                      var valid117 = _errs240 === errors;
-                                                                                                                                                                                                                    } else valid117 = !0;
-                                                                                                                                                                                                                    if (valid117) {
-                                                                                                                                                                                                                      if (void 0 !== data.web_root) {
-                                                                                                                                                                                                                        let _errs264 = errors;
-                                                                                                                                                                                                                        if ("string" != typeof data.web_root) return validate260.errors = [ {
-                                                                                                                                                                                                                          instancePath: instancePath + "/web_root",
-                                                                                                                                                                                                                          schemaPath: "#/properties/web_root/type",
-                                                                                                                                                                                                                          keyword: "type",
-                                                                                                                                                                                                                          params: {
-                                                                                                                                                                                                                            type: "string"
-                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                        } ], !1;
-                                                                                                                                                                                                                        var valid128 = _errs264 === errors;
-                                                                                                                                                                                                                      } else valid128 = !0;
-                                                                                                                                                                                                                      if (valid128) {
-                                                                                                                                                                                                                        if (void 0 !== data.log_file) {
-                                                                                                                                                                                                                          let _errs266 = errors;
-                                                                                                                                                                                                                          if ("string" != typeof data.log_file) return validate260.errors = [ {
-                                                                                                                                                                                                                            instancePath: instancePath + "/log_file",
-                                                                                                                                                                                                                            schemaPath: "#/properties/log_file/type",
-                                                                                                                                                                                                                            keyword: "type",
-                                                                                                                                                                                                                            params: {
-                                                                                                                                                                                                                              type: "string"
-                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                          } ], !1;
-                                                                                                                                                                                                                          var valid129 = _errs266 === errors;
-                                                                                                                                                                                                                        } else valid129 = !0;
-                                                                                                                                                                                                                        if (valid129) {
-                                                                                                                                                                                                                          if (void 0 !== data.pid_file) {
+                                                                                                                                                                                                                          var valid119 = _errs244 === errors;
+                                                                                                                                                                                                                        } else valid119 = !0;
+                                                                                                                                                                                                                        if (valid119) {
+                                                                                                                                                                                                                          if (void 0 !== data.web_root) {
                                                                                                                                                                                                                             let _errs268 = errors;
-                                                                                                                                                                                                                            if ("string" != typeof data.pid_file) return validate260.errors = [ {
-                                                                                                                                                                                                                              instancePath: instancePath + "/pid_file",
-                                                                                                                                                                                                                              schemaPath: "#/properties/pid_file/type",
+                                                                                                                                                                                                                            if ("string" != typeof data.web_root) return validate260.errors = [ {
+                                                                                                                                                                                                                              instancePath: instancePath + "/web_root",
+                                                                                                                                                                                                                              schemaPath: "#/properties/web_root/type",
                                                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                                                               params: {
                                                                                                                                                                                                                                 type: "string"
@@ -121968,11 +122357,11 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                             var valid130 = _errs268 === errors;
                                                                                                                                                                                                                           } else valid130 = !0;
                                                                                                                                                                                                                           if (valid130) {
-                                                                                                                                                                                                                            if (void 0 !== data.go2rtc_base_path) {
+                                                                                                                                                                                                                            if (void 0 !== data.log_file) {
                                                                                                                                                                                                                               let _errs270 = errors;
-                                                                                                                                                                                                                              if ("string" != typeof data.go2rtc_base_path) return validate260.errors = [ {
-                                                                                                                                                                                                                                instancePath: instancePath + "/go2rtc_base_path",
-                                                                                                                                                                                                                                schemaPath: "#/properties/go2rtc_base_path/type",
+                                                                                                                                                                                                                              if ("string" != typeof data.log_file) return validate260.errors = [ {
+                                                                                                                                                                                                                                instancePath: instancePath + "/log_file",
+                                                                                                                                                                                                                                schemaPath: "#/properties/log_file/type",
                                                                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                                                                 params: {
                                                                                                                                                                                                                                   type: "string"
@@ -121981,37 +122370,37 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                               var valid131 = _errs270 === errors;
                                                                                                                                                                                                                             } else valid131 = !0;
                                                                                                                                                                                                                             if (valid131) {
-                                                                                                                                                                                                                              if (void 0 !== data.lpr_retention_days) {
-                                                                                                                                                                                                                                let data131 = data.lpr_retention_days, _errs272 = errors;
-                                                                                                                                                                                                                                if ("number" != typeof data131 || data131 % 1 || isNaN(data131) || !isFinite(data131)) return validate260.errors = [ {
-                                                                                                                                                                                                                                  instancePath: instancePath + "/lpr_retention_days",
-                                                                                                                                                                                                                                  schemaPath: "#/properties/lpr_retention_days/type",
+                                                                                                                                                                                                                              if (void 0 !== data.pid_file) {
+                                                                                                                                                                                                                                let _errs272 = errors;
+                                                                                                                                                                                                                                if ("string" != typeof data.pid_file) return validate260.errors = [ {
+                                                                                                                                                                                                                                  instancePath: instancePath + "/pid_file",
+                                                                                                                                                                                                                                  schemaPath: "#/properties/pid_file/type",
                                                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                                                   params: {
-                                                                                                                                                                                                                                    type: "integer"
+                                                                                                                                                                                                                                    type: "string"
                                                                                                                                                                                                                                   }
                                                                                                                                                                                                                                 } ], !1;
                                                                                                                                                                                                                                 var valid132 = _errs272 === errors;
                                                                                                                                                                                                                               } else valid132 = !0;
                                                                                                                                                                                                                               if (valid132) {
-                                                                                                                                                                                                                                if (void 0 !== data.webrtc_connection_timeout_ms) {
-                                                                                                                                                                                                                                  let data132 = data.webrtc_connection_timeout_ms, _errs274 = errors;
-                                                                                                                                                                                                                                  if ("number" != typeof data132 || data132 % 1 || isNaN(data132) || !isFinite(data132)) return validate260.errors = [ {
-                                                                                                                                                                                                                                    instancePath: instancePath + "/webrtc_connection_timeout_ms",
-                                                                                                                                                                                                                                    schemaPath: "#/properties/webrtc_connection_timeout_ms/type",
+                                                                                                                                                                                                                                if (void 0 !== data.go2rtc_base_path) {
+                                                                                                                                                                                                                                  let _errs274 = errors;
+                                                                                                                                                                                                                                  if ("string" != typeof data.go2rtc_base_path) return validate260.errors = [ {
+                                                                                                                                                                                                                                    instancePath: instancePath + "/go2rtc_base_path",
+                                                                                                                                                                                                                                    schemaPath: "#/properties/go2rtc_base_path/type",
                                                                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                                                                     params: {
-                                                                                                                                                                                                                                      type: "integer"
+                                                                                                                                                                                                                                      type: "string"
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                   } ], !1;
                                                                                                                                                                                                                                   var valid133 = _errs274 === errors;
                                                                                                                                                                                                                                 } else valid133 = !0;
                                                                                                                                                                                                                                 if (valid133) {
-                                                                                                                                                                                                                                  if (void 0 !== data.webrtc_ice_recovery_timeout_ms) {
-                                                                                                                                                                                                                                    let data133 = data.webrtc_ice_recovery_timeout_ms, _errs276 = errors;
+                                                                                                                                                                                                                                  if (void 0 !== data.lpr_retention_days) {
+                                                                                                                                                                                                                                    let data133 = data.lpr_retention_days, _errs276 = errors;
                                                                                                                                                                                                                                     if ("number" != typeof data133 || data133 % 1 || isNaN(data133) || !isFinite(data133)) return validate260.errors = [ {
-                                                                                                                                                                                                                                      instancePath: instancePath + "/webrtc_ice_recovery_timeout_ms",
-                                                                                                                                                                                                                                      schemaPath: "#/properties/webrtc_ice_recovery_timeout_ms/type",
+                                                                                                                                                                                                                                      instancePath: instancePath + "/lpr_retention_days",
+                                                                                                                                                                                                                                      schemaPath: "#/properties/lpr_retention_days/type",
                                                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                                                       params: {
                                                                                                                                                                                                                                         type: "integer"
@@ -122019,14 +122408,42 @@ function validate260(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                                     } ], !1;
                                                                                                                                                                                                                                     var valid134 = _errs276 === errors;
                                                                                                                                                                                                                                   } else valid134 = !0;
-                                                                                                                                                                                                                                  if (valid134 && void 0 !== data.mp4_faststart && "boolean" != typeof data.mp4_faststart) return validate260.errors = [ {
-                                                                                                                                                                                                                                    instancePath: instancePath + "/mp4_faststart",
-                                                                                                                                                                                                                                    schemaPath: "#/properties/mp4_faststart/type",
-                                                                                                                                                                                                                                    keyword: "type",
-                                                                                                                                                                                                                                    params: {
-                                                                                                                                                                                                                                      type: "boolean"
+                                                                                                                                                                                                                                  if (valid134) {
+                                                                                                                                                                                                                                    if (void 0 !== data.webrtc_connection_timeout_ms) {
+                                                                                                                                                                                                                                      let data134 = data.webrtc_connection_timeout_ms, _errs278 = errors;
+                                                                                                                                                                                                                                      if ("number" != typeof data134 || data134 % 1 || isNaN(data134) || !isFinite(data134)) return validate260.errors = [ {
+                                                                                                                                                                                                                                        instancePath: instancePath + "/webrtc_connection_timeout_ms",
+                                                                                                                                                                                                                                        schemaPath: "#/properties/webrtc_connection_timeout_ms/type",
+                                                                                                                                                                                                                                        keyword: "type",
+                                                                                                                                                                                                                                        params: {
+                                                                                                                                                                                                                                          type: "integer"
+                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                      } ], !1;
+                                                                                                                                                                                                                                      var valid135 = _errs278 === errors;
+                                                                                                                                                                                                                                    } else valid135 = !0;
+                                                                                                                                                                                                                                    if (valid135) {
+                                                                                                                                                                                                                                      if (void 0 !== data.webrtc_ice_recovery_timeout_ms) {
+                                                                                                                                                                                                                                        let data135 = data.webrtc_ice_recovery_timeout_ms, _errs280 = errors;
+                                                                                                                                                                                                                                        if ("number" != typeof data135 || data135 % 1 || isNaN(data135) || !isFinite(data135)) return validate260.errors = [ {
+                                                                                                                                                                                                                                          instancePath: instancePath + "/webrtc_ice_recovery_timeout_ms",
+                                                                                                                                                                                                                                          schemaPath: "#/properties/webrtc_ice_recovery_timeout_ms/type",
+                                                                                                                                                                                                                                          keyword: "type",
+                                                                                                                                                                                                                                          params: {
+                                                                                                                                                                                                                                            type: "integer"
+                                                                                                                                                                                                                                          }
+                                                                                                                                                                                                                                        } ], !1;
+                                                                                                                                                                                                                                        var valid136 = _errs280 === errors;
+                                                                                                                                                                                                                                      } else valid136 = !0;
+                                                                                                                                                                                                                                      if (valid136 && void 0 !== data.mp4_faststart && "boolean" != typeof data.mp4_faststart) return validate260.errors = [ {
+                                                                                                                                                                                                                                        instancePath: instancePath + "/mp4_faststart",
+                                                                                                                                                                                                                                        schemaPath: "#/properties/mp4_faststart/type",
+                                                                                                                                                                                                                                        keyword: "type",
+                                                                                                                                                                                                                                        params: {
+                                                                                                                                                                                                                                          type: "boolean"
+                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                      } ], !1;
                                                                                                                                                                                                                                     }
-                                                                                                                                                                                                                                  } ], !1;
+                                                                                                                                                                                                                                  }
                                                                                                                                                                                                                                 }
                                                                                                                                                                                                                               }
                                                                                                                                                                                                                             }
@@ -122399,6 +122816,12 @@ var __contract_SystemSettingsUpdate = validate261, schema283 = {
     },
     detection_engine_delegate: {
       type: "string"
+    },
+    go2rtc_direct_playback: {
+      type: "boolean"
+    },
+    go2rtc_direct_playback_demo: {
+      type: "boolean"
     },
     go2rtc_enabled: {
       type: "boolean"
@@ -123356,11 +123779,11 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                     var valid55 = _errs112 === errors;
                                                                                                                   } else valid55 = !0;
                                                                                                                   if (valid55) {
-                                                                                                                    if (void 0 !== data.go2rtc_enabled) {
+                                                                                                                    if (void 0 !== data.go2rtc_direct_playback) {
                                                                                                                       let _errs114 = errors;
-                                                                                                                      if ("boolean" != typeof data.go2rtc_enabled) return validate261.errors = [ {
-                                                                                                                        instancePath: instancePath + "/go2rtc_enabled",
-                                                                                                                        schemaPath: "#/properties/go2rtc_enabled/type",
+                                                                                                                      if ("boolean" != typeof data.go2rtc_direct_playback) return validate261.errors = [ {
+                                                                                                                        instancePath: instancePath + "/go2rtc_direct_playback",
+                                                                                                                        schemaPath: "#/properties/go2rtc_direct_playback/type",
                                                                                                                         keyword: "type",
                                                                                                                         params: {
                                                                                                                           type: "boolean"
@@ -123369,76 +123792,76 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                       var valid56 = _errs114 === errors;
                                                                                                                     } else valid56 = !0;
                                                                                                                     if (valid56) {
-                                                                                                                      if (void 0 !== data.go2rtc_binary_path) {
+                                                                                                                      if (void 0 !== data.go2rtc_direct_playback_demo) {
                                                                                                                         let _errs116 = errors;
-                                                                                                                        if ("string" != typeof data.go2rtc_binary_path) return validate261.errors = [ {
-                                                                                                                          instancePath: instancePath + "/go2rtc_binary_path",
-                                                                                                                          schemaPath: "#/properties/go2rtc_binary_path/type",
+                                                                                                                        if ("boolean" != typeof data.go2rtc_direct_playback_demo) return validate261.errors = [ {
+                                                                                                                          instancePath: instancePath + "/go2rtc_direct_playback_demo",
+                                                                                                                          schemaPath: "#/properties/go2rtc_direct_playback_demo/type",
                                                                                                                           keyword: "type",
                                                                                                                           params: {
-                                                                                                                            type: "string"
+                                                                                                                            type: "boolean"
                                                                                                                           }
                                                                                                                         } ], !1;
                                                                                                                         var valid57 = _errs116 === errors;
                                                                                                                       } else valid57 = !0;
                                                                                                                       if (valid57) {
-                                                                                                                        if (void 0 !== data.go2rtc_config_dir) {
+                                                                                                                        if (void 0 !== data.go2rtc_enabled) {
                                                                                                                           let _errs118 = errors;
-                                                                                                                          if ("string" != typeof data.go2rtc_config_dir) return validate261.errors = [ {
-                                                                                                                            instancePath: instancePath + "/go2rtc_config_dir",
-                                                                                                                            schemaPath: "#/properties/go2rtc_config_dir/type",
+                                                                                                                          if ("boolean" != typeof data.go2rtc_enabled) return validate261.errors = [ {
+                                                                                                                            instancePath: instancePath + "/go2rtc_enabled",
+                                                                                                                            schemaPath: "#/properties/go2rtc_enabled/type",
                                                                                                                             keyword: "type",
                                                                                                                             params: {
-                                                                                                                              type: "string"
+                                                                                                                              type: "boolean"
                                                                                                                             }
                                                                                                                           } ], !1;
                                                                                                                           var valid58 = _errs118 === errors;
                                                                                                                         } else valid58 = !0;
                                                                                                                         if (valid58) {
-                                                                                                                          if (void 0 !== data.go2rtc_api_port) {
-                                                                                                                            let data59 = data.go2rtc_api_port, _errs120 = errors;
-                                                                                                                            if ("number" != typeof data59 || !isFinite(data59)) return validate261.errors = [ {
-                                                                                                                              instancePath: instancePath + "/go2rtc_api_port",
-                                                                                                                              schemaPath: "#/properties/go2rtc_api_port/type",
+                                                                                                                          if (void 0 !== data.go2rtc_binary_path) {
+                                                                                                                            let _errs120 = errors;
+                                                                                                                            if ("string" != typeof data.go2rtc_binary_path) return validate261.errors = [ {
+                                                                                                                              instancePath: instancePath + "/go2rtc_binary_path",
+                                                                                                                              schemaPath: "#/properties/go2rtc_binary_path/type",
                                                                                                                               keyword: "type",
                                                                                                                               params: {
-                                                                                                                                type: "number"
+                                                                                                                                type: "string"
                                                                                                                               }
                                                                                                                             } ], !1;
                                                                                                                             var valid59 = _errs120 === errors;
                                                                                                                           } else valid59 = !0;
                                                                                                                           if (valid59) {
-                                                                                                                            if (void 0 !== data.go2rtc_rtsp_port) {
-                                                                                                                              let data60 = data.go2rtc_rtsp_port, _errs122 = errors;
-                                                                                                                              if ("number" != typeof data60 || !isFinite(data60)) return validate261.errors = [ {
-                                                                                                                                instancePath: instancePath + "/go2rtc_rtsp_port",
-                                                                                                                                schemaPath: "#/properties/go2rtc_rtsp_port/type",
+                                                                                                                            if (void 0 !== data.go2rtc_config_dir) {
+                                                                                                                              let _errs122 = errors;
+                                                                                                                              if ("string" != typeof data.go2rtc_config_dir) return validate261.errors = [ {
+                                                                                                                                instancePath: instancePath + "/go2rtc_config_dir",
+                                                                                                                                schemaPath: "#/properties/go2rtc_config_dir/type",
                                                                                                                                 keyword: "type",
                                                                                                                                 params: {
-                                                                                                                                  type: "number"
+                                                                                                                                  type: "string"
                                                                                                                                 }
                                                                                                                               } ], !1;
                                                                                                                               var valid60 = _errs122 === errors;
                                                                                                                             } else valid60 = !0;
                                                                                                                             if (valid60) {
-                                                                                                                              if (void 0 !== data.go2rtc_webrtc_enabled) {
-                                                                                                                                let _errs124 = errors;
-                                                                                                                                if ("boolean" != typeof data.go2rtc_webrtc_enabled) return validate261.errors = [ {
-                                                                                                                                  instancePath: instancePath + "/go2rtc_webrtc_enabled",
-                                                                                                                                  schemaPath: "#/properties/go2rtc_webrtc_enabled/type",
+                                                                                                                              if (void 0 !== data.go2rtc_api_port) {
+                                                                                                                                let data61 = data.go2rtc_api_port, _errs124 = errors;
+                                                                                                                                if ("number" != typeof data61 || !isFinite(data61)) return validate261.errors = [ {
+                                                                                                                                  instancePath: instancePath + "/go2rtc_api_port",
+                                                                                                                                  schemaPath: "#/properties/go2rtc_api_port/type",
                                                                                                                                   keyword: "type",
                                                                                                                                   params: {
-                                                                                                                                    type: "boolean"
+                                                                                                                                    type: "number"
                                                                                                                                   }
                                                                                                                                 } ], !1;
                                                                                                                                 var valid61 = _errs124 === errors;
                                                                                                                               } else valid61 = !0;
                                                                                                                               if (valid61) {
-                                                                                                                                if (void 0 !== data.go2rtc_webrtc_listen_port) {
-                                                                                                                                  let data62 = data.go2rtc_webrtc_listen_port, _errs126 = errors;
+                                                                                                                                if (void 0 !== data.go2rtc_rtsp_port) {
+                                                                                                                                  let data62 = data.go2rtc_rtsp_port, _errs126 = errors;
                                                                                                                                   if ("number" != typeof data62 || !isFinite(data62)) return validate261.errors = [ {
-                                                                                                                                    instancePath: instancePath + "/go2rtc_webrtc_listen_port",
-                                                                                                                                    schemaPath: "#/properties/go2rtc_webrtc_listen_port/type",
+                                                                                                                                    instancePath: instancePath + "/go2rtc_rtsp_port",
+                                                                                                                                    schemaPath: "#/properties/go2rtc_rtsp_port/type",
                                                                                                                                     keyword: "type",
                                                                                                                                     params: {
                                                                                                                                       type: "number"
@@ -123447,11 +123870,11 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                   var valid62 = _errs126 === errors;
                                                                                                                                 } else valid62 = !0;
                                                                                                                                 if (valid62) {
-                                                                                                                                  if (void 0 !== data.go2rtc_stun_enabled) {
+                                                                                                                                  if (void 0 !== data.go2rtc_webrtc_enabled) {
                                                                                                                                     let _errs128 = errors;
-                                                                                                                                    if ("boolean" != typeof data.go2rtc_stun_enabled) return validate261.errors = [ {
-                                                                                                                                      instancePath: instancePath + "/go2rtc_stun_enabled",
-                                                                                                                                      schemaPath: "#/properties/go2rtc_stun_enabled/type",
+                                                                                                                                    if ("boolean" != typeof data.go2rtc_webrtc_enabled) return validate261.errors = [ {
+                                                                                                                                      instancePath: instancePath + "/go2rtc_webrtc_enabled",
+                                                                                                                                      schemaPath: "#/properties/go2rtc_webrtc_enabled/type",
                                                                                                                                       keyword: "type",
                                                                                                                                       params: {
                                                                                                                                         type: "boolean"
@@ -123460,37 +123883,37 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                     var valid63 = _errs128 === errors;
                                                                                                                                   } else valid63 = !0;
                                                                                                                                   if (valid63) {
-                                                                                                                                    if (void 0 !== data.go2rtc_stun_server) {
-                                                                                                                                      let _errs130 = errors;
-                                                                                                                                      if ("string" != typeof data.go2rtc_stun_server) return validate261.errors = [ {
-                                                                                                                                        instancePath: instancePath + "/go2rtc_stun_server",
-                                                                                                                                        schemaPath: "#/properties/go2rtc_stun_server/type",
+                                                                                                                                    if (void 0 !== data.go2rtc_webrtc_listen_port) {
+                                                                                                                                      let data64 = data.go2rtc_webrtc_listen_port, _errs130 = errors;
+                                                                                                                                      if ("number" != typeof data64 || !isFinite(data64)) return validate261.errors = [ {
+                                                                                                                                        instancePath: instancePath + "/go2rtc_webrtc_listen_port",
+                                                                                                                                        schemaPath: "#/properties/go2rtc_webrtc_listen_port/type",
                                                                                                                                         keyword: "type",
                                                                                                                                         params: {
-                                                                                                                                          type: "string"
+                                                                                                                                          type: "number"
                                                                                                                                         }
                                                                                                                                       } ], !1;
                                                                                                                                       var valid64 = _errs130 === errors;
                                                                                                                                     } else valid64 = !0;
                                                                                                                                     if (valid64) {
-                                                                                                                                      if (void 0 !== data.go2rtc_external_ip) {
+                                                                                                                                      if (void 0 !== data.go2rtc_stun_enabled) {
                                                                                                                                         let _errs132 = errors;
-                                                                                                                                        if ("string" != typeof data.go2rtc_external_ip) return validate261.errors = [ {
-                                                                                                                                          instancePath: instancePath + "/go2rtc_external_ip",
-                                                                                                                                          schemaPath: "#/properties/go2rtc_external_ip/type",
+                                                                                                                                        if ("boolean" != typeof data.go2rtc_stun_enabled) return validate261.errors = [ {
+                                                                                                                                          instancePath: instancePath + "/go2rtc_stun_enabled",
+                                                                                                                                          schemaPath: "#/properties/go2rtc_stun_enabled/type",
                                                                                                                                           keyword: "type",
                                                                                                                                           params: {
-                                                                                                                                            type: "string"
+                                                                                                                                            type: "boolean"
                                                                                                                                           }
                                                                                                                                         } ], !1;
                                                                                                                                         var valid65 = _errs132 === errors;
                                                                                                                                       } else valid65 = !0;
                                                                                                                                       if (valid65) {
-                                                                                                                                        if (void 0 !== data.go2rtc_ice_servers) {
+                                                                                                                                        if (void 0 !== data.go2rtc_stun_server) {
                                                                                                                                           let _errs134 = errors;
-                                                                                                                                          if ("string" != typeof data.go2rtc_ice_servers) return validate261.errors = [ {
-                                                                                                                                            instancePath: instancePath + "/go2rtc_ice_servers",
-                                                                                                                                            schemaPath: "#/properties/go2rtc_ice_servers/type",
+                                                                                                                                          if ("string" != typeof data.go2rtc_stun_server) return validate261.errors = [ {
+                                                                                                                                            instancePath: instancePath + "/go2rtc_stun_server",
+                                                                                                                                            schemaPath: "#/properties/go2rtc_stun_server/type",
                                                                                                                                             keyword: "type",
                                                                                                                                             params: {
                                                                                                                                               type: "string"
@@ -123499,24 +123922,24 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                           var valid66 = _errs134 === errors;
                                                                                                                                         } else valid66 = !0;
                                                                                                                                         if (valid66) {
-                                                                                                                                          if (void 0 !== data.go2rtc_force_native_hls) {
+                                                                                                                                          if (void 0 !== data.go2rtc_external_ip) {
                                                                                                                                             let _errs136 = errors;
-                                                                                                                                            if ("boolean" != typeof data.go2rtc_force_native_hls) return validate261.errors = [ {
-                                                                                                                                              instancePath: instancePath + "/go2rtc_force_native_hls",
-                                                                                                                                              schemaPath: "#/properties/go2rtc_force_native_hls/type",
+                                                                                                                                            if ("string" != typeof data.go2rtc_external_ip) return validate261.errors = [ {
+                                                                                                                                              instancePath: instancePath + "/go2rtc_external_ip",
+                                                                                                                                              schemaPath: "#/properties/go2rtc_external_ip/type",
                                                                                                                                               keyword: "type",
                                                                                                                                               params: {
-                                                                                                                                                type: "boolean"
+                                                                                                                                                type: "string"
                                                                                                                                               }
                                                                                                                                             } ], !1;
                                                                                                                                             var valid67 = _errs136 === errors;
                                                                                                                                           } else valid67 = !0;
                                                                                                                                           if (valid67) {
-                                                                                                                                            if (void 0 !== data.go2rtc_config_override) {
+                                                                                                                                            if (void 0 !== data.go2rtc_ice_servers) {
                                                                                                                                               let _errs138 = errors;
-                                                                                                                                              if ("string" != typeof data.go2rtc_config_override) return validate261.errors = [ {
-                                                                                                                                                instancePath: instancePath + "/go2rtc_config_override",
-                                                                                                                                                schemaPath: "#/properties/go2rtc_config_override/type",
+                                                                                                                                              if ("string" != typeof data.go2rtc_ice_servers) return validate261.errors = [ {
+                                                                                                                                                instancePath: instancePath + "/go2rtc_ice_servers",
+                                                                                                                                                schemaPath: "#/properties/go2rtc_ice_servers/type",
                                                                                                                                                 keyword: "type",
                                                                                                                                                 params: {
                                                                                                                                                   type: "string"
@@ -123525,11 +123948,11 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                               var valid68 = _errs138 === errors;
                                                                                                                                             } else valid68 = !0;
                                                                                                                                             if (valid68) {
-                                                                                                                                              if (void 0 !== data.mqtt_enabled) {
+                                                                                                                                              if (void 0 !== data.go2rtc_force_native_hls) {
                                                                                                                                                 let _errs140 = errors;
-                                                                                                                                                if ("boolean" != typeof data.mqtt_enabled) return validate261.errors = [ {
-                                                                                                                                                  instancePath: instancePath + "/mqtt_enabled",
-                                                                                                                                                  schemaPath: "#/properties/mqtt_enabled/type",
+                                                                                                                                                if ("boolean" != typeof data.go2rtc_force_native_hls) return validate261.errors = [ {
+                                                                                                                                                  instancePath: instancePath + "/go2rtc_force_native_hls",
+                                                                                                                                                  schemaPath: "#/properties/go2rtc_force_native_hls/type",
                                                                                                                                                   keyword: "type",
                                                                                                                                                   params: {
                                                                                                                                                     type: "boolean"
@@ -123538,11 +123961,11 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                 var valid69 = _errs140 === errors;
                                                                                                                                               } else valid69 = !0;
                                                                                                                                               if (valid69) {
-                                                                                                                                                if (void 0 !== data.mqtt_broker_host) {
+                                                                                                                                                if (void 0 !== data.go2rtc_config_override) {
                                                                                                                                                   let _errs142 = errors;
-                                                                                                                                                  if ("string" != typeof data.mqtt_broker_host) return validate261.errors = [ {
-                                                                                                                                                    instancePath: instancePath + "/mqtt_broker_host",
-                                                                                                                                                    schemaPath: "#/properties/mqtt_broker_host/type",
+                                                                                                                                                  if ("string" != typeof data.go2rtc_config_override) return validate261.errors = [ {
+                                                                                                                                                    instancePath: instancePath + "/go2rtc_config_override",
+                                                                                                                                                    schemaPath: "#/properties/go2rtc_config_override/type",
                                                                                                                                                     keyword: "type",
                                                                                                                                                     params: {
                                                                                                                                                       type: "string"
@@ -123551,24 +123974,24 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                   var valid70 = _errs142 === errors;
                                                                                                                                                 } else valid70 = !0;
                                                                                                                                                 if (valid70) {
-                                                                                                                                                  if (void 0 !== data.mqtt_broker_port) {
-                                                                                                                                                    let data71 = data.mqtt_broker_port, _errs144 = errors;
-                                                                                                                                                    if ("number" != typeof data71 || !isFinite(data71)) return validate261.errors = [ {
-                                                                                                                                                      instancePath: instancePath + "/mqtt_broker_port",
-                                                                                                                                                      schemaPath: "#/properties/mqtt_broker_port/type",
+                                                                                                                                                  if (void 0 !== data.mqtt_enabled) {
+                                                                                                                                                    let _errs144 = errors;
+                                                                                                                                                    if ("boolean" != typeof data.mqtt_enabled) return validate261.errors = [ {
+                                                                                                                                                      instancePath: instancePath + "/mqtt_enabled",
+                                                                                                                                                      schemaPath: "#/properties/mqtt_enabled/type",
                                                                                                                                                       keyword: "type",
                                                                                                                                                       params: {
-                                                                                                                                                        type: "number"
+                                                                                                                                                        type: "boolean"
                                                                                                                                                       }
                                                                                                                                                     } ], !1;
                                                                                                                                                     var valid71 = _errs144 === errors;
                                                                                                                                                   } else valid71 = !0;
                                                                                                                                                   if (valid71) {
-                                                                                                                                                    if (void 0 !== data.mqtt_username) {
+                                                                                                                                                    if (void 0 !== data.mqtt_broker_host) {
                                                                                                                                                       let _errs146 = errors;
-                                                                                                                                                      if ("string" != typeof data.mqtt_username) return validate261.errors = [ {
-                                                                                                                                                        instancePath: instancePath + "/mqtt_username",
-                                                                                                                                                        schemaPath: "#/properties/mqtt_username/type",
+                                                                                                                                                      if ("string" != typeof data.mqtt_broker_host) return validate261.errors = [ {
+                                                                                                                                                        instancePath: instancePath + "/mqtt_broker_host",
+                                                                                                                                                        schemaPath: "#/properties/mqtt_broker_host/type",
                                                                                                                                                         keyword: "type",
                                                                                                                                                         params: {
                                                                                                                                                           type: "string"
@@ -123577,24 +124000,24 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                       var valid72 = _errs146 === errors;
                                                                                                                                                     } else valid72 = !0;
                                                                                                                                                     if (valid72) {
-                                                                                                                                                      if (void 0 !== data.mqtt_password) {
-                                                                                                                                                        let _errs148 = errors;
-                                                                                                                                                        if ("string" != typeof data.mqtt_password) return validate261.errors = [ {
-                                                                                                                                                          instancePath: instancePath + "/mqtt_password",
-                                                                                                                                                          schemaPath: "#/properties/mqtt_password/type",
+                                                                                                                                                      if (void 0 !== data.mqtt_broker_port) {
+                                                                                                                                                        let data73 = data.mqtt_broker_port, _errs148 = errors;
+                                                                                                                                                        if ("number" != typeof data73 || !isFinite(data73)) return validate261.errors = [ {
+                                                                                                                                                          instancePath: instancePath + "/mqtt_broker_port",
+                                                                                                                                                          schemaPath: "#/properties/mqtt_broker_port/type",
                                                                                                                                                           keyword: "type",
                                                                                                                                                           params: {
-                                                                                                                                                            type: "string"
+                                                                                                                                                            type: "number"
                                                                                                                                                           }
                                                                                                                                                         } ], !1;
                                                                                                                                                         var valid73 = _errs148 === errors;
                                                                                                                                                       } else valid73 = !0;
                                                                                                                                                       if (valid73) {
-                                                                                                                                                        if (void 0 !== data.mqtt_client_id) {
+                                                                                                                                                        if (void 0 !== data.mqtt_username) {
                                                                                                                                                           let _errs150 = errors;
-                                                                                                                                                          if ("string" != typeof data.mqtt_client_id) return validate261.errors = [ {
-                                                                                                                                                            instancePath: instancePath + "/mqtt_client_id",
-                                                                                                                                                            schemaPath: "#/properties/mqtt_client_id/type",
+                                                                                                                                                          if ("string" != typeof data.mqtt_username) return validate261.errors = [ {
+                                                                                                                                                            instancePath: instancePath + "/mqtt_username",
+                                                                                                                                                            schemaPath: "#/properties/mqtt_username/type",
                                                                                                                                                             keyword: "type",
                                                                                                                                                             params: {
                                                                                                                                                               type: "string"
@@ -123603,11 +124026,11 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                           var valid74 = _errs150 === errors;
                                                                                                                                                         } else valid74 = !0;
                                                                                                                                                         if (valid74) {
-                                                                                                                                                          if (void 0 !== data.mqtt_topic_prefix) {
+                                                                                                                                                          if (void 0 !== data.mqtt_password) {
                                                                                                                                                             let _errs152 = errors;
-                                                                                                                                                            if ("string" != typeof data.mqtt_topic_prefix) return validate261.errors = [ {
-                                                                                                                                                              instancePath: instancePath + "/mqtt_topic_prefix",
-                                                                                                                                                              schemaPath: "#/properties/mqtt_topic_prefix/type",
+                                                                                                                                                            if ("string" != typeof data.mqtt_password) return validate261.errors = [ {
+                                                                                                                                                              instancePath: instancePath + "/mqtt_password",
+                                                                                                                                                              schemaPath: "#/properties/mqtt_password/type",
                                                                                                                                                               keyword: "type",
                                                                                                                                                               params: {
                                                                                                                                                                 type: "string"
@@ -123616,141 +124039,141 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                             var valid75 = _errs152 === errors;
                                                                                                                                                           } else valid75 = !0;
                                                                                                                                                           if (valid75) {
-                                                                                                                                                            if (void 0 !== data.mqtt_tls_enabled) {
+                                                                                                                                                            if (void 0 !== data.mqtt_client_id) {
                                                                                                                                                               let _errs154 = errors;
-                                                                                                                                                              if ("boolean" != typeof data.mqtt_tls_enabled) return validate261.errors = [ {
-                                                                                                                                                                instancePath: instancePath + "/mqtt_tls_enabled",
-                                                                                                                                                                schemaPath: "#/properties/mqtt_tls_enabled/type",
+                                                                                                                                                              if ("string" != typeof data.mqtt_client_id) return validate261.errors = [ {
+                                                                                                                                                                instancePath: instancePath + "/mqtt_client_id",
+                                                                                                                                                                schemaPath: "#/properties/mqtt_client_id/type",
                                                                                                                                                                 keyword: "type",
                                                                                                                                                                 params: {
-                                                                                                                                                                  type: "boolean"
+                                                                                                                                                                  type: "string"
                                                                                                                                                                 }
                                                                                                                                                               } ], !1;
                                                                                                                                                               var valid76 = _errs154 === errors;
                                                                                                                                                             } else valid76 = !0;
                                                                                                                                                             if (valid76) {
-                                                                                                                                                              if (void 0 !== data.mqtt_keepalive) {
-                                                                                                                                                                let data77 = data.mqtt_keepalive, _errs156 = errors;
-                                                                                                                                                                if ("number" != typeof data77 || !isFinite(data77)) return validate261.errors = [ {
-                                                                                                                                                                  instancePath: instancePath + "/mqtt_keepalive",
-                                                                                                                                                                  schemaPath: "#/properties/mqtt_keepalive/type",
+                                                                                                                                                              if (void 0 !== data.mqtt_topic_prefix) {
+                                                                                                                                                                let _errs156 = errors;
+                                                                                                                                                                if ("string" != typeof data.mqtt_topic_prefix) return validate261.errors = [ {
+                                                                                                                                                                  instancePath: instancePath + "/mqtt_topic_prefix",
+                                                                                                                                                                  schemaPath: "#/properties/mqtt_topic_prefix/type",
                                                                                                                                                                   keyword: "type",
                                                                                                                                                                   params: {
-                                                                                                                                                                    type: "number"
+                                                                                                                                                                    type: "string"
                                                                                                                                                                   }
                                                                                                                                                                 } ], !1;
                                                                                                                                                                 var valid77 = _errs156 === errors;
                                                                                                                                                               } else valid77 = !0;
                                                                                                                                                               if (valid77) {
-                                                                                                                                                                if (void 0 !== data.mqtt_qos) {
-                                                                                                                                                                  let data78 = data.mqtt_qos, _errs158 = errors;
-                                                                                                                                                                  if ("number" != typeof data78 || !isFinite(data78)) return validate261.errors = [ {
-                                                                                                                                                                    instancePath: instancePath + "/mqtt_qos",
-                                                                                                                                                                    schemaPath: "#/properties/mqtt_qos/type",
+                                                                                                                                                                if (void 0 !== data.mqtt_tls_enabled) {
+                                                                                                                                                                  let _errs158 = errors;
+                                                                                                                                                                  if ("boolean" != typeof data.mqtt_tls_enabled) return validate261.errors = [ {
+                                                                                                                                                                    instancePath: instancePath + "/mqtt_tls_enabled",
+                                                                                                                                                                    schemaPath: "#/properties/mqtt_tls_enabled/type",
                                                                                                                                                                     keyword: "type",
                                                                                                                                                                     params: {
-                                                                                                                                                                      type: "number"
+                                                                                                                                                                      type: "boolean"
                                                                                                                                                                     }
                                                                                                                                                                   } ], !1;
                                                                                                                                                                   var valid78 = _errs158 === errors;
                                                                                                                                                                 } else valid78 = !0;
                                                                                                                                                                 if (valid78) {
-                                                                                                                                                                  if (void 0 !== data.mqtt_retain) {
-                                                                                                                                                                    let _errs160 = errors;
-                                                                                                                                                                    if ("boolean" != typeof data.mqtt_retain) return validate261.errors = [ {
-                                                                                                                                                                      instancePath: instancePath + "/mqtt_retain",
-                                                                                                                                                                      schemaPath: "#/properties/mqtt_retain/type",
+                                                                                                                                                                  if (void 0 !== data.mqtt_keepalive) {
+                                                                                                                                                                    let data79 = data.mqtt_keepalive, _errs160 = errors;
+                                                                                                                                                                    if ("number" != typeof data79 || !isFinite(data79)) return validate261.errors = [ {
+                                                                                                                                                                      instancePath: instancePath + "/mqtt_keepalive",
+                                                                                                                                                                      schemaPath: "#/properties/mqtt_keepalive/type",
                                                                                                                                                                       keyword: "type",
                                                                                                                                                                       params: {
-                                                                                                                                                                        type: "boolean"
+                                                                                                                                                                        type: "number"
                                                                                                                                                                       }
                                                                                                                                                                     } ], !1;
                                                                                                                                                                     var valid79 = _errs160 === errors;
                                                                                                                                                                   } else valid79 = !0;
                                                                                                                                                                   if (valid79) {
-                                                                                                                                                                    if (void 0 !== data.mqtt_ha_discovery) {
-                                                                                                                                                                      let _errs162 = errors;
-                                                                                                                                                                      if ("boolean" != typeof data.mqtt_ha_discovery) return validate261.errors = [ {
-                                                                                                                                                                        instancePath: instancePath + "/mqtt_ha_discovery",
-                                                                                                                                                                        schemaPath: "#/properties/mqtt_ha_discovery/type",
+                                                                                                                                                                    if (void 0 !== data.mqtt_qos) {
+                                                                                                                                                                      let data80 = data.mqtt_qos, _errs162 = errors;
+                                                                                                                                                                      if ("number" != typeof data80 || !isFinite(data80)) return validate261.errors = [ {
+                                                                                                                                                                        instancePath: instancePath + "/mqtt_qos",
+                                                                                                                                                                        schemaPath: "#/properties/mqtt_qos/type",
                                                                                                                                                                         keyword: "type",
                                                                                                                                                                         params: {
-                                                                                                                                                                          type: "boolean"
+                                                                                                                                                                          type: "number"
                                                                                                                                                                         }
                                                                                                                                                                       } ], !1;
                                                                                                                                                                       var valid80 = _errs162 === errors;
                                                                                                                                                                     } else valid80 = !0;
                                                                                                                                                                     if (valid80) {
-                                                                                                                                                                      if (void 0 !== data.mqtt_ha_discovery_prefix) {
+                                                                                                                                                                      if (void 0 !== data.mqtt_retain) {
                                                                                                                                                                         let _errs164 = errors;
-                                                                                                                                                                        if ("string" != typeof data.mqtt_ha_discovery_prefix) return validate261.errors = [ {
-                                                                                                                                                                          instancePath: instancePath + "/mqtt_ha_discovery_prefix",
-                                                                                                                                                                          schemaPath: "#/properties/mqtt_ha_discovery_prefix/type",
+                                                                                                                                                                        if ("boolean" != typeof data.mqtt_retain) return validate261.errors = [ {
+                                                                                                                                                                          instancePath: instancePath + "/mqtt_retain",
+                                                                                                                                                                          schemaPath: "#/properties/mqtt_retain/type",
                                                                                                                                                                           keyword: "type",
                                                                                                                                                                           params: {
-                                                                                                                                                                            type: "string"
+                                                                                                                                                                            type: "boolean"
                                                                                                                                                                           }
                                                                                                                                                                         } ], !1;
                                                                                                                                                                         var valid81 = _errs164 === errors;
                                                                                                                                                                       } else valid81 = !0;
                                                                                                                                                                       if (valid81) {
-                                                                                                                                                                        if (void 0 !== data.mqtt_ha_snapshot_interval) {
-                                                                                                                                                                          let data82 = data.mqtt_ha_snapshot_interval, _errs166 = errors;
-                                                                                                                                                                          if ("number" != typeof data82 || !isFinite(data82)) return validate261.errors = [ {
-                                                                                                                                                                            instancePath: instancePath + "/mqtt_ha_snapshot_interval",
-                                                                                                                                                                            schemaPath: "#/properties/mqtt_ha_snapshot_interval/type",
+                                                                                                                                                                        if (void 0 !== data.mqtt_ha_discovery) {
+                                                                                                                                                                          let _errs166 = errors;
+                                                                                                                                                                          if ("boolean" != typeof data.mqtt_ha_discovery) return validate261.errors = [ {
+                                                                                                                                                                            instancePath: instancePath + "/mqtt_ha_discovery",
+                                                                                                                                                                            schemaPath: "#/properties/mqtt_ha_discovery/type",
                                                                                                                                                                             keyword: "type",
                                                                                                                                                                             params: {
-                                                                                                                                                                              type: "number"
+                                                                                                                                                                              type: "boolean"
                                                                                                                                                                             }
                                                                                                                                                                           } ], !1;
                                                                                                                                                                           var valid82 = _errs166 === errors;
                                                                                                                                                                         } else valid82 = !0;
                                                                                                                                                                         if (valid82) {
-                                                                                                                                                                          if (void 0 !== data.turn_enabled) {
+                                                                                                                                                                          if (void 0 !== data.mqtt_ha_discovery_prefix) {
                                                                                                                                                                             let _errs168 = errors;
-                                                                                                                                                                            if ("boolean" != typeof data.turn_enabled) return validate261.errors = [ {
-                                                                                                                                                                              instancePath: instancePath + "/turn_enabled",
-                                                                                                                                                                              schemaPath: "#/properties/turn_enabled/type",
+                                                                                                                                                                            if ("string" != typeof data.mqtt_ha_discovery_prefix) return validate261.errors = [ {
+                                                                                                                                                                              instancePath: instancePath + "/mqtt_ha_discovery_prefix",
+                                                                                                                                                                              schemaPath: "#/properties/mqtt_ha_discovery_prefix/type",
                                                                                                                                                                               keyword: "type",
                                                                                                                                                                               params: {
-                                                                                                                                                                                type: "boolean"
+                                                                                                                                                                                type: "string"
                                                                                                                                                                               }
                                                                                                                                                                             } ], !1;
                                                                                                                                                                             var valid83 = _errs168 === errors;
                                                                                                                                                                           } else valid83 = !0;
                                                                                                                                                                           if (valid83) {
-                                                                                                                                                                            if (void 0 !== data.turn_server_url) {
-                                                                                                                                                                              let _errs170 = errors;
-                                                                                                                                                                              if ("string" != typeof data.turn_server_url) return validate261.errors = [ {
-                                                                                                                                                                                instancePath: instancePath + "/turn_server_url",
-                                                                                                                                                                                schemaPath: "#/properties/turn_server_url/type",
+                                                                                                                                                                            if (void 0 !== data.mqtt_ha_snapshot_interval) {
+                                                                                                                                                                              let data84 = data.mqtt_ha_snapshot_interval, _errs170 = errors;
+                                                                                                                                                                              if ("number" != typeof data84 || !isFinite(data84)) return validate261.errors = [ {
+                                                                                                                                                                                instancePath: instancePath + "/mqtt_ha_snapshot_interval",
+                                                                                                                                                                                schemaPath: "#/properties/mqtt_ha_snapshot_interval/type",
                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                 params: {
-                                                                                                                                                                                  type: "string"
+                                                                                                                                                                                  type: "number"
                                                                                                                                                                                 }
                                                                                                                                                                               } ], !1;
                                                                                                                                                                               var valid84 = _errs170 === errors;
                                                                                                                                                                             } else valid84 = !0;
                                                                                                                                                                             if (valid84) {
-                                                                                                                                                                              if (void 0 !== data.turn_username) {
+                                                                                                                                                                              if (void 0 !== data.turn_enabled) {
                                                                                                                                                                                 let _errs172 = errors;
-                                                                                                                                                                                if ("string" != typeof data.turn_username) return validate261.errors = [ {
-                                                                                                                                                                                  instancePath: instancePath + "/turn_username",
-                                                                                                                                                                                  schemaPath: "#/properties/turn_username/type",
+                                                                                                                                                                                if ("boolean" != typeof data.turn_enabled) return validate261.errors = [ {
+                                                                                                                                                                                  instancePath: instancePath + "/turn_enabled",
+                                                                                                                                                                                  schemaPath: "#/properties/turn_enabled/type",
                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                   params: {
-                                                                                                                                                                                    type: "string"
+                                                                                                                                                                                    type: "boolean"
                                                                                                                                                                                   }
                                                                                                                                                                                 } ], !1;
                                                                                                                                                                                 var valid85 = _errs172 === errors;
                                                                                                                                                                               } else valid85 = !0;
                                                                                                                                                                               if (valid85) {
-                                                                                                                                                                                if (void 0 !== data.turn_password) {
+                                                                                                                                                                                if (void 0 !== data.turn_server_url) {
                                                                                                                                                                                   let _errs174 = errors;
-                                                                                                                                                                                  if ("string" != typeof data.turn_password) return validate261.errors = [ {
-                                                                                                                                                                                    instancePath: instancePath + "/turn_password",
-                                                                                                                                                                                    schemaPath: "#/properties/turn_password/type",
+                                                                                                                                                                                  if ("string" != typeof data.turn_server_url) return validate261.errors = [ {
+                                                                                                                                                                                    instancePath: instancePath + "/turn_server_url",
+                                                                                                                                                                                    schemaPath: "#/properties/turn_server_url/type",
                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                     params: {
                                                                                                                                                                                       type: "string"
@@ -123759,63 +124182,63 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                   var valid86 = _errs174 === errors;
                                                                                                                                                                                 } else valid86 = !0;
                                                                                                                                                                                 if (valid86) {
-                                                                                                                                                                                  if (void 0 !== data.onvif_discovery_enabled) {
+                                                                                                                                                                                  if (void 0 !== data.turn_username) {
                                                                                                                                                                                     let _errs176 = errors;
-                                                                                                                                                                                    if ("boolean" != typeof data.onvif_discovery_enabled) return validate261.errors = [ {
-                                                                                                                                                                                      instancePath: instancePath + "/onvif_discovery_enabled",
-                                                                                                                                                                                      schemaPath: "#/properties/onvif_discovery_enabled/type",
+                                                                                                                                                                                    if ("string" != typeof data.turn_username) return validate261.errors = [ {
+                                                                                                                                                                                      instancePath: instancePath + "/turn_username",
+                                                                                                                                                                                      schemaPath: "#/properties/turn_username/type",
                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                       params: {
-                                                                                                                                                                                        type: "boolean"
+                                                                                                                                                                                        type: "string"
                                                                                                                                                                                       }
                                                                                                                                                                                     } ], !1;
                                                                                                                                                                                     var valid87 = _errs176 === errors;
                                                                                                                                                                                   } else valid87 = !0;
                                                                                                                                                                                   if (valid87) {
-                                                                                                                                                                                    if (void 0 !== data.onvif_discovery_interval) {
-                                                                                                                                                                                      let data88 = data.onvif_discovery_interval, _errs178 = errors;
-                                                                                                                                                                                      if ("number" != typeof data88 || !isFinite(data88)) return validate261.errors = [ {
-                                                                                                                                                                                        instancePath: instancePath + "/onvif_discovery_interval",
-                                                                                                                                                                                        schemaPath: "#/properties/onvif_discovery_interval/type",
+                                                                                                                                                                                    if (void 0 !== data.turn_password) {
+                                                                                                                                                                                      let _errs178 = errors;
+                                                                                                                                                                                      if ("string" != typeof data.turn_password) return validate261.errors = [ {
+                                                                                                                                                                                        instancePath: instancePath + "/turn_password",
+                                                                                                                                                                                        schemaPath: "#/properties/turn_password/type",
                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                         params: {
-                                                                                                                                                                                          type: "number"
+                                                                                                                                                                                          type: "string"
                                                                                                                                                                                         }
                                                                                                                                                                                       } ], !1;
                                                                                                                                                                                       var valid88 = _errs178 === errors;
                                                                                                                                                                                     } else valid88 = !0;
                                                                                                                                                                                     if (valid88) {
-                                                                                                                                                                                      if (void 0 !== data.onvif_discovery_network) {
+                                                                                                                                                                                      if (void 0 !== data.onvif_discovery_enabled) {
                                                                                                                                                                                         let _errs180 = errors;
-                                                                                                                                                                                        if ("string" != typeof data.onvif_discovery_network) return validate261.errors = [ {
-                                                                                                                                                                                          instancePath: instancePath + "/onvif_discovery_network",
-                                                                                                                                                                                          schemaPath: "#/properties/onvif_discovery_network/type",
+                                                                                                                                                                                        if ("boolean" != typeof data.onvif_discovery_enabled) return validate261.errors = [ {
+                                                                                                                                                                                          instancePath: instancePath + "/onvif_discovery_enabled",
+                                                                                                                                                                                          schemaPath: "#/properties/onvif_discovery_enabled/type",
                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                           params: {
-                                                                                                                                                                                            type: "string"
+                                                                                                                                                                                            type: "boolean"
                                                                                                                                                                                           }
                                                                                                                                                                                         } ], !1;
                                                                                                                                                                                         var valid89 = _errs180 === errors;
                                                                                                                                                                                       } else valid89 = !0;
                                                                                                                                                                                       if (valid89) {
-                                                                                                                                                                                        if (void 0 !== data.health_enabled) {
-                                                                                                                                                                                          let _errs182 = errors;
-                                                                                                                                                                                          if ("boolean" != typeof data.health_enabled) return validate261.errors = [ {
-                                                                                                                                                                                            instancePath: instancePath + "/health_enabled",
-                                                                                                                                                                                            schemaPath: "#/properties/health_enabled/type",
+                                                                                                                                                                                        if (void 0 !== data.onvif_discovery_interval) {
+                                                                                                                                                                                          let data90 = data.onvif_discovery_interval, _errs182 = errors;
+                                                                                                                                                                                          if ("number" != typeof data90 || !isFinite(data90)) return validate261.errors = [ {
+                                                                                                                                                                                            instancePath: instancePath + "/onvif_discovery_interval",
+                                                                                                                                                                                            schemaPath: "#/properties/onvif_discovery_interval/type",
                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                             params: {
-                                                                                                                                                                                              type: "boolean"
+                                                                                                                                                                                              type: "number"
                                                                                                                                                                                             }
                                                                                                                                                                                           } ], !1;
                                                                                                                                                                                           var valid90 = _errs182 === errors;
                                                                                                                                                                                         } else valid90 = !0;
                                                                                                                                                                                         if (valid90) {
-                                                                                                                                                                                          if (void 0 !== data.health_profile) {
+                                                                                                                                                                                          if (void 0 !== data.onvif_discovery_network) {
                                                                                                                                                                                             let _errs184 = errors;
-                                                                                                                                                                                            if ("string" != typeof data.health_profile) return validate261.errors = [ {
-                                                                                                                                                                                              instancePath: instancePath + "/health_profile",
-                                                                                                                                                                                              schemaPath: "#/properties/health_profile/type",
+                                                                                                                                                                                            if ("string" != typeof data.onvif_discovery_network) return validate261.errors = [ {
+                                                                                                                                                                                              instancePath: instancePath + "/onvif_discovery_network",
+                                                                                                                                                                                              schemaPath: "#/properties/onvif_discovery_network/type",
                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                               params: {
                                                                                                                                                                                                 type: "string"
@@ -123824,37 +124247,37 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                             var valid91 = _errs184 === errors;
                                                                                                                                                                                           } else valid91 = !0;
                                                                                                                                                                                           if (valid91) {
-                                                                                                                                                                                            if (void 0 !== data.health_fast_interval_seconds) {
-                                                                                                                                                                                              let data92 = data.health_fast_interval_seconds, _errs186 = errors;
-                                                                                                                                                                                              if ("number" != typeof data92 || !isFinite(data92)) return validate261.errors = [ {
-                                                                                                                                                                                                instancePath: instancePath + "/health_fast_interval_seconds",
-                                                                                                                                                                                                schemaPath: "#/properties/health_fast_interval_seconds/type",
+                                                                                                                                                                                            if (void 0 !== data.health_enabled) {
+                                                                                                                                                                                              let _errs186 = errors;
+                                                                                                                                                                                              if ("boolean" != typeof data.health_enabled) return validate261.errors = [ {
+                                                                                                                                                                                                instancePath: instancePath + "/health_enabled",
+                                                                                                                                                                                                schemaPath: "#/properties/health_enabled/type",
                                                                                                                                                                                                 keyword: "type",
                                                                                                                                                                                                 params: {
-                                                                                                                                                                                                  type: "number"
+                                                                                                                                                                                                  type: "boolean"
                                                                                                                                                                                                 }
                                                                                                                                                                                               } ], !1;
                                                                                                                                                                                               var valid92 = _errs186 === errors;
                                                                                                                                                                                             } else valid92 = !0;
                                                                                                                                                                                             if (valid92) {
-                                                                                                                                                                                              if (void 0 !== data.health_normal_interval_seconds) {
-                                                                                                                                                                                                let data93 = data.health_normal_interval_seconds, _errs188 = errors;
-                                                                                                                                                                                                if ("number" != typeof data93 || !isFinite(data93)) return validate261.errors = [ {
-                                                                                                                                                                                                  instancePath: instancePath + "/health_normal_interval_seconds",
-                                                                                                                                                                                                  schemaPath: "#/properties/health_normal_interval_seconds/type",
+                                                                                                                                                                                              if (void 0 !== data.health_profile) {
+                                                                                                                                                                                                let _errs188 = errors;
+                                                                                                                                                                                                if ("string" != typeof data.health_profile) return validate261.errors = [ {
+                                                                                                                                                                                                  instancePath: instancePath + "/health_profile",
+                                                                                                                                                                                                  schemaPath: "#/properties/health_profile/type",
                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                   params: {
-                                                                                                                                                                                                    type: "number"
+                                                                                                                                                                                                    type: "string"
                                                                                                                                                                                                   }
                                                                                                                                                                                                 } ], !1;
                                                                                                                                                                                                 var valid93 = _errs188 === errors;
                                                                                                                                                                                               } else valid93 = !0;
                                                                                                                                                                                               if (valid93) {
-                                                                                                                                                                                                if (void 0 !== data.health_slow_interval_seconds) {
-                                                                                                                                                                                                  let data94 = data.health_slow_interval_seconds, _errs190 = errors;
+                                                                                                                                                                                                if (void 0 !== data.health_fast_interval_seconds) {
+                                                                                                                                                                                                  let data94 = data.health_fast_interval_seconds, _errs190 = errors;
                                                                                                                                                                                                   if ("number" != typeof data94 || !isFinite(data94)) return validate261.errors = [ {
-                                                                                                                                                                                                    instancePath: instancePath + "/health_slow_interval_seconds",
-                                                                                                                                                                                                    schemaPath: "#/properties/health_slow_interval_seconds/type",
+                                                                                                                                                                                                    instancePath: instancePath + "/health_fast_interval_seconds",
+                                                                                                                                                                                                    schemaPath: "#/properties/health_fast_interval_seconds/type",
                                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                                     params: {
                                                                                                                                                                                                       type: "number"
@@ -123863,11 +124286,11 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                   var valid94 = _errs190 === errors;
                                                                                                                                                                                                 } else valid94 = !0;
                                                                                                                                                                                                 if (valid94) {
-                                                                                                                                                                                                  if (void 0 !== data.health_device_interval_seconds) {
-                                                                                                                                                                                                    let data95 = data.health_device_interval_seconds, _errs192 = errors;
+                                                                                                                                                                                                  if (void 0 !== data.health_normal_interval_seconds) {
+                                                                                                                                                                                                    let data95 = data.health_normal_interval_seconds, _errs192 = errors;
                                                                                                                                                                                                     if ("number" != typeof data95 || !isFinite(data95)) return validate261.errors = [ {
-                                                                                                                                                                                                      instancePath: instancePath + "/health_device_interval_seconds",
-                                                                                                                                                                                                      schemaPath: "#/properties/health_device_interval_seconds/type",
+                                                                                                                                                                                                      instancePath: instancePath + "/health_normal_interval_seconds",
+                                                                                                                                                                                                      schemaPath: "#/properties/health_normal_interval_seconds/type",
                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                       params: {
                                                                                                                                                                                                         type: "number"
@@ -123876,246 +124299,274 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                     var valid95 = _errs192 === errors;
                                                                                                                                                                                                   } else valid95 = !0;
                                                                                                                                                                                                   if (valid95) {
-                                                                                                                                                                                                    if (void 0 !== data.health_write_probe_enabled) {
-                                                                                                                                                                                                      let _errs194 = errors;
-                                                                                                                                                                                                      if ("boolean" != typeof data.health_write_probe_enabled) return validate261.errors = [ {
-                                                                                                                                                                                                        instancePath: instancePath + "/health_write_probe_enabled",
-                                                                                                                                                                                                        schemaPath: "#/properties/health_write_probe_enabled/type",
+                                                                                                                                                                                                    if (void 0 !== data.health_slow_interval_seconds) {
+                                                                                                                                                                                                      let data96 = data.health_slow_interval_seconds, _errs194 = errors;
+                                                                                                                                                                                                      if ("number" != typeof data96 || !isFinite(data96)) return validate261.errors = [ {
+                                                                                                                                                                                                        instancePath: instancePath + "/health_slow_interval_seconds",
+                                                                                                                                                                                                        schemaPath: "#/properties/health_slow_interval_seconds/type",
                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                         params: {
-                                                                                                                                                                                                          type: "boolean"
+                                                                                                                                                                                                          type: "number"
                                                                                                                                                                                                         }
                                                                                                                                                                                                       } ], !1;
                                                                                                                                                                                                       var valid96 = _errs194 === errors;
                                                                                                                                                                                                     } else valid96 = !0;
                                                                                                                                                                                                     if (valid96) {
-                                                                                                                                                                                                      if (void 0 !== data.health_hardware_provider) {
-                                                                                                                                                                                                        let _errs196 = errors;
-                                                                                                                                                                                                        if ("string" != typeof data.health_hardware_provider) return validate261.errors = [ {
-                                                                                                                                                                                                          instancePath: instancePath + "/health_hardware_provider",
-                                                                                                                                                                                                          schemaPath: "#/properties/health_hardware_provider/type",
+                                                                                                                                                                                                      if (void 0 !== data.health_device_interval_seconds) {
+                                                                                                                                                                                                        let data97 = data.health_device_interval_seconds, _errs196 = errors;
+                                                                                                                                                                                                        if ("number" != typeof data97 || !isFinite(data97)) return validate261.errors = [ {
+                                                                                                                                                                                                          instancePath: instancePath + "/health_device_interval_seconds",
+                                                                                                                                                                                                          schemaPath: "#/properties/health_device_interval_seconds/type",
                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                           params: {
-                                                                                                                                                                                                            type: "string"
+                                                                                                                                                                                                            type: "number"
                                                                                                                                                                                                           }
                                                                                                                                                                                                         } ], !1;
                                                                                                                                                                                                         var valid97 = _errs196 === errors;
                                                                                                                                                                                                       } else valid97 = !0;
                                                                                                                                                                                                       if (valid97) {
-                                                                                                                                                                                                        if (void 0 !== data.health_presence_interval_seconds) {
-                                                                                                                                                                                                          let data98 = data.health_presence_interval_seconds, _errs198 = errors;
-                                                                                                                                                                                                          if ("number" != typeof data98 || !isFinite(data98)) return validate261.errors = [ {
-                                                                                                                                                                                                            instancePath: instancePath + "/health_presence_interval_seconds",
-                                                                                                                                                                                                            schemaPath: "#/properties/health_presence_interval_seconds/type",
+                                                                                                                                                                                                        if (void 0 !== data.health_write_probe_enabled) {
+                                                                                                                                                                                                          let _errs198 = errors;
+                                                                                                                                                                                                          if ("boolean" != typeof data.health_write_probe_enabled) return validate261.errors = [ {
+                                                                                                                                                                                                            instancePath: instancePath + "/health_write_probe_enabled",
+                                                                                                                                                                                                            schemaPath: "#/properties/health_write_probe_enabled/type",
                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                             params: {
-                                                                                                                                                                                                              type: "number"
+                                                                                                                                                                                                              type: "boolean"
                                                                                                                                                                                                             }
                                                                                                                                                                                                           } ], !1;
                                                                                                                                                                                                           var valid98 = _errs198 === errors;
                                                                                                                                                                                                         } else valid98 = !0;
                                                                                                                                                                                                         if (valid98) {
-                                                                                                                                                                                                          if (void 0 !== data.health_incident_retention_days) {
-                                                                                                                                                                                                            let data99 = data.health_incident_retention_days, _errs200 = errors;
-                                                                                                                                                                                                            if ("number" != typeof data99 || !isFinite(data99)) return validate261.errors = [ {
-                                                                                                                                                                                                              instancePath: instancePath + "/health_incident_retention_days",
-                                                                                                                                                                                                              schemaPath: "#/properties/health_incident_retention_days/type",
+                                                                                                                                                                                                          if (void 0 !== data.health_hardware_provider) {
+                                                                                                                                                                                                            let _errs200 = errors;
+                                                                                                                                                                                                            if ("string" != typeof data.health_hardware_provider) return validate261.errors = [ {
+                                                                                                                                                                                                              instancePath: instancePath + "/health_hardware_provider",
+                                                                                                                                                                                                              schemaPath: "#/properties/health_hardware_provider/type",
                                                                                                                                                                                                               keyword: "type",
                                                                                                                                                                                                               params: {
-                                                                                                                                                                                                                type: "number"
+                                                                                                                                                                                                                type: "string"
                                                                                                                                                                                                               }
                                                                                                                                                                                                             } ], !1;
                                                                                                                                                                                                             var valid99 = _errs200 === errors;
                                                                                                                                                                                                           } else valid99 = !0;
                                                                                                                                                                                                           if (valid99) {
-                                                                                                                                                                                                            if (void 0 !== data.health_condition_overrides) {
-                                                                                                                                                                                                              let data100 = data.health_condition_overrides, _errs202 = errors, _errs203 = errors, valid101 = !1, _errs204 = errors;
-                                                                                                                                                                                                              if (null !== data100) {
-                                                                                                                                                                                                                let err0 = {
-                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides",
-                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/0/type",
+                                                                                                                                                                                                            if (void 0 !== data.health_presence_interval_seconds) {
+                                                                                                                                                                                                              let data100 = data.health_presence_interval_seconds, _errs202 = errors;
+                                                                                                                                                                                                              if ("number" != typeof data100 || !isFinite(data100)) return validate261.errors = [ {
+                                                                                                                                                                                                                instancePath: instancePath + "/health_presence_interval_seconds",
+                                                                                                                                                                                                                schemaPath: "#/properties/health_presence_interval_seconds/type",
+                                                                                                                                                                                                                keyword: "type",
+                                                                                                                                                                                                                params: {
+                                                                                                                                                                                                                  type: "number"
+                                                                                                                                                                                                                }
+                                                                                                                                                                                                              } ], !1;
+                                                                                                                                                                                                              var valid100 = _errs202 === errors;
+                                                                                                                                                                                                            } else valid100 = !0;
+                                                                                                                                                                                                            if (valid100) {
+                                                                                                                                                                                                              if (void 0 !== data.health_incident_retention_days) {
+                                                                                                                                                                                                                let data101 = data.health_incident_retention_days, _errs204 = errors;
+                                                                                                                                                                                                                if ("number" != typeof data101 || !isFinite(data101)) return validate261.errors = [ {
+                                                                                                                                                                                                                  instancePath: instancePath + "/health_incident_retention_days",
+                                                                                                                                                                                                                  schemaPath: "#/properties/health_incident_retention_days/type",
                                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                                   params: {
-                                                                                                                                                                                                                    type: "null"
+                                                                                                                                                                                                                    type: "number"
                                                                                                                                                                                                                   }
-                                                                                                                                                                                                                };
-                                                                                                                                                                                                                vErrors.push(err0), errors++;
-                                                                                                                                                                                                              }
-                                                                                                                                                                                                              var _valid0 = _errs204 === errors;
-                                                                                                                                                                                                              valid101 = valid101 || _valid0;
-                                                                                                                                                                                                              let _errs206 = errors;
-                                                                                                                                                                                                              if (errors === _errs206) if (data100 && "object" == typeof data100 && !Array.isArray(data100)) {
-                                                                                                                                                                                                                if (void 0 !== data100.version) {
-                                                                                                                                                                                                                  let data101 = data100.version, _errs209 = errors;
-                                                                                                                                                                                                                  if ("number" != typeof data101 || !isFinite(data101)) {
-                                                                                                                                                                                                                    let err1 = {
-                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/version",
-                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/version/type",
+                                                                                                                                                                                                                } ], !1;
+                                                                                                                                                                                                                var valid101 = _errs204 === errors;
+                                                                                                                                                                                                              } else valid101 = !0;
+                                                                                                                                                                                                              if (valid101) {
+                                                                                                                                                                                                                if (void 0 !== data.health_condition_overrides) {
+                                                                                                                                                                                                                  let data102 = data.health_condition_overrides, _errs206 = errors, _errs207 = errors, valid103 = !1, _errs208 = errors;
+                                                                                                                                                                                                                  if (null !== data102) {
+                                                                                                                                                                                                                    let err0 = {
+                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides",
+                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/0/type",
                                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                                       params: {
-                                                                                                                                                                                                                        type: "number"
+                                                                                                                                                                                                                        type: "null"
                                                                                                                                                                                                                       }
                                                                                                                                                                                                                     };
-                                                                                                                                                                                                                    vErrors.push(err1), errors++;
+                                                                                                                                                                                                                    vErrors.push(err0), errors++;
                                                                                                                                                                                                                   }
-                                                                                                                                                                                                                  var valid102 = _errs209 === errors;
-                                                                                                                                                                                                                } else valid102 = !0;
-                                                                                                                                                                                                                if (valid102 && void 0 !== data100.conditions) {
-                                                                                                                                                                                                                  let data102 = data100.conditions;
-                                                                                                                                                                                                                  if (Array.isArray(data102)) {
-                                                                                                                                                                                                                    let len0 = data102.length;
-                                                                                                                                                                                                                    for (let i0 = 0; i0 < len0; i0++) {
-                                                                                                                                                                                                                      let data103 = data102[i0], _errs213 = errors;
-                                                                                                                                                                                                                      if (errors === _errs213) if (data103 && "object" == typeof data103 && !Array.isArray(data103)) if (void 0 === data103.code) {
-                                                                                                                                                                                                                        let err2 = {
-                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
-                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/required",
-                                                                                                                                                                                                                          keyword: "required",
+                                                                                                                                                                                                                  var _valid0 = _errs208 === errors;
+                                                                                                                                                                                                                  valid103 = valid103 || _valid0;
+                                                                                                                                                                                                                  let _errs210 = errors;
+                                                                                                                                                                                                                  if (errors === _errs210) if (data102 && "object" == typeof data102 && !Array.isArray(data102)) {
+                                                                                                                                                                                                                    if (void 0 !== data102.version) {
+                                                                                                                                                                                                                      let data103 = data102.version, _errs213 = errors;
+                                                                                                                                                                                                                      if ("number" != typeof data103 || !isFinite(data103)) {
+                                                                                                                                                                                                                        let err1 = {
+                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/version",
+                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/version/type",
+                                                                                                                                                                                                                          keyword: "type",
                                                                                                                                                                                                                           params: {
-                                                                                                                                                                                                                            missingProperty: "code"
+                                                                                                                                                                                                                            type: "number"
                                                                                                                                                                                                                           }
                                                                                                                                                                                                                         };
-                                                                                                                                                                                                                        vErrors.push(err2), errors++;
-                                                                                                                                                                                                                      } else {
-                                                                                                                                                                                                                        if (void 0 !== data103.profile) {
-                                                                                                                                                                                                                          let _errs216 = errors;
-                                                                                                                                                                                                                          if ("string" != typeof data103.profile) {
-                                                                                                                                                                                                                            let err3 = {
-                                                                                                                                                                                                                              instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/profile",
-                                                                                                                                                                                                                              schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/profile/type",
-                                                                                                                                                                                                                              keyword: "type",
+                                                                                                                                                                                                                        vErrors.push(err1), errors++;
+                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                      var valid104 = _errs213 === errors;
+                                                                                                                                                                                                                    } else valid104 = !0;
+                                                                                                                                                                                                                    if (valid104 && void 0 !== data102.conditions) {
+                                                                                                                                                                                                                      let data104 = data102.conditions;
+                                                                                                                                                                                                                      if (Array.isArray(data104)) {
+                                                                                                                                                                                                                        let len0 = data104.length;
+                                                                                                                                                                                                                        for (let i0 = 0; i0 < len0; i0++) {
+                                                                                                                                                                                                                          let data105 = data104[i0], _errs217 = errors;
+                                                                                                                                                                                                                          if (errors === _errs217) if (data105 && "object" == typeof data105 && !Array.isArray(data105)) if (void 0 === data105.code) {
+                                                                                                                                                                                                                            let err2 = {
+                                                                                                                                                                                                                              instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
+                                                                                                                                                                                                                              schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/required",
+                                                                                                                                                                                                                              keyword: "required",
                                                                                                                                                                                                                               params: {
-                                                                                                                                                                                                                                type: "string"
+                                                                                                                                                                                                                                missingProperty: "code"
                                                                                                                                                                                                                               }
                                                                                                                                                                                                                             };
-                                                                                                                                                                                                                            vErrors.push(err3), errors++;
-                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                          var valid105 = _errs216 === errors;
-                                                                                                                                                                                                                        } else valid105 = !0;
-                                                                                                                                                                                                                        if (valid105) {
-                                                                                                                                                                                                                          if (void 0 !== data103.code) {
-                                                                                                                                                                                                                            let _errs218 = errors;
-                                                                                                                                                                                                                            if ("string" != typeof data103.code) {
-                                                                                                                                                                                                                              let err4 = {
-                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/code",
-                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/code/type",
-                                                                                                                                                                                                                                keyword: "type",
-                                                                                                                                                                                                                                params: {
-                                                                                                                                                                                                                                  type: "string"
-                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                              };
-                                                                                                                                                                                                                              vErrors.push(err4), errors++;
-                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                            var valid106 = _errs218 === errors;
-                                                                                                                                                                                                                          } else valid106 = !0;
-                                                                                                                                                                                                                          if (valid106) {
-                                                                                                                                                                                                                            if (void 0 !== data103.unit) {
+                                                                                                                                                                                                                            vErrors.push(err2), errors++;
+                                                                                                                                                                                                                          } else {
+                                                                                                                                                                                                                            if (void 0 !== data105.profile) {
                                                                                                                                                                                                                               let _errs220 = errors;
-                                                                                                                                                                                                                              if ("string" != typeof data103.unit) {
-                                                                                                                                                                                                                                let err5 = {
-                                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/unit",
-                                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/unit/type",
+                                                                                                                                                                                                                              if ("string" != typeof data105.profile) {
+                                                                                                                                                                                                                                let err3 = {
+                                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/profile",
+                                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/profile/type",
                                                                                                                                                                                                                                   keyword: "type",
                                                                                                                                                                                                                                   params: {
                                                                                                                                                                                                                                     type: "string"
                                                                                                                                                                                                                                   }
                                                                                                                                                                                                                                 };
-                                                                                                                                                                                                                                vErrors.push(err5), errors++;
+                                                                                                                                                                                                                                vErrors.push(err3), errors++;
                                                                                                                                                                                                                               }
                                                                                                                                                                                                                               var valid107 = _errs220 === errors;
                                                                                                                                                                                                                             } else valid107 = !0;
                                                                                                                                                                                                                             if (valid107) {
-                                                                                                                                                                                                                              if (void 0 !== data103.warning) {
-                                                                                                                                                                                                                                let data107 = data103.warning, _errs222 = errors;
-                                                                                                                                                                                                                                if ("number" != typeof data107 || !isFinite(data107)) {
-                                                                                                                                                                                                                                  let err6 = {
-                                                                                                                                                                                                                                    instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning",
-                                                                                                                                                                                                                                    schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning/type",
+                                                                                                                                                                                                                              if (void 0 !== data105.code) {
+                                                                                                                                                                                                                                let _errs222 = errors;
+                                                                                                                                                                                                                                if ("string" != typeof data105.code) {
+                                                                                                                                                                                                                                  let err4 = {
+                                                                                                                                                                                                                                    instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/code",
+                                                                                                                                                                                                                                    schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/code/type",
                                                                                                                                                                                                                                     keyword: "type",
                                                                                                                                                                                                                                     params: {
-                                                                                                                                                                                                                                      type: "number"
+                                                                                                                                                                                                                                      type: "string"
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                   };
-                                                                                                                                                                                                                                  vErrors.push(err6), errors++;
+                                                                                                                                                                                                                                  vErrors.push(err4), errors++;
                                                                                                                                                                                                                                 }
                                                                                                                                                                                                                                 var valid108 = _errs222 === errors;
                                                                                                                                                                                                                               } else valid108 = !0;
                                                                                                                                                                                                                               if (valid108) {
-                                                                                                                                                                                                                                if (void 0 !== data103.critical) {
-                                                                                                                                                                                                                                  let data108 = data103.critical, _errs224 = errors;
-                                                                                                                                                                                                                                  if ("number" != typeof data108 || !isFinite(data108)) {
-                                                                                                                                                                                                                                    let err7 = {
-                                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical",
-                                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical/type",
+                                                                                                                                                                                                                                if (void 0 !== data105.unit) {
+                                                                                                                                                                                                                                  let _errs224 = errors;
+                                                                                                                                                                                                                                  if ("string" != typeof data105.unit) {
+                                                                                                                                                                                                                                    let err5 = {
+                                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/unit",
+                                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/unit/type",
                                                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                                                       params: {
-                                                                                                                                                                                                                                        type: "number"
+                                                                                                                                                                                                                                        type: "string"
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                     };
-                                                                                                                                                                                                                                    vErrors.push(err7), errors++;
+                                                                                                                                                                                                                                    vErrors.push(err5), errors++;
                                                                                                                                                                                                                                   }
                                                                                                                                                                                                                                   var valid109 = _errs224 === errors;
                                                                                                                                                                                                                                 } else valid109 = !0;
                                                                                                                                                                                                                                 if (valid109) {
-                                                                                                                                                                                                                                  if (void 0 !== data103.recovery) {
-                                                                                                                                                                                                                                    let data109 = data103.recovery, _errs226 = errors;
+                                                                                                                                                                                                                                  if (void 0 !== data105.warning) {
+                                                                                                                                                                                                                                    let data109 = data105.warning, _errs226 = errors;
                                                                                                                                                                                                                                     if ("number" != typeof data109 || !isFinite(data109)) {
-                                                                                                                                                                                                                                      let err8 = {
-                                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery",
-                                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery/type",
+                                                                                                                                                                                                                                      let err6 = {
+                                                                                                                                                                                                                                        instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning",
+                                                                                                                                                                                                                                        schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning/type",
                                                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                                                         params: {
                                                                                                                                                                                                                                           type: "number"
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                       };
-                                                                                                                                                                                                                                      vErrors.push(err8), errors++;
+                                                                                                                                                                                                                                      vErrors.push(err6), errors++;
                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                     var valid110 = _errs226 === errors;
                                                                                                                                                                                                                                   } else valid110 = !0;
                                                                                                                                                                                                                                   if (valid110) {
-                                                                                                                                                                                                                                    if (void 0 !== data103.warning_for_seconds) {
-                                                                                                                                                                                                                                      let data110 = data103.warning_for_seconds, _errs228 = errors;
+                                                                                                                                                                                                                                    if (void 0 !== data105.critical) {
+                                                                                                                                                                                                                                      let data110 = data105.critical, _errs228 = errors;
                                                                                                                                                                                                                                       if ("number" != typeof data110 || !isFinite(data110)) {
-                                                                                                                                                                                                                                        let err9 = {
-                                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning_for_seconds",
-                                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning_for_seconds/type",
+                                                                                                                                                                                                                                        let err7 = {
+                                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical",
+                                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical/type",
                                                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                                                           params: {
                                                                                                                                                                                                                                             type: "number"
                                                                                                                                                                                                                                           }
                                                                                                                                                                                                                                         };
-                                                                                                                                                                                                                                        vErrors.push(err9), errors++;
+                                                                                                                                                                                                                                        vErrors.push(err7), errors++;
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                       var valid111 = _errs228 === errors;
                                                                                                                                                                                                                                     } else valid111 = !0;
                                                                                                                                                                                                                                     if (valid111) {
-                                                                                                                                                                                                                                      if (void 0 !== data103.critical_for_seconds) {
-                                                                                                                                                                                                                                        let data111 = data103.critical_for_seconds, _errs230 = errors;
+                                                                                                                                                                                                                                      if (void 0 !== data105.recovery) {
+                                                                                                                                                                                                                                        let data111 = data105.recovery, _errs230 = errors;
                                                                                                                                                                                                                                         if ("number" != typeof data111 || !isFinite(data111)) {
-                                                                                                                                                                                                                                          let err10 = {
-                                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical_for_seconds",
-                                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical_for_seconds/type",
+                                                                                                                                                                                                                                          let err8 = {
+                                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery",
+                                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery/type",
                                                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                                                             params: {
                                                                                                                                                                                                                                               type: "number"
                                                                                                                                                                                                                                             }
                                                                                                                                                                                                                                           };
-                                                                                                                                                                                                                                          vErrors.push(err10), errors++;
+                                                                                                                                                                                                                                          vErrors.push(err8), errors++;
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                         var valid112 = _errs230 === errors;
                                                                                                                                                                                                                                       } else valid112 = !0;
-                                                                                                                                                                                                                                      if (valid112 && void 0 !== data103.recovery_for_seconds) {
-                                                                                                                                                                                                                                        let data112 = data103.recovery_for_seconds;
-                                                                                                                                                                                                                                        if ("number" != typeof data112 || !isFinite(data112)) {
-                                                                                                                                                                                                                                          let err11 = {
-                                                                                                                                                                                                                                            instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery_for_seconds",
-                                                                                                                                                                                                                                            schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery_for_seconds/type",
-                                                                                                                                                                                                                                            keyword: "type",
-                                                                                                                                                                                                                                            params: {
-                                                                                                                                                                                                                                              type: "number"
+                                                                                                                                                                                                                                      if (valid112) {
+                                                                                                                                                                                                                                        if (void 0 !== data105.warning_for_seconds) {
+                                                                                                                                                                                                                                          let data112 = data105.warning_for_seconds, _errs232 = errors;
+                                                                                                                                                                                                                                          if ("number" != typeof data112 || !isFinite(data112)) {
+                                                                                                                                                                                                                                            let err9 = {
+                                                                                                                                                                                                                                              instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/warning_for_seconds",
+                                                                                                                                                                                                                                              schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/warning_for_seconds/type",
+                                                                                                                                                                                                                                              keyword: "type",
+                                                                                                                                                                                                                                              params: {
+                                                                                                                                                                                                                                                type: "number"
+                                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                                            };
+                                                                                                                                                                                                                                            vErrors.push(err9), errors++;
+                                                                                                                                                                                                                                          }
+                                                                                                                                                                                                                                          var valid113 = _errs232 === errors;
+                                                                                                                                                                                                                                        } else valid113 = !0;
+                                                                                                                                                                                                                                        if (valid113) {
+                                                                                                                                                                                                                                          if (void 0 !== data105.critical_for_seconds) {
+                                                                                                                                                                                                                                            let data113 = data105.critical_for_seconds, _errs234 = errors;
+                                                                                                                                                                                                                                            if ("number" != typeof data113 || !isFinite(data113)) {
+                                                                                                                                                                                                                                              let err10 = {
+                                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/critical_for_seconds",
+                                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/critical_for_seconds/type",
+                                                                                                                                                                                                                                                keyword: "type",
+                                                                                                                                                                                                                                                params: {
+                                                                                                                                                                                                                                                  type: "number"
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                              };
+                                                                                                                                                                                                                                              vErrors.push(err10), errors++;
                                                                                                                                                                                                                                             }
-                                                                                                                                                                                                                                          };
-                                                                                                                                                                                                                                          vErrors.push(err11), errors++;
+                                                                                                                                                                                                                                            var valid114 = _errs234 === errors;
+                                                                                                                                                                                                                                          } else valid114 = !0;
+                                                                                                                                                                                                                                          if (valid114 && void 0 !== data105.recovery_for_seconds) {
+                                                                                                                                                                                                                                            let data114 = data105.recovery_for_seconds;
+                                                                                                                                                                                                                                            if ("number" != typeof data114 || !isFinite(data114)) {
+                                                                                                                                                                                                                                              let err11 = {
+                                                                                                                                                                                                                                                instancePath: instancePath + "/health_condition_overrides/conditions/" + i0 + "/recovery_for_seconds",
+                                                                                                                                                                                                                                                schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/properties/recovery_for_seconds/type",
+                                                                                                                                                                                                                                                keyword: "type",
+                                                                                                                                                                                                                                                params: {
+                                                                                                                                                                                                                                                  type: "number"
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                              };
+                                                                                                                                                                                                                                              vErrors.push(err11), errors++;
+                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                          }
                                                                                                                                                                                                                                         }
                                                                                                                                                                                                                                       }
                                                                                                                                                                                                                                     }
@@ -124123,88 +124574,60 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                                 }
                                                                                                                                                                                                                               }
                                                                                                                                                                                                                             }
+                                                                                                                                                                                                                          } else {
+                                                                                                                                                                                                                            let err12 = {
+                                                                                                                                                                                                                              instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
+                                                                                                                                                                                                                              schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/type",
+                                                                                                                                                                                                                              keyword: "type",
+                                                                                                                                                                                                                              params: {
+                                                                                                                                                                                                                                type: "object"
+                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                            };
+                                                                                                                                                                                                                            vErrors.push(err12), errors++;
                                                                                                                                                                                                                           }
+                                                                                                                                                                                                                          if (_errs217 !== errors) break;
                                                                                                                                                                                                                         }
                                                                                                                                                                                                                       } else {
-                                                                                                                                                                                                                        let err12 = {
-                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions/" + i0,
-                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/items/type",
+                                                                                                                                                                                                                        let err13 = {
+                                                                                                                                                                                                                          instancePath: instancePath + "/health_condition_overrides/conditions",
+                                                                                                                                                                                                                          schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/type",
                                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                                           params: {
-                                                                                                                                                                                                                            type: "object"
+                                                                                                                                                                                                                            type: "array"
                                                                                                                                                                                                                           }
                                                                                                                                                                                                                         };
-                                                                                                                                                                                                                        vErrors.push(err12), errors++;
+                                                                                                                                                                                                                        vErrors.push(err13), errors++;
                                                                                                                                                                                                                       }
-                                                                                                                                                                                                                      if (_errs213 !== errors) break;
                                                                                                                                                                                                                     }
                                                                                                                                                                                                                   } else {
-                                                                                                                                                                                                                    let err13 = {
-                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides/conditions",
-                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/properties/conditions/type",
+                                                                                                                                                                                                                    let err14 = {
+                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides",
+                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf/1/type",
                                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                                       params: {
-                                                                                                                                                                                                                        type: "array"
+                                                                                                                                                                                                                        type: "object"
                                                                                                                                                                                                                       }
                                                                                                                                                                                                                     };
-                                                                                                                                                                                                                    vErrors.push(err13), errors++;
+                                                                                                                                                                                                                    vErrors.push(err14), errors++;
                                                                                                                                                                                                                   }
-                                                                                                                                                                                                                }
-                                                                                                                                                                                                              } else {
-                                                                                                                                                                                                                let err14 = {
-                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides",
-                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf/1/type",
-                                                                                                                                                                                                                  keyword: "type",
-                                                                                                                                                                                                                  params: {
-                                                                                                                                                                                                                    type: "object"
+                                                                                                                                                                                                                  if (_valid0 = _errs210 === errors, valid103 = valid103 || _valid0, !valid103) {
+                                                                                                                                                                                                                    let err15 = {
+                                                                                                                                                                                                                      instancePath: instancePath + "/health_condition_overrides",
+                                                                                                                                                                                                                      schemaPath: "#/properties/health_condition_overrides/anyOf",
+                                                                                                                                                                                                                      keyword: "anyOf",
+                                                                                                                                                                                                                      params: {}
+                                                                                                                                                                                                                    };
+                                                                                                                                                                                                                    return vErrors.push(err15), errors++, validate261.errors = vErrors, !1;
                                                                                                                                                                                                                   }
-                                                                                                                                                                                                                };
-                                                                                                                                                                                                                vErrors.push(err14), errors++;
-                                                                                                                                                                                                              }
-                                                                                                                                                                                                              if (_valid0 = _errs206 === errors, valid101 = valid101 || _valid0, !valid101) {
-                                                                                                                                                                                                                let err15 = {
-                                                                                                                                                                                                                  instancePath: instancePath + "/health_condition_overrides",
-                                                                                                                                                                                                                  schemaPath: "#/properties/health_condition_overrides/anyOf",
-                                                                                                                                                                                                                  keyword: "anyOf",
-                                                                                                                                                                                                                  params: {}
-                                                                                                                                                                                                                };
-                                                                                                                                                                                                                return vErrors.push(err15), errors++, validate261.errors = vErrors, !1;
-                                                                                                                                                                                                              }
-                                                                                                                                                                                                              errors = _errs203, vErrors.length = _errs203;
-                                                                                                                                                                                                              var valid100 = _errs202 === errors;
-                                                                                                                                                                                                            } else valid100 = !0;
-                                                                                                                                                                                                            if (valid100) {
-                                                                                                                                                                                                              if (void 0 !== data.web_root) {
-                                                                                                                                                                                                                let _errs234 = errors;
-                                                                                                                                                                                                                if ("string" != typeof data.web_root) return validate261.errors = [ {
-                                                                                                                                                                                                                  instancePath: instancePath + "/web_root",
-                                                                                                                                                                                                                  schemaPath: "#/properties/web_root/type",
-                                                                                                                                                                                                                  keyword: "type",
-                                                                                                                                                                                                                  params: {
-                                                                                                                                                                                                                    type: "string"
-                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                } ], !1;
-                                                                                                                                                                                                                var valid114 = _errs234 === errors;
-                                                                                                                                                                                                              } else valid114 = !0;
-                                                                                                                                                                                                              if (valid114) {
-                                                                                                                                                                                                                if (void 0 !== data.log_file) {
-                                                                                                                                                                                                                  let _errs236 = errors;
-                                                                                                                                                                                                                  if ("string" != typeof data.log_file) return validate261.errors = [ {
-                                                                                                                                                                                                                    instancePath: instancePath + "/log_file",
-                                                                                                                                                                                                                    schemaPath: "#/properties/log_file/type",
-                                                                                                                                                                                                                    keyword: "type",
-                                                                                                                                                                                                                    params: {
-                                                                                                                                                                                                                      type: "string"
-                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                  } ], !1;
-                                                                                                                                                                                                                  var valid115 = _errs236 === errors;
-                                                                                                                                                                                                                } else valid115 = !0;
-                                                                                                                                                                                                                if (valid115) {
-                                                                                                                                                                                                                  if (void 0 !== data.pid_file) {
+                                                                                                                                                                                                                  errors = _errs207, vErrors.length = _errs207;
+                                                                                                                                                                                                                  var valid102 = _errs206 === errors;
+                                                                                                                                                                                                                } else valid102 = !0;
+                                                                                                                                                                                                                if (valid102) {
+                                                                                                                                                                                                                  if (void 0 !== data.web_root) {
                                                                                                                                                                                                                     let _errs238 = errors;
-                                                                                                                                                                                                                    if ("string" != typeof data.pid_file) return validate261.errors = [ {
-                                                                                                                                                                                                                      instancePath: instancePath + "/pid_file",
-                                                                                                                                                                                                                      schemaPath: "#/properties/pid_file/type",
+                                                                                                                                                                                                                    if ("string" != typeof data.web_root) return validate261.errors = [ {
+                                                                                                                                                                                                                      instancePath: instancePath + "/web_root",
+                                                                                                                                                                                                                      schemaPath: "#/properties/web_root/type",
                                                                                                                                                                                                                       keyword: "type",
                                                                                                                                                                                                                       params: {
                                                                                                                                                                                                                         type: "string"
@@ -124213,37 +124636,37 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                     var valid116 = _errs238 === errors;
                                                                                                                                                                                                                   } else valid116 = !0;
                                                                                                                                                                                                                   if (valid116) {
-                                                                                                                                                                                                                    if (void 0 !== data.lpr_retention_days) {
-                                                                                                                                                                                                                      let data116 = data.lpr_retention_days, _errs240 = errors;
-                                                                                                                                                                                                                      if ("number" != typeof data116 || data116 % 1 || isNaN(data116) || !isFinite(data116)) return validate261.errors = [ {
-                                                                                                                                                                                                                        instancePath: instancePath + "/lpr_retention_days",
-                                                                                                                                                                                                                        schemaPath: "#/properties/lpr_retention_days/type",
+                                                                                                                                                                                                                    if (void 0 !== data.log_file) {
+                                                                                                                                                                                                                      let _errs240 = errors;
+                                                                                                                                                                                                                      if ("string" != typeof data.log_file) return validate261.errors = [ {
+                                                                                                                                                                                                                        instancePath: instancePath + "/log_file",
+                                                                                                                                                                                                                        schemaPath: "#/properties/log_file/type",
                                                                                                                                                                                                                         keyword: "type",
                                                                                                                                                                                                                         params: {
-                                                                                                                                                                                                                          type: "integer"
+                                                                                                                                                                                                                          type: "string"
                                                                                                                                                                                                                         }
                                                                                                                                                                                                                       } ], !1;
                                                                                                                                                                                                                       var valid117 = _errs240 === errors;
                                                                                                                                                                                                                     } else valid117 = !0;
                                                                                                                                                                                                                     if (valid117) {
-                                                                                                                                                                                                                      if (void 0 !== data.webrtc_connection_timeout_ms) {
-                                                                                                                                                                                                                        let data117 = data.webrtc_connection_timeout_ms, _errs242 = errors;
-                                                                                                                                                                                                                        if ("number" != typeof data117 || data117 % 1 || isNaN(data117) || !isFinite(data117)) return validate261.errors = [ {
-                                                                                                                                                                                                                          instancePath: instancePath + "/webrtc_connection_timeout_ms",
-                                                                                                                                                                                                                          schemaPath: "#/properties/webrtc_connection_timeout_ms/type",
+                                                                                                                                                                                                                      if (void 0 !== data.pid_file) {
+                                                                                                                                                                                                                        let _errs242 = errors;
+                                                                                                                                                                                                                        if ("string" != typeof data.pid_file) return validate261.errors = [ {
+                                                                                                                                                                                                                          instancePath: instancePath + "/pid_file",
+                                                                                                                                                                                                                          schemaPath: "#/properties/pid_file/type",
                                                                                                                                                                                                                           keyword: "type",
                                                                                                                                                                                                                           params: {
-                                                                                                                                                                                                                            type: "integer"
+                                                                                                                                                                                                                            type: "string"
                                                                                                                                                                                                                           }
                                                                                                                                                                                                                         } ], !1;
                                                                                                                                                                                                                         var valid118 = _errs242 === errors;
                                                                                                                                                                                                                       } else valid118 = !0;
                                                                                                                                                                                                                       if (valid118) {
-                                                                                                                                                                                                                        if (void 0 !== data.webrtc_ice_recovery_timeout_ms) {
-                                                                                                                                                                                                                          let data118 = data.webrtc_ice_recovery_timeout_ms, _errs244 = errors;
+                                                                                                                                                                                                                        if (void 0 !== data.lpr_retention_days) {
+                                                                                                                                                                                                                          let data118 = data.lpr_retention_days, _errs244 = errors;
                                                                                                                                                                                                                           if ("number" != typeof data118 || data118 % 1 || isNaN(data118) || !isFinite(data118)) return validate261.errors = [ {
-                                                                                                                                                                                                                            instancePath: instancePath + "/webrtc_ice_recovery_timeout_ms",
-                                                                                                                                                                                                                            schemaPath: "#/properties/webrtc_ice_recovery_timeout_ms/type",
+                                                                                                                                                                                                                            instancePath: instancePath + "/lpr_retention_days",
+                                                                                                                                                                                                                            schemaPath: "#/properties/lpr_retention_days/type",
                                                                                                                                                                                                                             keyword: "type",
                                                                                                                                                                                                                             params: {
                                                                                                                                                                                                                               type: "integer"
@@ -124251,14 +124674,42 @@ function validate261(data, {instancePath: instancePath = "", parentData: parentD
                                                                                                                                                                                                                           } ], !1;
                                                                                                                                                                                                                           var valid119 = _errs244 === errors;
                                                                                                                                                                                                                         } else valid119 = !0;
-                                                                                                                                                                                                                        if (valid119 && void 0 !== data.mp4_faststart && "boolean" != typeof data.mp4_faststart) return validate261.errors = [ {
-                                                                                                                                                                                                                          instancePath: instancePath + "/mp4_faststart",
-                                                                                                                                                                                                                          schemaPath: "#/properties/mp4_faststart/type",
-                                                                                                                                                                                                                          keyword: "type",
-                                                                                                                                                                                                                          params: {
-                                                                                                                                                                                                                            type: "boolean"
+                                                                                                                                                                                                                        if (valid119) {
+                                                                                                                                                                                                                          if (void 0 !== data.webrtc_connection_timeout_ms) {
+                                                                                                                                                                                                                            let data119 = data.webrtc_connection_timeout_ms, _errs246 = errors;
+                                                                                                                                                                                                                            if ("number" != typeof data119 || data119 % 1 || isNaN(data119) || !isFinite(data119)) return validate261.errors = [ {
+                                                                                                                                                                                                                              instancePath: instancePath + "/webrtc_connection_timeout_ms",
+                                                                                                                                                                                                                              schemaPath: "#/properties/webrtc_connection_timeout_ms/type",
+                                                                                                                                                                                                                              keyword: "type",
+                                                                                                                                                                                                                              params: {
+                                                                                                                                                                                                                                type: "integer"
+                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                            } ], !1;
+                                                                                                                                                                                                                            var valid120 = _errs246 === errors;
+                                                                                                                                                                                                                          } else valid120 = !0;
+                                                                                                                                                                                                                          if (valid120) {
+                                                                                                                                                                                                                            if (void 0 !== data.webrtc_ice_recovery_timeout_ms) {
+                                                                                                                                                                                                                              let data120 = data.webrtc_ice_recovery_timeout_ms, _errs248 = errors;
+                                                                                                                                                                                                                              if ("number" != typeof data120 || data120 % 1 || isNaN(data120) || !isFinite(data120)) return validate261.errors = [ {
+                                                                                                                                                                                                                                instancePath: instancePath + "/webrtc_ice_recovery_timeout_ms",
+                                                                                                                                                                                                                                schemaPath: "#/properties/webrtc_ice_recovery_timeout_ms/type",
+                                                                                                                                                                                                                                keyword: "type",
+                                                                                                                                                                                                                                params: {
+                                                                                                                                                                                                                                  type: "integer"
+                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                              } ], !1;
+                                                                                                                                                                                                                              var valid121 = _errs248 === errors;
+                                                                                                                                                                                                                            } else valid121 = !0;
+                                                                                                                                                                                                                            if (valid121 && void 0 !== data.mp4_faststart && "boolean" != typeof data.mp4_faststart) return validate261.errors = [ {
+                                                                                                                                                                                                                              instancePath: instancePath + "/mp4_faststart",
+                                                                                                                                                                                                                              schemaPath: "#/properties/mp4_faststart/type",
+                                                                                                                                                                                                                              keyword: "type",
+                                                                                                                                                                                                                              params: {
+                                                                                                                                                                                                                                type: "boolean"
+                                                                                                                                                                                                                              }
+                                                                                                                                                                                                                            } ], !1;
                                                                                                                                                                                                                           }
-                                                                                                                                                                                                                        } ], !1;
+                                                                                                                                                                                                                        }
                                                                                                                                                                                                                       }
                                                                                                                                                                                                                     }
                                                                                                                                                                                                                   }

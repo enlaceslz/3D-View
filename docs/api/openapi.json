@@ -182,6 +182,8 @@
       "createFleetView",
       "updateFleetView",
       "deleteFleetView",
+      "listDirectPlaybackStreams",
+      "createDirectPlaybackLease",
       "listLiveLayouts",
       "createLiveLayout",
       "updateLiveLayout",
@@ -277,6 +279,7 @@
       "homePtz",
       "setPtzHome",
       "gotoPtzPreset",
+      "deletePtzPreset",
       "setPtzPreset",
       "getImagingSettings",
       "setImagingSettings",
@@ -12057,6 +12060,221 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/FleetTagMergeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/live/direct-playback/streams": {
+      "get": {
+        "operationId": "listDirectPlaybackStreams",
+        "summary": "List cameras available for direct playback",
+        "tags": [
+          "Fleet"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "basicAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-lightnvr-authorization": {
+          "version": 1,
+          "kind": "authenticated"
+        },
+        "description": "Lists enabled camera names visible to the current principal when external read-only streaming is enabled.",
+        "responses": {
+          "200": {
+            "description": "Camera names available for direct playback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "streams": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "streams"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Direct playback or camera access denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Direct playback disabled or the camera unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Playback authority or inventory unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/live/direct-playback/lease": {
+      "post": {
+        "operationId": "createDirectPlaybackLease",
+        "summary": "Create a read-only playback lease",
+        "tags": [
+          "Fleet"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "basicAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-lightnvr-authorization": {
+          "version": 1,
+          "kind": "camera",
+          "requirements": [
+            {
+              "action": "live.view",
+              "resource": "raw"
+            }
+          ]
+        },
+        "description": "Issues a private lease for one existing camera source. The listener renews the lease during active playback.",
+        "parameters": [
+          {
+            "name": "src",
+            "in": "query",
+            "required": true,
+            "description": "Camera stream name or managed substream name.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped playback lease.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lease": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "expires_in": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "lease",
+                    "expires_in"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid source query.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Direct playback or camera access denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Direct playback disabled or the camera unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Playback authority or inventory unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           }
@@ -25814,6 +26032,143 @@
         }
       }
     },
+    "/api/streams/{name}/ptz/delete-preset": {
+      "parameters": [
+        {
+          "name": "name",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          }
+        }
+      ],
+      "post": {
+        "operationId": "deletePtzPreset",
+        "summary": "deletePtzPreset",
+        "tags": [
+          "Device controls"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "basicAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "x-lightnvr-authorization": {
+          "version": 1,
+          "kind": "camera",
+          "requirements": [
+            {
+              "action": "ptz.control",
+              "resource": "raw"
+            }
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Device result; optional device capabilities remain explicitly optional.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Invalid input, denied access, unavailable device or failed device operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PtzGotoPresetRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/streams/{name}/ptz/preset": {
       "parameters": [
         {
@@ -31714,6 +32069,9 @@
       "ClientConfig": {
         "type": "object",
         "properties": {
+          "go2rtc_direct_playback": {
+            "type": "boolean"
+          },
           "go2rtc_enabled": {
             "type": "boolean"
           },
@@ -31783,6 +32141,7 @@
         },
         "required": [
           "go2rtc_enabled",
+          "go2rtc_direct_playback",
           "web_auth_enabled",
           "demo_mode",
           "audio_disabled",
@@ -36910,6 +37269,18 @@
               }
             ]
           },
+          "parent_x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+          },
+          "parent_y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+          },
           "canvas_width": {
             "type": "integer",
             "minimum": 400,
@@ -36970,6 +37341,18 @@
                 "type": "null"
               }
             ]
+          },
+          "parent_x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+          },
+          "parent_y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
           },
           "canvas_width": {
             "type": "integer",
@@ -37038,6 +37421,18 @@
               }
             ]
           },
+          "parent_x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+          },
+          "parent_y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Marker position of this plan's link on its parent plan, 0-1. Defaults to 0.5 when omitted."
+          },
           "canvas_width": {
             "type": "integer",
             "minimum": 400,
@@ -37102,6 +37497,8 @@
           "name",
           "location_uuid",
           "parent_plan_uuid",
+          "parent_x",
+          "parent_y",
           "canvas_width",
           "canvas_height",
           "sketch",
@@ -37324,6 +37721,12 @@
           },
           "detection_engine_delegate": {
             "type": "string"
+          },
+          "go2rtc_direct_playback": {
+            "type": "boolean"
+          },
+          "go2rtc_direct_playback_demo": {
+            "type": "boolean"
           },
           "go2rtc_enabled": {
             "type": "boolean"
@@ -37883,6 +38286,12 @@
           },
           "detection_engine_delegate": {
             "type": "string"
+          },
+          "go2rtc_direct_playback": {
+            "type": "boolean"
+          },
+          "go2rtc_direct_playback_demo": {
+            "type": "boolean"
           },
           "go2rtc_enabled": {
             "type": "boolean"

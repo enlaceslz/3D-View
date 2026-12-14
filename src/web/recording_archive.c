@@ -33,9 +33,10 @@ typedef struct {
     uint64_t offset, remaining;
     size_t length;
     int result;
+    char etag[192];
     char error[256], headers[1024];
     size_t header_length;
-    unsigned char buffer[ARCHIVE_CHUNK];
+    unsigned char *buffer;
 } archive_stream_t;
 
 static archive_stream_t *streams[ARCHIVE_STREAMS];
@@ -44,7 +45,10 @@ static void archive_next(archive_stream_t *stream);
 extern int libuv_send_response_ex(libuv_connection_t *, const http_response_t *, write_complete_action_t);
 
 static void archive_release(archive_stream_t *stream) {
-    if (--stream->references == 0) free(stream);
+    if (--stream->references == 0) {
+        free(stream->buffer);
+        free(stream);
+    }
 }
 
 static void archive_timer_closed(uv_handle_t *handle) {
@@ -89,6 +93,13 @@ static void archive_finish(archive_stream_t *stream, bool failed) {
     conn->async_response_pending = false;
     bool headers_sent = stream->headers_sent;
     archive_free(stream);
+    // The TCP close callback retains connections while an archive read/write
+    // is pending. This callback releases the final owner after I/O completes.
+    if (conn->close_completed) {
+        if (!conn->handler_on_worker && conn->file_serve_refs == 0)
+            libuv_connection_destroy(conn);
+        return;
+    }
     if (failed && !headers_sent) {
         http_response_set_json_error(&conn->response, 503, "Archive source is unavailable; retry later");
         http_response_add_header(&conn->response, "Retry-After", "5");
@@ -119,8 +130,21 @@ static void archive_read(uv_work_t *work) {
     if (!archive_cancelled(stream) && storage_source_renew_lease(stream->source.recording_id)) {
         storage_transfer_control_t control = {.cancelled = archive_cancelled, .context = stream,
             .bandwidth_bps = stream->source.target.migration_bandwidth_bps};
+        if (!stream->etag[0]) {
+            uint64_t object_size = 0;
+            stream->result = storage_s3_stat_etag(&stream->source.target, stream->source.key,
+                                                  &object_size, stream->etag, stream->error);
+            if (stream->result != STORAGE_S3_OK) return;
+            if (object_size != stream->source.size) {
+                snprintf(stream->error, sizeof(stream->error),
+                         "Archive source size changed while streaming");
+                stream->result = STORAGE_S3_CONFLICT;
+                return;
+            }
+        }
         stream->result = storage_s3_read_range(&stream->source.target, stream->source.key,
-            stream->offset, stream->length, stream->source.size, stream->buffer, &control, stream->error);
+            stream->offset, stream->length, stream->source.size, stream->etag,
+            stream->buffer, &control, stream->error);
     }
 }
 
@@ -216,6 +240,16 @@ int recording_archive_start(libuv_connection_t *conn) {
         archive_free(stream);
         return -1;
     }
+    // Allocate only for a valid, admitted stream; the final stream reference
+    // owns this buffer until queued reads and writes have completed.
+    stream->buffer = malloc(ARCHIVE_CHUNK);
+    if (!stream->buffer) {
+        conn->archive_stream = NULL;
+        archive_free(stream);
+        http_response_set_json_error(&conn->response, 503, "Archive streaming is busy; retry later");
+        http_response_add_header(&conn->response, "Retry-After", "5");
+        return -1;
+    }
     stream->offset = start;
     stream->remaining = end - start + 1;
     char content_range[128] = {0}, disposition[128] = {0};
@@ -253,8 +287,12 @@ void recording_archive_disconnected(libuv_connection_t *conn) {
     if (!stream) return;
     conn->archive_stream = NULL;
     if (!stream->counted) { archive_free(stream); return; }
+    // The connection may be freed before the queued read/write callback runs.
+    // Detach it first so that callback only releases the stream.
     stream->conn = NULL;
     atomic_store(&stream->cancelled, true);
+    conn->async_response_pending = false;
+    archive_stop_timer(stream);
     // The outstanding work/write callback releases the final reference.
 }
 #endif

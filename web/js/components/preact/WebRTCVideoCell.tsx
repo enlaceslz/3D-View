@@ -14,7 +14,7 @@ import { showStatusMessage } from './ToastContainer.tsx';
 import { PTZControls } from './PTZControls.tsx';
 import { DayNightControl } from './DayNightControl.tsx';
 import { ConfirmDialog } from './UI.tsx';
-import { getGo2rtcBaseUrl, getWebRTCTimeouts } from '../../utils/settings-utils.ts';
+import { getGo2rtcPlaybackUrl, getWebRTCTimeouts } from '../../utils/settings-utils.ts';
 import { formatFilenameTimestamp } from '../../utils/date-utils.ts';
 import { forceNavigation } from '../../utils/navigation-utils.ts';
 import { formatUtils } from './recordings/formatUtils.ts';
@@ -40,6 +40,9 @@ import {
 import { MobileTileContextMenu, useMobileTileGestures } from './MobileTileGestures.tsx';
 import { FisheyeEptzCanvas } from './FisheyeEptzCanvas.tsx';
 import { isEptzEnabled } from '../../utils/eptz-config.ts';
+import { useLastFrame } from './live/useLastFrame.ts';
+import { lastFrameOverlayBackground } from './live/lastFrame.ts';
+import { LastFrameBackdrop, LastFrameCaption } from './live/LastFrameFallback.tsx';
 import type { DetectionOverlayHandle } from './DetectionOverlay.tsx';
 import type {
   LiveTransportCellProps,
@@ -67,6 +70,7 @@ const MAX_VIDEO_DATA_CHECKS = 12; // 12 checks × 5,000 ms = 60s total
 const VIDEO_DATA_CHECK_INTERVAL_MS = 5000; // fail a fullscreen main-stream upgrade fast
 const MIN_NO_DATA_CHECKS_BEFORE_RETRY = 2;
 const MAX_NO_DATA_RECONNECT_ATTEMPTS = 3;
+const MAX_ICE_RECONNECT_ATTEMPTS = 3;
 const MAX_OFFER_RETRIES = 4;
 const BASE_RETRY_DELAY_MS = 1500; // base delay for exponential backoff: 1.5s, 3s, 6s, 12s, 24s, ...
 
@@ -110,6 +114,7 @@ export function WebRTCVideoCell({
   showControls = true,
   globalShowDetections = true,
   alwaysFullscreenOnTap = false,
+  showLastImage = true,
   onRequestReorder,
   mobileGesturesDisabled = false,
   audioDisabled = false,
@@ -215,6 +220,9 @@ export function WebRTCVideoCell({
   const disconnectRecoveryTimeoutRef = useRef<number | null>(null);
   // Track previous stream status so we can detect transitions to 'Running'
   const prevStatusRef = useRef(stream.status);
+  // Last known image behind the error overlay (#974). Declared before the
+  // effects below so its unmount cleanup runs first.
+  const lastFrame = useLastFrame({ streamName: stream.name, videoRef, hasError: !!error, enabled: showLastImage });
 
   const applyAudioPlaybackState = useCallback((enabled: boolean) => {
     const videoElement = videoRef.current;
@@ -335,7 +343,6 @@ export function WebRTCVideoCell({
     // Store cleanup functions
     let connectionTimeout: number | null = null;
     let videoDataTimeout: number | null = null;
-    let go2rtcBaseUrl: string | null = null;
 
     // Server-configurable WebRTC timeouts (ms). Populated in initWebRTC from
     // /api/client-config; seeded with the previous hardcoded defaults so behaviour is
@@ -352,16 +359,6 @@ export function WebRTCVideoCell({
 
     // Async function to initialize WebRTC
     const initWebRTC = async () => {
-      // Get the go2rtc base URL from settings
-      try {
-        go2rtcBaseUrl = await getGo2rtcBaseUrl();
-        console.log(`Using go2rtc base URL: ${go2rtcBaseUrl}`);
-      } catch (err) {
-        console.warn('Failed to get go2rtc URL from settings, using default:', err);
-        go2rtcBaseUrl = `${window.location.origin}/go2rtc`;
-      }
-      if (cellAbortSignal.aborted) return;
-
       // Load server-configurable connection timeouts (falls back to defaults)
       try {
         const timeouts = await getWebRTCTimeouts();
@@ -625,6 +622,7 @@ export function WebRTCVideoCell({
                   `after ${videoDataCheckCount * VIDEO_DATA_CHECK_INTERVAL_MS / 1000}s ` +
                   `(attempt ${noDataReconnectAttemptsRef.current}/${MAX_NO_DATA_RECONNECT_ATTEMPTS})`
                 );
+                lastFrame.capture(); // failure teardown: keep the last frame (#974)
                 setRetryCount(prev => prev + 1);
                 return; // Stop check chain; the retry useEffect run starts fresh
               }
@@ -662,6 +660,7 @@ export function WebRTCVideoCell({
           // Video is genuinely playing — reset the no-data retry counter so
           // future interruptions get a fresh set of auto-reconnect attempts.
           noDataReconnectAttemptsRef.current = 0;
+          reconnectAttemptsRef.current = 0;
           // Clear timeouts since video is playing
           if (videoDataTimeout) {
             clearTimeout(videoDataTimeout);
@@ -729,6 +728,23 @@ export function WebRTCVideoCell({
       }
     };
 
+    const retryLocalIceConnection = () => {
+      // A connection can reach ICE "connected" before it delivers a frame.
+      // Only onplaying resets this budget, so repeated empty connections
+      // eventually surface an error instead of looping indefinitely.
+      if (cellAbortSignal.aborted || connectionRefreshRequestedRef.current) return true;
+      if (reconnectAttemptsRef.current >= MAX_ICE_RECONNECT_ATTEMPTS) return false;
+      connectionRefreshRequestedRef.current = true;
+      reconnectAttemptsRef.current++;
+      console.log(`Retrying local WebRTC player for stream ${stream.name} ` +
+        `(attempt ${reconnectAttemptsRef.current}/${MAX_ICE_RECONNECT_ATTEMPTS})`);
+      lastFrame.capture();
+      setIsPlaying(false);
+      setIsLoading(true);
+      setRetryCount(prev => prev + 1);
+      return true;
+    };
+
     const handleIceConnectionStateChange = () => {
       console.log(`ICE connection state for stream ${stream.name}: ${pc.iceConnectionState}`);
 
@@ -740,7 +756,6 @@ export function WebRTCVideoCell({
           disconnectRecoveryTimeoutRef.current = null;
         }
         startConnectionMonitoring();
-        reconnectAttemptsRef.current = 0;
         if (error) {
           console.log(`WebRTC connection restored for stream ${stream.name}`);
           setError(null);
@@ -757,12 +772,7 @@ export function WebRTCVideoCell({
         // Retry only this player. Restarting the shared go2rtc source from an
         // automatic client retry disrupts every viewer and can create a
         // refresh feedback loop on multi-view dashboards (#457).
-        if (!connectionRefreshRequestedRef.current && reconnectAttemptsRef.current < 3) {
-          connectionRefreshRequestedRef.current = true;
-          reconnectAttemptsRef.current++;
-          console.log(`Retrying local WebRTC player for stream ${stream.name} (attempt ${reconnectAttemptsRef.current}/3)`);
-          setRetryCount(prev => prev + 1);
-        } else {
+        if (!retryLocalIceConnection()) {
           setError(t('live.webrtcIceConnectionFailed'));
           setIsLoading(false);
         }
@@ -786,14 +796,15 @@ export function WebRTCVideoCell({
         disconnectRecoveryTimeoutRef.current = setTimeout(() => {
           // Clear the ref since this timeout is now firing
           disconnectRecoveryTimeoutRef.current = null;
-          if (peerConnectionRef.current &&
-              (peerConnectionRef.current.iceConnectionState === 'disconnected' ||
-               peerConnectionRef.current.iceConnectionState === 'failed')) {
+          if (peerConnectionRef.current === pc &&
+              (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed')) {
             console.error(`WebRTC ICE connection could not recover for stream ${stream.name}`);
-            setError(t('live.webrtcConnectionLostPleaseRetry'));
-            setIsLoading(false);
-          } else if (peerConnectionRef.current) {
-            console.log(`WebRTC ICE connection recovered for stream ${stream.name}, current state: ${peerConnectionRef.current.iceConnectionState}`);
+            if (!retryLocalIceConnection()) {
+              setError(t('live.webrtcConnectionLostPleaseRetry'));
+              setIsLoading(false);
+            }
+          } else if (peerConnectionRef.current === pc) {
+            console.log(`WebRTC ICE connection recovered for stream ${stream.name}, current state: ${pc.iceConnectionState}`);
           }
         }, webrtcIceRecoveryTimeoutMs); // Grace window to see if connection recovers (configurable)
       } else if (pc.iceConnectionState === 'closed') {
@@ -847,9 +858,6 @@ export function WebRTCVideoCell({
     }
 
     // Note: srcObject will be set in the ontrack event handler when we receive the remote stream
-
-    // Connect directly to go2rtc for WebRTC
-    // go2rtcBaseUrl is set at the start of initWebRTC from settings
 
     // Create and send offer
     pc.createOffer()
@@ -908,11 +916,19 @@ export function WebRTCVideoCell({
             async (signal) => {
               signal.throwIfAborted();
               startConnectionTimeout();
-              const response = await fetch(`${go2rtcBaseUrl}/api/webrtc?src=${encodeURIComponent(effectiveName)}`, {
+              const playback = await getGo2rtcPlaybackUrl(
+                'webrtc', new URLSearchParams({ src: effectiveName }), signal,
+                !audioDisabled && !!stream.backchannel_enabled
+              );
+              const headers = new Headers({ 'Content-Type': 'application/sdp' });
+              if (playback.lease) {
+                headers.set('Authorization', `Bearer ${playback.lease}`);
+              }
+              const response = await fetch(playback.url.toString(), {
                 method: 'POST',
-                headers: {
-                  'Content-Type': 'application/sdp',
-                },
+                headers,
+                credentials: playback.lease ? 'omit' : 'same-origin',
+                redirect: 'error',
                 body: pc.localDescription!.sdp,
                 signal,
               });
@@ -2054,7 +2070,7 @@ export function WebRTCVideoCell({
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backgroundColor: lastFrameOverlayBackground(lastFrame.image, 'rgba(0, 0, 0, 0.7)'),
             color: 'white',
             zIndex: 10,
             textAlign: 'center',
@@ -2062,6 +2078,7 @@ export function WebRTCVideoCell({
             transform: 'none'
           }}
         >
+          <LastFrameBackdrop image={lastFrame.image} />
           <div
             className="error-content"
             style={{
@@ -2131,6 +2148,7 @@ export function WebRTCVideoCell({
                 ? t('live.autoRetryingIn', { seconds: autoRetryCountdown })
                 : t('common.retry')}
             </button>
+            <LastFrameCaption image={lastFrame.image} />
           </div>
         </div>
       )}

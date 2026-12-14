@@ -7,6 +7,8 @@
 
 #define _GNU_SOURCE
 
+#include <arpa/inet.h>
+#include <netdb.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,6 +69,18 @@ static const char *onvif_operation_action(onvif_operation_t operation) {
     return (unsigned int)operation < ONVIF_OPERATION_COUNT ? actions[operation] : NULL;
 }
 
+static bool has_uri_scheme_prefix(const char *reference) {
+    if (!reference || !isalpha((unsigned char)reference[0])) return false;
+
+    for (size_t i = 1; reference[i] != '\0'; ++i) {
+        unsigned char ch = (unsigned char)reference[i];
+        if (ch == ':') return true;
+        if (!(isalnum(ch) || ch == '+' || ch == '-' || ch == '.')) return false;
+    }
+
+    return false;
+}
+
 /* Tapo cameras accept a ten-minute PullPoint lease and reject both the old
  * one-hour request and a request with no InitialTerminationTime (#567).
  * Renew at 80% of the camera-reported lease so normal polling jitter cannot
@@ -108,6 +122,7 @@ typedef struct {
 } memory_struct_t;
 
 #define ONVIF_RESPONSE_MAX_BYTES (4U * 1024U * 1024U)
+#define ONVIF_IP_HOST_SIZE (INET6_ADDRSTRLEN + 2)
 
 static void secure_clear(void *data, size_t size) {
     volatile unsigned char *bytes = data;
@@ -118,6 +133,10 @@ static void secure_clear(void *data, size_t size) {
 typedef struct {
     char camera_url[512];           // URL of the camera (used as the key for lookup)
     char subscription_address[512]; // Address returned by CreatePullPointSubscription (full URL)
+    char reference_parameters[2048]; // SOAP header children from the endpoint reference
+    char reference_namespaces[1024]; // Namespace bindings inherited by those children
+    char service_url[512];          // Endpoint that created this PullPoint
+    char subscription_ip[ONVIF_IP_HOST_SIZE]; // Validated numeric host for this PullPoint
     char username[64];              // Username for authentication
     char password[64];              // Password for authentication
     time_t creation_time;
@@ -125,7 +144,8 @@ typedef struct {
     time_t expiration_time;
     time_t first_pull_failure_time;
     int consecutive_pull_failures;
-    bool active;
+    atomic_bool active;             // Read under table lock, cleared after network I/O
+    bool reserved;                  // Creation or renewal in progress
     CURL *curl;                     // Connection for this PullPoint (see subscription_locks)
 } onvif_subscription_t;
 
@@ -135,6 +155,24 @@ static onvif_subscription_t subscriptions[MAX_SUBSCRIPTIONS];
 static int subscription_count = 0;
 static pthread_mutex_t subscription_mutex = PTHREAD_MUTEX_INITIALIZER;
 static bool subscriptions_shutting_down = false;
+
+/* Serialize operations for one camera across table lookup and PullMessages.
+ * Hash collisions only reduce concurrency; they cannot mix camera identities. */
+static pthread_mutex_t camera_locks[64];
+static pthread_once_t camera_locks_once = PTHREAD_ONCE_INIT;
+
+static void init_camera_locks(void) {
+    for (size_t i = 0; i < sizeof(camera_locks) / sizeof(camera_locks[0]); i++)
+        pthread_mutex_init(&camera_locks[i], NULL);
+}
+
+static pthread_mutex_t *camera_lock_for_url(const char *url) {
+    unsigned long hash = 5381;
+    for (const unsigned char *p = (const unsigned char *)url; *p; p++)
+        hash = hash * 33 + *p;
+    pthread_once(&camera_locks_once, init_camera_locks);
+    return &camera_locks[hash % (sizeof(camera_locks) / sizeof(camera_locks[0]))];
+}
 
 /* Each PullPoint talks to its camera over its own CURL handle, serialized by
  * the lock of the same index. A PullMessages long poll holds the camera's
@@ -256,7 +294,9 @@ typedef struct {
  */
 static char *create_onvif_request(const char *username, const char *password,
                                   const char *request_body,
-                                  onvif_operation_t operation, const char *to) {
+                                  onvif_operation_t operation, const char *to,
+                                  const char *ref_params,
+                                  const char *ref_namespaces) {
     const char *action = onvif_operation_action(operation);
     if (!action || !request_body) return NULL;
     bool has_credentials = (username && strlen(username) > 0 && password && strlen(password) > 0);
@@ -301,7 +341,9 @@ static char *create_onvif_request(const char *username, const char *password,
      * the security header, and the body. 2 KB of slack above those sizes is
      * plenty. */
     size_t envelope_size = strlen(request_body) + strlen(security_header)
-                           + strlen(action) + strlen(destination_xml) + 2048;
+                           + strlen(action) + strlen(destination_xml)
+                           + (ref_params ? strlen(ref_params) : 0)
+                           + (ref_namespaces ? strlen(ref_namespaces) : 0) + 2048;
     char *soap_request = malloc(envelope_size);
     if (!soap_request) {
         free(security_header);
@@ -313,16 +355,18 @@ static char *create_onvif_request(const char *username, const char *password,
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
         "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" "
                    "xmlns:wsa=\"http://www.w3.org/2005/08/addressing\">"
-        "<s:Header>"
+        "<s:Header%s>"
             "<wsa:MessageID>urn:uuid:%s</wsa:MessageID>"
             "%s"
             "<wsa:Action>%s</wsa:Action>"
+            "%s"
             "%s"
         "</s:Header>"
         "<s:Body xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" "
                 "xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">%s</s:Body>"
         "</s:Envelope>",
-        uuid, destination_xml, action, security_header, request_body);
+        ref_namespaces ? ref_namespaces : "", uuid, destination_xml, action,
+        ref_params ? ref_params : "", security_header, request_body);
 
     free(security_header);
     free(destination_xml);
@@ -342,11 +386,14 @@ static char *create_onvif_request(const char *username, const char *password,
  */
 /* The caller holds the lock that serializes `handle` (curl_mutex for the
  * shared handle, the slot lock for a subscription's own). */
-static char *perform_onvif_request_locked(CURL *handle, const char *full_url,
-                                          const char *username,
-                                          const char *password, const char *request_body,
-                                          onvif_operation_t operation,
-                                          onvif_request_status_t *status) {
+static char *perform_onvif_request_with_reference_locked(CURL *handle, const char *full_url,
+                                                          const char *username,
+                                                          const char *password,
+                                                          const char *request_body,
+                                                          onvif_operation_t operation,
+                                                          onvif_request_status_t *status,
+                                                          const char *ref_params,
+                                                          const char *ref_namespaces) {
     if (status) memset(status, 0, sizeof(*status));
     const char *action = onvif_operation_action(operation);
     if (!action || !request_body) return NULL;
@@ -364,7 +411,8 @@ static char *perform_onvif_request_locked(CURL *handle, const char *full_url,
     /* Use full_url as the WS-Addressing To, which is exactly what the request
      * is being POSTed to. */
     char *soap_request = create_onvif_request(username, password, request_body,
-                                              operation, full_url);
+                                              operation, full_url, ref_params,
+                                              ref_namespaces);
     if (!soap_request) {
         log_error("Failed to create ONVIF request");
         return NULL;
@@ -446,6 +494,15 @@ static char *perform_onvif_request_locked(CURL *handle, const char *full_url,
     return chunk.memory;
 }
 
+static char *perform_onvif_request_locked(CURL *handle, const char *full_url,
+                                          const char *username, const char *password,
+                                          const char *request_body, onvif_operation_t operation,
+                                          onvif_request_status_t *status) {
+    return perform_onvif_request_with_reference_locked(handle, full_url, username,
+                                                       password, request_body, operation,
+                                                       status, NULL, NULL);
+}
+
 /* One-shot ONVIF request to a full URL. */
 static char *send_onvif_request_to_url(const char *full_url, const char *username,
                                        const char *password, const char *request_body,
@@ -496,23 +553,123 @@ static ezxml_t child_by_local_name(ezxml_t parent, const char *local) {
 /* The destination belongs to SubscriptionReference, not an unrelated
  * WS-Addressing header. XML parsing also handles vendor prefixes, attributes,
  * and escaped query-string separators in the returned URL. */
-static char *extract_subscription_address(const char *response) {
-    if (!response) return NULL;
+static bool append_reference_namespace(char *dst, size_t capacity, const char *name,
+                                       const char *value) {
+    size_t used = strlen(dst);
+    int written = snprintf(dst + used, capacity - used, " %s=\"", name);
+    if (written < 0 || (size_t)written >= capacity - used) return false;
+    used += (size_t)written;
+    for (const char *p = value; *p; p++) {
+        const char *escaped = *p == '&' ? "&amp;" : *p == '"' ? "&quot;" :
+                              *p == '<' ? "&lt;" : NULL;
+        size_t len = escaped ? strlen(escaped) : 1;
+        if (len + 2 > capacity - used) return false;
+        if (escaped) memcpy(dst + used, escaped, len);
+        else dst[used] = *p;
+        used += len;
+    }
+    dst[used++] = '"';
+    dst[used] = '\0';
+    return true;
+}
+
+static bool extract_subscription_endpoint_reference(const char *response,
+                                                   char **out_address,
+                                                   char **out_ref_params_xml,
+                                                   char **out_ref_namespaces) {
+    if (out_address) *out_address = NULL;
+    if (out_ref_params_xml) *out_ref_params_xml = NULL;
+    if (out_ref_namespaces) *out_ref_namespaces = NULL;
+    if (!response || !out_address) return false;
+
     char *copy = strdup(response);
-    if (!copy) return NULL;
+    if (!copy) return false;
+
     ezxml_t root = ezxml_parse_str(copy, strlen(copy));
-    char *address = NULL;
+    bool ok = false;
     if (root && !ezxml_error(root)[0]) {
         ezxml_t body = child_by_local_name(root, "Body");
         ezxml_t reply = child_by_local_name(body, "CreatePullPointSubscriptionResponse");
         ezxml_t reference = child_by_local_name(reply, "SubscriptionReference");
         ezxml_t destination = child_by_local_name(reference, "Address");
-        if (destination && destination->txt && destination->txt[0])
-            address = strdup(destination->txt);
+        ezxml_t ref_params = child_by_local_name(reference, "ReferenceParameters");
+
+        if (destination && destination->txt && destination->txt[0]) {
+            *out_address = strdup(destination->txt);
+            if (*out_address) {
+                ok = true;
+                if (out_ref_params_xml && out_ref_namespaces && ref_params && ref_params->child) {
+                    for (ezxml_t param = ref_params->child; param; param = param->ordered) {
+                        const char *binding = ezxml_attr(param, "xmlns:wsa");
+                        if (binding && strcmp(binding,
+                            "http://www.w3.org/2005/08/addressing") != 0) {
+                            ok = false;
+                            break;
+                        }
+                        ezxml_set_attr(param, "wsa:IsReferenceParameter", "true");
+                    }
+                    if (!ok) goto endpoint_parsed;
+                    char *xml = ezxml_toxml(ref_params);
+                    const char *start = xml ? strchr(xml, '>') : NULL;
+                    const char *end = xml ? strrchr(xml, '<') : NULL;
+                    if (start && end && end > start + 1) {
+                        *out_ref_params_xml = strndup(start + 1, (size_t)(end - start - 1));
+                    }
+                    if (xml) free(xml);
+
+                    char namespaces[sizeof(subscriptions[0].reference_namespaces)] = {0};
+                    const char *names[32] = {0};
+                    size_t count = 0;
+                    for (ezxml_t node = ref_params; node; node = node->parent) {
+                        for (size_t i = 0; node->attr && node->attr[i]; i += 2) {
+                            const char *name = node->attr[i];
+                            if (strcmp(name, "xmlns") != 0 && strncmp(name, "xmlns:", 6) != 0)
+                                continue;
+                            /* Keep SOAP and WS-Addressing header names bound to their
+                             * required namespaces. Camera-supplied bindings may only
+                             * provide namespaces for reference parameter children. */
+                            if (strcmp(name, "xmlns:s") == 0 ||
+                                strcmp(name, "xmlns:wsa") == 0) {
+                                const char *expected = strcmp(name, "xmlns:s") == 0 ?
+                                    "http://www.w3.org/2003/05/soap-envelope" :
+                                    "http://www.w3.org/2005/08/addressing";
+                                if (strcmp(node->attr[i + 1], expected) != 0) ok = false;
+                                continue;
+                            }
+                            if (strcmp(name, "xmlns:xml") == 0 ||
+                                strcmp(name, "xmlns:xmlns") == 0) continue;
+                            bool seen = false;
+                            for (size_t j = 0; j < count; j++)
+                                if (strcmp(name, names[j]) == 0) seen = true;
+                            if (seen) continue;
+                            if (count >= sizeof(names) / sizeof(names[0]) ||
+                                !append_reference_namespace(namespaces, sizeof(namespaces),
+                                                            name, node->attr[i + 1])) {
+                                ok = false;
+                                break;
+                            }
+                            names[count++] = name;
+                        }
+                        if (!ok) break;
+                    }
+                    if (ok) *out_ref_namespaces = strdup(namespaces);
+                    if (!*out_ref_params_xml || !*out_ref_namespaces) ok = false;
+                }
+            }
+        }
     }
+
+endpoint_parsed:
+
     if (root) ezxml_free(root);
     free(copy);
-    return address;
+    if (!ok) {
+        free(*out_address);
+        *out_address = NULL;
+        if (out_ref_params_xml) { free(*out_ref_params_xml); *out_ref_params_xml = NULL; }
+        if (out_ref_namespaces) { free(*out_ref_namespaces); *out_ref_namespaces = NULL; }
+    }
+    return ok;
 }
 
 /* Find the first descendant with the given local name. */
@@ -640,14 +797,67 @@ static bool is_transport_drop(const onvif_request_status_t *status) {
            status->curl_code == CURLE_SEND_ERROR;
 }
 
-static bool subscription_address_matches_camera_origin(const char *camera_url,
-                                                          const char *subscription_address) {
+static const char *resolver_host(const char *host, char literal[INET6_ADDRSTRLEN]) {
+    if (host[0] != '[') return host;
+    size_t length = strlen(host);
+    if (length < 3 || length - 2 >= INET6_ADDRSTRLEN || host[length - 1] != ']') return NULL;
+    memcpy(literal, host + 1, length - 2);
+    literal[length - 2] = '\0';
+    return literal;
+}
+
+static bool camera_host_resolves_to_ip(const char *camera_host, const char *ip_host) {
+    struct in_addr ipv4;
+    struct in6_addr ipv6;
+    char ipv6_text[INET6_ADDRSTRLEN];
+    int family = AF_INET;
+    if (inet_pton(AF_INET, ip_host, &ipv4) != 1) {
+        const char *literal = resolver_host(ip_host, ipv6_text);
+        if (!literal || inet_pton(AF_INET6, literal, &ipv6) != 1) return false;
+        family = AF_INET6;
+    }
+
+    // Only resolve the configured name. The advertised host must be a literal.
+    char camera_ipv6_text[INET6_ADDRSTRLEN];
+    const char *node = resolver_host(camera_host, camera_ipv6_text);
+    if (!node) return false;
+
+    const struct addrinfo hints = {.ai_family = family, .ai_socktype = SOCK_STREAM};
+    struct addrinfo *addresses = NULL;
+    if (getaddrinfo(node, NULL, &hints, &addresses) != 0) return false;
+
+    bool matches = false;
+    for (const struct addrinfo *entry = addresses; entry && !matches; entry = entry->ai_next) {
+        if (family == AF_INET && entry->ai_family == family &&
+            entry->ai_addrlen >= sizeof(struct sockaddr_in)) {
+            const struct sockaddr_in *address = (const struct sockaddr_in *)entry->ai_addr;
+            matches = memcmp(&ipv4, &address->sin_addr, sizeof(ipv4)) == 0;
+        } else if (family == AF_INET6 && entry->ai_family == family &&
+                   entry->ai_addrlen >= sizeof(struct sockaddr_in6)) {
+            const struct sockaddr_in6 *address = (const struct sockaddr_in6 *)entry->ai_addr;
+            matches = address->sin6_scope_id == 0 &&
+                memcmp(&ipv6, &address->sin6_addr, sizeof(ipv6)) == 0;
+        }
+    }
+    freeaddrinfo(addresses);
+    return matches;
+}
+
+/* PullPoint references can use a camera-local ephemeral port (for example,
+ * Tapo creates the subscription on :2020 and serves PullMessages on :1026).
+ * A setup request can validate a numeric alias and record it in resolved_ip.
+ * Pull, renew and unsubscribe use that literal without another DNS lookup. */
+static bool subscription_address_matches_camera_host(const char *camera_url,
+                                                      const char *subscription_address,
+                                                      const char *approved_ip,
+                                                      char resolved_ip[ONVIF_IP_HOST_SIZE]) {
+    if (resolved_ip) resolved_ip[0] = '\0';
     if (!url_is_http_endpoint(camera_url) || !url_is_http_endpoint(subscription_address)) return false;
 
     CURLU *camera = curl_url();
     CURLU *sub = curl_url();
-    char *camera_host = NULL, *camera_scheme = NULL, *camera_port = NULL;
-    char *sub_host = NULL, *sub_scheme = NULL, *sub_port = NULL;
+    char *camera_host = NULL, *camera_scheme = NULL, *camera_port = NULL, *camera_zone = NULL;
+    char *sub_host = NULL, *sub_scheme = NULL, *sub_port = NULL, *sub_zone = NULL;
     bool ok = false;
 
     if (!camera || !sub) goto cleanup;
@@ -662,22 +872,73 @@ static bool subscription_address_matches_camera_origin(const char *camera_url,
     if (curl_url_get(camera, CURLUPART_PORT, &camera_port, CURLU_DEFAULT_PORT) != CURLUE_OK) goto cleanup;
     if (curl_url_get(sub, CURLUPART_PORT, &sub_port, CURLU_DEFAULT_PORT) != CURLUE_OK) goto cleanup;
 
-    long camera_number = strtol(camera_port, NULL, 10);
-    long sub_number = strtol(sub_port, NULL, 10);
-    ok = camera_number > 0 && camera_number == sub_number &&
-         strcasecmp(camera_scheme, sub_scheme) == 0 &&
-         strcasecmp(camera_host, sub_host) == 0;
+    char *camera_end = NULL, *sub_end = NULL;
+    long camera_number = strtol(camera_port, &camera_end, 10);
+    long sub_number = strtol(sub_port, &sub_end, 10);
+    if (!camera_end || *camera_end || camera_number < 1 || camera_number > 65535 ||
+        !sub_end || *sub_end || sub_number < 1 || sub_number > 65535 ||
+        strcasecmp(camera_scheme, sub_scheme) != 0) goto cleanup;
+
+    CURLUcode camera_zone_rc = curl_url_get(camera, CURLUPART_ZONEID, &camera_zone, 0);
+    CURLUcode sub_zone_rc = curl_url_get(sub, CURLUPART_ZONEID, &sub_zone, 0);
+    if ((camera_zone_rc != CURLUE_OK && camera_zone_rc != CURLUE_NO_ZONEID) ||
+        (sub_zone_rc != CURLUE_OK && sub_zone_rc != CURLUE_NO_ZONEID)) goto cleanup;
+
+    ok = strcasecmp(camera_host, sub_host) == 0;
+    if (camera_zone || sub_zone) {
+        // A scoped address identifies a camera on a specific interface.
+        ok = ok && camera_zone && sub_zone && strcmp(camera_zone, sub_zone) == 0;
+        goto cleanup;
+    }
+
+    if (!ok) {
+        if (approved_ip && strcmp(sub_host, approved_ip) == 0) {
+            ok = true;
+        } else if (resolved_ip && camera_host_resolves_to_ip(camera_host, sub_host)) {
+            safe_strcpy(resolved_ip, sub_host, ONVIF_IP_HOST_SIZE, 0);
+            ok = true;
+        }
+    }
 
 cleanup:
     if (camera_host) curl_free(camera_host);
     if (camera_scheme) curl_free(camera_scheme);
     if (camera_port) curl_free(camera_port);
+    curl_free(camera_zone);
     if (sub_host) curl_free(sub_host);
     if (sub_scheme) curl_free(sub_scheme);
     if (sub_port) curl_free(sub_port);
+    curl_free(sub_zone);
     if (camera) curl_url_cleanup(camera);
     if (sub) curl_url_cleanup(sub);
     return ok;
+}
+
+static char *resolve_subscription_target(const char *base, const char *reference) {
+    if (strncmp(reference, "//", 2) == 0) return NULL;
+    if (has_uri_scheme_prefix(reference)) {
+        if (strncasecmp(reference, "http://", 7) == 0 ||
+            strncasecmp(reference, "https://", 8) == 0) return strdup(reference);
+        return NULL;
+    }
+
+    CURLU *resolved = curl_url();
+    if (!resolved) return NULL;
+    char *target = NULL;
+    char *curl_target = NULL;
+    if (curl_url_set(resolved, CURLUPART_URL, base, 0) == CURLUE_OK &&
+        curl_url_set(resolved, CURLUPART_URL, reference, 0) == CURLUE_OK &&
+        curl_url_get(resolved, CURLUPART_URL, &curl_target, 0) == CURLUE_OK) {
+        target = strdup(curl_target);
+    }
+    curl_free(curl_target);
+    curl_url_cleanup(resolved);
+    return target;
+}
+
+static void onvif_camera_log_id(const char *url, char *out, size_t size) {
+    if (url_redact_for_logging(url, out, size) != 0)
+        safe_strcpy(out, "[invalid-url]", size, 0);
 }
 
 /* Send a subscription-scoped request (PullMessages, Renew, Unsubscribe) to the
@@ -691,39 +952,52 @@ cleanup:
 static char *send_subscription_request(onvif_subscription_t *subscription,
                                        const char *request_body,
                                        onvif_operation_t operation,
-                                       bool *transport_dropped) {
+                                       bool *transport_dropped,
+                                       const char *expected_camera_url) {
     if (transport_dropped) *transport_dropped = false;
     const char *action = onvif_operation_action(operation);
     if (!subscription || !request_body || !action) return NULL;
 
-    if (strncasecmp(subscription->subscription_address, "http://", 7) == 0 ||
-        strncasecmp(subscription->subscription_address, "https://", 8) == 0) {
-        if (!subscription_address_matches_camera_origin(subscription->camera_url,
-                                                         subscription->subscription_address)) {
-            log_warn("Rejected ONVIF subscription endpoint outside the configured camera origin");
+    pthread_mutex_t *lock = subscription_lock(subscription);
+    if (!lock) return NULL;
+    pthread_mutex_lock(lock);
+    if (expected_camera_url &&
+        (!subscription->active ||
+         strcmp(subscription->camera_url, expected_camera_url) != 0)) {
+        pthread_mutex_unlock(lock);
+        return NULL;
+    }
+
+    const char *base = subscription->service_url[0] ?
+                       subscription->service_url : subscription->camera_url;
+    char *target_url = resolve_subscription_target(base, subscription->subscription_address);
+    if (!target_url || !subscription_address_matches_camera_host(subscription->camera_url,
+            target_url, subscription->subscription_ip, NULL)) {
+            free(target_url);
+            log_warn("Rejected ONVIF subscription endpoint with a different scheme/host or invalid port");
+            pthread_mutex_unlock(lock);
             return NULL;
-        }
+    }
         char *response = NULL;
         onvif_request_status_t status = {0};
         int attempts = 0;
-        pthread_mutex_t *lock = subscription_lock(subscription);
-        if (!lock) return NULL;
-
-        pthread_mutex_lock(lock);
         if (!subscription->curl) subscription->curl = create_curl_handle();
         if (!subscription->curl) {
+            free(target_url);
             pthread_mutex_unlock(lock);
+            char camera_id[sizeof(subscription->camera_url)];
+            onvif_camera_log_id(subscription->camera_url, camera_id, sizeof(camera_id));
             log_error("Failed to create a curl handle for the ONVIF subscription of %s",
-                      subscription->camera_url);
+                      camera_id);
             return NULL;
         }
         while (attempts < ONVIF_PULL_DROP_MAX_ATTEMPTS) {
             attempts++;
-            response = perform_onvif_request_locked(subscription->curl,
-                                                    subscription->subscription_address,
-                                                    subscription->username,
-                                                    subscription->password,
-                                                    request_body, operation, &status);
+            response = perform_onvif_request_with_reference_locked(
+                subscription->curl, target_url, subscription->username,
+                subscription->password, request_body, operation, &status,
+                subscription->reference_parameters,
+                subscription->reference_namespaces);
             if (response || !is_transport_drop(&status) ||
                 attempts >= ONVIF_PULL_DROP_MAX_ATTEMPTS || is_shutdown_initiated()) {
                 break;
@@ -735,6 +1009,7 @@ static char *send_subscription_request(onvif_subscription_t *subscription,
                       ONVIF_PULL_DROP_MAX_ATTEMPTS);
             usleep(ONVIF_PULL_DROP_RETRY_DELAY_MS * 1000);
         }
+        free(target_url);
         pthread_mutex_unlock(lock);
 
         if (transport_dropped) {
@@ -753,21 +1028,9 @@ static char *send_subscription_request(onvif_subscription_t *subscription,
                         status.new_connections, curl_easy_strerror(status.curl_code));
         }
         return response;
-    }
-
-    // Only genuine relative paths may use the legacy camera-local fallback.
-    // An unsupported scheme or network-path URL is not a relative service.
-    if (strchr(subscription->subscription_address, ':') ||
-        strncmp(subscription->subscription_address, "//", 2) == 0) return NULL;
-    const char *last_slash = strrchr(subscription->subscription_address, '/');
-    if (!last_slash || last_slash[1] == '\0') return NULL;
-    return send_onvif_request(subscription->camera_url,
-                              subscription->username,
-                              subscription->password,
-                              request_body, last_slash + 1, operation);
 }
 
-/* subscription_mutex must be held by the caller. */
+/* The caller reserves the slot or runs during shutdown. */
 static bool renew_subscription_locked(onvif_subscription_t *subscription) {
     const char *request_body =
         "<Renew xmlns=\"http://docs.oasis-open.org/wsn/b-2\">"
@@ -775,34 +1038,40 @@ static bool renew_subscription_locked(onvif_subscription_t *subscription) {
         "</Renew>";
 
     char *response = send_subscription_request(subscription, request_body,
-                                               ONVIF_OPERATION_RENEW, NULL);
+                                               ONVIF_OPERATION_RENEW, NULL, NULL);
     if (!response) return false;
 
     int lease_seconds = subscription_lease_seconds(response);
     free(response);
     apply_subscription_lease(subscription, lease_seconds);
+    char camera_id[sizeof(subscription->camera_url)];
+    onvif_camera_log_id(subscription->camera_url, camera_id, sizeof(camera_id));
     log_debug("Renewed ONVIF subscription for %s for %d seconds",
-              subscription->camera_url, lease_seconds);
+              camera_id, lease_seconds);
     return true;
 }
 
-/* Best-effort cleanup. subscription_mutex must be held by the caller. */
+/* Best-effort cleanup. The caller reserves the slot or runs during shutdown. */
 static void unsubscribe_subscription_locked(onvif_subscription_t *subscription) {
-    if (!subscription || !subscription->active ||
-        subscription->subscription_address[0] == '\0') {
+    if (!subscription) return;
+    if (!subscription->active || subscription->subscription_address[0] == '\0') {
+        subscription->active = false;
+        release_subscription_curl(subscription);
         return;
     }
 
     const char *request_body =
         "<Unsubscribe xmlns=\"http://docs.oasis-open.org/wsn/b-2\"/>";
     char *response = send_subscription_request(subscription, request_body,
-                                               ONVIF_OPERATION_UNSUBSCRIBE, NULL);
+                                               ONVIF_OPERATION_UNSUBSCRIBE, NULL, NULL);
+    char camera_id[sizeof(subscription->camera_url)];
+    onvif_camera_log_id(subscription->camera_url, camera_id, sizeof(camera_id));
     if (response) {
         free(response);
-        log_debug("Unsubscribed ONVIF PullPoint for %s", subscription->camera_url);
+        log_debug("Unsubscribed ONVIF PullPoint for %s", camera_id);
     } else {
         log_warn("Unable to unsubscribe ONVIF PullPoint for %s",
-                 subscription->camera_url);
+                 camera_id);
     }
     subscription->active = false;
     release_subscription_curl(subscription);
@@ -830,6 +1099,10 @@ static char *discover_event_service_url(const char *url, const char *username, c
         log_warn("ONVIF: GetServices to device_service endpoint failed");
         return NULL;
     }
+
+    /* Preserve an untouched copy for the fallback substring heuristic.
+     * ezxml_parse_str mutates its input buffer in place. */
+    char *response_fallback = strdup(response);
 
     /* ezxml_parse_str modifies the buffer in place, and the returned
      * tree references it, so keep `response` alive until we copy the
@@ -862,9 +1135,9 @@ static char *discover_event_service_url(const char *url, const char *username, c
 
     /* Fallback: the old substring heuristic, for responses that ezxml
      * can't parse (malformed XML from buggy firmware). */
-    if (!event_url) {
+    if (!event_url && response_fallback) {
         const char *events_ns = "http://www.onvif.org/ver10/events/wsdl";
-        const char *ns_pos = strstr(response, events_ns);
+        const char *ns_pos = strstr(response_fallback, events_ns);
         if (ns_pos) {
             const char *xaddr_open[]  = {"<tds:XAddr>", "<XAddr>", NULL};
             const char *xaddr_close[] = {"</tds:XAddr>", "</XAddr>", NULL};
@@ -882,6 +1155,8 @@ static char *discover_event_service_url(const char *url, const char *username, c
         }
     }
 
+    free(response_fallback);
+
     if (event_url) {
         log_info("ONVIF: Discovered event service endpoint");
     } else {
@@ -893,6 +1168,13 @@ static char *discover_event_service_url(const char *url, const char *username, c
 }
 
 // Find or create subscription for a camera
+static void release_subscription_reservation(int slot) {
+    pthread_mutex_lock(&subscription_mutex);
+    subscriptions[slot].reserved = false;
+    if (!subscriptions[slot].active) subscriptions[slot].camera_url[0] = '\0';
+    pthread_mutex_unlock(&subscription_mutex);
+}
+
 static onvif_subscription_t *get_subscription(const char *url, const char *username, const char *password) {
     pthread_mutex_lock(&subscription_mutex);
 
@@ -901,41 +1183,74 @@ static onvif_subscription_t *get_subscription(const char *url, const char *usern
         return NULL;
     }
 
+    int slot = -1;
     // Check if we already have a subscription for this URL
     for (int i = 0; i < subscription_count; i++) {
         if (strcmp(subscriptions[i].camera_url, url) == 0) {
             // Check if subscription is still valid
             time_t now;
             time(&now);
-            
+
             if (subscriptions[i].active && now < subscriptions[i].expiration_time) {
                 if (now >= subscriptions[i].renewal_time) {
-                    log_debug("Renewing ONVIF subscription for %s", url);
+                    log_debug("Renewing ONVIF subscription");
+                    subscriptions[i].reserved = true;
+                    pthread_mutex_unlock(&subscription_mutex);
                     if (!renew_subscription_locked(&subscriptions[i])) {
-                        log_warn("ONVIF subscription renewal failed for %s; recreating it", url);
+                        log_warn("ONVIF subscription renewal failed; recreating it");
                         unsubscribe_subscription_locked(&subscriptions[i]);
+                        pthread_mutex_lock(&subscription_mutex);
+                        slot = i;
                         break;
                     }
+                    pthread_mutex_lock(&subscription_mutex);
+                    subscriptions[i].reserved = false;
                 }
 
-                log_debug("Reusing existing ONVIF subscription for %s", url);
+                log_debug("Reusing existing ONVIF subscription");
                 pthread_mutex_unlock(&subscription_mutex);
                 return &subscriptions[i];
             } else if (!subscriptions[i].active) {
-                log_info("ONVIF subscription for %s is inactive, creating new one", url);
+                log_info("ONVIF subscription is inactive, creating new one");
+                subscriptions[i].reserved = true;
+                slot = i;
                 break;
             } else {
                 /* We missed the renewal window. Best-effort Unsubscribe avoids
                  * consuming another slot if the camera granted a longer lease
                  * than the timestamps indicated. */
-                log_info("ONVIF subscription for %s expired, replacing it", url);
+                log_info("ONVIF subscription expired, replacing it");
+                subscriptions[i].reserved = true;
+                pthread_mutex_unlock(&subscription_mutex);
                 unsubscribe_subscription_locked(&subscriptions[i]);
+                pthread_mutex_lock(&subscription_mutex);
+                slot = i;
                 break;
             }
         }
     }
 
-    log_info("Creating new ONVIF subscription for %s", url);
+    if (slot < 0) {
+        for (int i = 0; i < subscription_count; i++) {
+            if (!subscriptions[i].active && !subscriptions[i].reserved) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0 && subscription_count < MAX_SUBSCRIPTIONS)
+            slot = subscription_count++;
+        if (slot < 0) {
+            log_error("No space for new ONVIF subscription");
+            pthread_mutex_unlock(&subscription_mutex);
+            return NULL;
+        }
+        subscriptions[slot].reserved = true;
+        safe_strcpy(subscriptions[slot].camera_url, url,
+                    sizeof(subscriptions[slot].camera_url), 0);
+    }
+    pthread_mutex_unlock(&subscription_mutex);
+
+    log_info("Creating new ONVIF subscription");
 
     /* Tapo accepts a ten-minute lease but rejects both PT1H and an omitted
      * InitialTerminationTime with ter:InvalidArgVal (#567). */
@@ -951,11 +1266,21 @@ static onvif_subscription_t *get_subscription(const char *url, const char *usern
     char attempted_event_url[512] = {0};
 
     if (discovered_url) {
-        log_info("ONVIF: Sending CreatePullPointSubscription to discovered endpoint");
-        safe_strcpy(attempted_event_url, discovered_url,
-                    sizeof(attempted_event_url), 0);
-        response = send_onvif_request_to_url(discovered_url, username, password, request_body,
-                                              ONVIF_OPERATION_CREATE_PULLPOINT);
+        char discovered_ip[ONVIF_IP_HOST_SIZE];
+        if (subscription_address_matches_camera_host(url, discovered_url, NULL, discovered_ip)) {
+            size_t discovered_len = strlen(discovered_url);
+            if (discovered_len < sizeof(attempted_event_url)) {
+                log_info("ONVIF: Sending CreatePullPointSubscription to discovered endpoint");
+                safe_strcpy(attempted_event_url, discovered_url,
+                            sizeof(attempted_event_url), 0);
+                response = send_onvif_request_to_url(discovered_url, username, password, request_body,
+                                                     ONVIF_OPERATION_CREATE_PULLPOINT);
+            } else {
+                log_warn("ONVIF: Ignoring oversized discovered event endpoint");
+            }
+        } else {
+            log_warn("ONVIF: Ignoring discovered event endpoint outside the camera host");
+        }
         free(discovered_url);
     }
 
@@ -978,44 +1303,80 @@ static onvif_subscription_t *get_subscription(const char *url, const char *usern
             log_info("ONVIF: Trying fallback event endpoint: onvif/%s", fallback_services[i]);
             response = send_onvif_request(url, username, password, request_body,
                                           fallback_services[i], ONVIF_OPERATION_CREATE_PULLPOINT);
+            if (response)
+                safe_strcpy(attempted_event_url, fallback_url,
+                            sizeof(attempted_event_url), 0);
         }
     }
 
     if (!response) {
         log_error("Failed to create subscription on any endpoint");
-        pthread_mutex_unlock(&subscription_mutex);
+        release_subscription_reservation(slot);
         return NULL;
     }
 
-    char *subscription_address = extract_subscription_address(response);
+    char *subscription_address = NULL;
+    char *reference_parameters = NULL;
+    char *reference_namespaces = NULL;
+    bool parsed = extract_subscription_endpoint_reference(response, &subscription_address,
+                                                          &reference_parameters,
+                                                          &reference_namespaces);
     int lease_seconds = subscription_lease_seconds(response);
     free(response);
 
-    if (!subscription_address) {
-        log_error("Failed to extract subscription address");
-        pthread_mutex_unlock(&subscription_mutex);
+    if (!parsed) {
+        log_error("Failed to extract subscription endpoint reference");
+        release_subscription_reservation(slot);
         return NULL;
     }
 
-    // Find an empty slot or reuse an inactive one
-    int slot = -1;
-    for (int i = 0; i < subscription_count; i++) {
-        if (!subscriptions[i].active) {
-            slot = i;
-            break;
-        }
+    if (strlen(subscription_address) >= sizeof(subscriptions[0].subscription_address) ||
+        (reference_parameters && strlen(reference_parameters) >=
+         sizeof(subscriptions[0].reference_parameters)) ||
+        (reference_namespaces && strlen(reference_namespaces) >=
+         sizeof(subscriptions[0].reference_namespaces))) {
+        log_warn("ONVIF subscription endpoint reference exceeds local capacity; rejecting it");
+        free(subscription_address);
+        free(reference_parameters);
+        free(reference_namespaces);
+        release_subscription_reservation(slot);
+        return NULL;
     }
 
-    // If no empty slot found, add to the end if there's space
-    if (slot == -1 && subscription_count < MAX_SUBSCRIPTIONS) {
-        slot = subscription_count++;
+    char subscription_ip[ONVIF_IP_HOST_SIZE];
+    char *target = resolve_subscription_target(attempted_event_url, subscription_address);
+    bool authorized = target && subscription_address_matches_camera_host(
+        url, target, NULL, subscription_ip);
+    free(target);
+    if (!authorized) {
+        log_warn("Rejected ONVIF subscription endpoint with a different scheme/host or invalid port");
+        free(subscription_address);
+        free(reference_parameters);
+        free(reference_namespaces);
+        release_subscription_reservation(slot);
+        return NULL;
     }
+
+    pthread_mutex_lock(&subscription_mutex);
 
     // If we found a slot, use it
     if (slot >= 0) {
         /* An inactive slot can contain failure state and an old subscription
          * address. Start the replacement with a completely clean record. */
-        release_subscription_curl(&subscriptions[slot]);
+        pthread_mutex_t *slot_lock = subscription_lock(&subscriptions[slot]);
+        if (!slot_lock) {
+            free(subscription_address);
+            free(reference_parameters);
+            free(reference_namespaces);
+            subscriptions[slot].reserved = false;
+            pthread_mutex_unlock(&subscription_mutex);
+            return NULL;
+        }
+        pthread_mutex_lock(slot_lock);
+        if (subscriptions[slot].curl) {
+            curl_easy_cleanup(subscriptions[slot].curl);
+            subscriptions[slot].curl = NULL;
+        }
         memset(&subscriptions[slot], 0, sizeof(subscriptions[slot]));
 
         // Store camera URL, username, and password
@@ -1028,19 +1389,34 @@ static onvif_subscription_t *get_subscription(const char *url, const char *usern
         // Store subscription address
         safe_strcpy(subscriptions[slot].subscription_address, subscription_address, 
                 sizeof(subscriptions[slot].subscription_address), 0);
+        if (reference_parameters)
+            safe_strcpy(subscriptions[slot].reference_parameters, reference_parameters,
+                        sizeof(subscriptions[slot].reference_parameters), 0);
+        if (reference_namespaces)
+            safe_strcpy(subscriptions[slot].reference_namespaces, reference_namespaces,
+                        sizeof(subscriptions[slot].reference_namespaces), 0);
+        safe_strcpy(subscriptions[slot].service_url, attempted_event_url,
+                    sizeof(subscriptions[slot].service_url), 0);
+        safe_strcpy(subscriptions[slot].subscription_ip, subscription_ip,
+                    sizeof(subscriptions[slot].subscription_ip), 0);
         
         // Schedule renewal from the lease the camera actually granted.
         apply_subscription_lease(&subscriptions[slot], lease_seconds);
         subscriptions[slot].active = true;
+        pthread_mutex_unlock(slot_lock);
         
         log_info("Successfully created ONVIF subscription (lease: %d seconds)", lease_seconds);
         free(subscription_address);
+        free(reference_parameters);
+        free(reference_namespaces);
         pthread_mutex_unlock(&subscription_mutex);
         return &subscriptions[slot];
     }
 
     log_error("No space for new ONVIF subscription");
     free(subscription_address);
+    free(reference_parameters);
+    free(reference_namespaces);
     pthread_mutex_unlock(&subscription_mutex);
     return NULL;
 }
@@ -1062,12 +1438,14 @@ static void note_pull_failure(const char *camera_url) {
             subscription->first_pull_failure_time = now;
         }
         subscription->consecutive_pull_failures++;
+        char camera_id[sizeof(subscription->camera_url)];
+        onvif_camera_log_id(camera_url, camera_id, sizeof(camera_id));
 
         if (subscription->consecutive_pull_failures ==
             ONVIF_PULL_FAILURE_WARN_COUNT) {
             log_warn("ONVIF PullPoint for %s has failed %d consecutive pulls; "
                      "retaining the same subscription",
-                     camera_url, subscription->consecutive_pull_failures);
+                     camera_id, subscription->consecutive_pull_failures);
         }
 
         if (subscription->consecutive_pull_failures >=
@@ -1076,8 +1454,12 @@ static void note_pull_failure(const char *camera_url) {
                 ONVIF_PULL_FAILURE_REFRESH_SECONDS) {
             log_warn("ONVIF PullPoint for %s has not completed a pull for %d "
                      "seconds; unsubscribing before refresh",
-                     camera_url, ONVIF_PULL_FAILURE_REFRESH_SECONDS);
+                     camera_id, ONVIF_PULL_FAILURE_REFRESH_SECONDS);
+            subscription->reserved = true;
+            pthread_mutex_unlock(&subscription_mutex);
             unsubscribe_subscription_locked(subscription);
+            pthread_mutex_lock(&subscription_mutex);
+            subscription->reserved = false;
         }
         break;
     }
@@ -1092,8 +1474,10 @@ static void note_pull_success(const char *camera_url) {
 
         if (subscription->consecutive_pull_failures >=
             ONVIF_PULL_FAILURE_WARN_COUNT) {
+            char camera_id[sizeof(subscription->camera_url)];
+            onvif_camera_log_id(camera_url, camera_id, sizeof(camera_id));
             log_info("ONVIF PullPoint for %s recovered after %d failed pulls",
-                     camera_url, subscription->consecutive_pull_failures);
+                     camera_id, subscription->consecutive_pull_failures);
         }
         subscription->consecutive_pull_failures = 0;
         subscription->first_pull_failure_time = 0;
@@ -1151,6 +1535,10 @@ static const char *normalize_object_class(const char *raw) {
         ci_contains(raw, "person") || ci_contains(raw, "pedestrian")) {
         return "person";
     }
+    /* Handle motorized two-wheelers before broad bicycle/cycle matching. */
+    if (ci_contains(raw, "motorcycle") || ci_contains(raw, "motorbike")) {
+        return "vehicle";
+    }
     /* Check non-motorized before vehicle so "NonMotor" isn't caught by "motor". */
     if (ci_contains(raw, "nonmotor") || ci_contains(raw, "bicycle") ||
         ci_contains(raw, "bike") || ci_contains(raw, "cycle")) {
@@ -1173,6 +1561,24 @@ static const char *normalize_object_class(const char *raw) {
  * object class inside a Data element, returning the normalized class (or NULL).
  * Alongside ObjectType-style values, Tapo reports asserted class flags such as
  * Name="IsVehicle" Value="true" on TPSmartEventDetector topics (#567). */
+static bool is_recognized_class_flag_name(const char *name) {
+    if (!name) return false;
+    static const char *const flags[] = {
+        "Human", "People", "Person", "Pedestrian", "Vehicle", "Car",
+        "Motorcycle", "Motorbike", "NonMotor", "Bicycle", "Bike", "Cycle",
+        "Face", "Animal", "Dog", "Cat", "Pet",
+        "IsHuman", "IsPeople", "IsPerson", "IsPedestrian", "IsVehicle", "IsCar",
+        "IsMotorcycle", "IsMotorbike", "IsNonMotor", "IsBicycle", "IsBike",
+        "IsCycle", "IsFace", "IsAnimal", "IsDog", "IsCat", "IsPet",
+        "HumanDetect", "PeopleDetect", "PersonDetect", "VehicleDetect",
+        "CarDetect", "FaceDetect", "AnimalDetect", NULL
+    };
+    for (size_t i = 0; flags[i]; ++i) {
+        if (strcasecmp(name, flags[i]) == 0) return true;
+    }
+    return false;
+}
+
 static const char *find_object_class(ezxml_t node, bool in_data) {
     for (ezxml_t c = node ? node->child : NULL; c; c = c->ordered) {
         bool inside = in_data || strcmp(local_name(c), "Data") == 0;
@@ -1186,7 +1592,8 @@ static const char *find_object_class(ezxml_t node, bool in_data) {
             }
             const char *value = ezxml_attr(c, "Value");
             if (name && value &&
-                (strcasecmp(value, "true") == 0 || strcmp(value, "1") == 0)) {
+                (strcasecmp(value, "true") == 0 || strcmp(value, "1") == 0) &&
+                is_recognized_class_flag_name(name)) {
                 const char *cls = normalize_object_class(name);
                 if (cls) return cls;
             }
@@ -1212,16 +1619,30 @@ static bool value_is_true(const char *value) {
     return strcasecmp(value, "true") == 0 || strcmp(value, "1") == 0;
 }
 
+/* Ignore truthy metadata (for example Gain=1) in motion-topic Data sections. */
+static bool is_asserted_item_name(const char *name) {
+    if (!name) return false;
+    static const char *const state_names[] = {
+        "IsMotion", "Motion", "MotionAlarm", "State", "Active", "Detected", "IsActive",
+        "Person", "People", "Human", "Vehicle", "Car", "Bicycle", "Face", "Animal", NULL
+    };
+    for (size_t i = 0; state_names[i]; ++i) {
+        if (strcasecmp(name, state_names[i]) == 0) return true;
+    }
+    return is_recognized_class_flag_name(name);
+}
+
 /*
  * Return true if any SimpleItem beneath `node` that sits inside a Data
- * element has a truthy Value.  `in_data` tracks whether an ancestor was a
- * Data element — Source/Key sections also carry SimpleItems, but their
+ * element has a truthy event-state Value. `in_data` tracks whether an ancestor
+ * was a Data element — Source/Key sections also carry SimpleItems, but their
  * Values are configuration tokens (often literally "1"), not event state.
  */
 static bool data_has_asserted_item(ezxml_t node, bool in_data) {
     for (ezxml_t c = node ? node->child : NULL; c; c = c->ordered) {
         bool inside = in_data || strcmp(local_name(c), "Data") == 0;
         if (inside && strcmp(local_name(c), "SimpleItem") == 0 &&
+            is_asserted_item_name(ezxml_attr(c, "Name")) &&
             value_is_true(ezxml_attr(c, "Value"))) {
             return true;
         }
@@ -1262,6 +1683,61 @@ static bool xml_find_active_motion(ezxml_t node, char *label, size_t label_sz) {
     return any;
 }
 
+/* Some cameras send an unclosed Motion element. Keep that compatibility case
+ * without accepting a truthy Value from an unrelated field in the payload. */
+static bool malformed_motion_element_asserted(const char *response) {
+    for (const char *tag = strchr(response, '<'); tag; tag = strchr(tag + 1, '<')) {
+        const char *end = tag + 1;
+        while (*end && *end != '<' && *end != '>') end++;
+        const char *name = tag + 1;
+        const char *name_end = name;
+        while (name_end < end && *name_end != ' ' && *name_end != '\t' &&
+               *name_end != '\r' && *name_end != '\n' && *name_end != '/') {
+            name_end++;
+        }
+        const char *local = memchr(name, ':', (size_t)(name_end - name));
+        local = local ? local + 1 : name;
+        if (name_end - local != 6 || strncasecmp(local, "Motion", 6) != 0) continue;
+
+        const char *p = name_end;
+        while (p < end) {
+            while (p < end && isspace((unsigned char)*p)) p++;
+            if (p >= end || *p == '/' || *p == '>') break;
+
+            const char *attr_name = p;
+            while (p < end && !isspace((unsigned char)*p) && *p != '=' && *p != '/' && *p != '>') p++;
+            const char *attr_name_end = p;
+
+            while (p < end && isspace((unsigned char)*p)) p++;
+            if (p >= end || *p != '=') {
+                while (p < end && !isspace((unsigned char)*p) && *p != '>') p++;
+                continue;
+            }
+            p++; /* skip '=' */
+            while (p < end && isspace((unsigned char)*p)) p++;
+            if (p >= end || (*p != '"' && *p != '\'')) continue;
+
+            char quote = *p++;
+            const char *attr_val = p;
+            while (p < end && *p != quote) p++;
+            if (p >= end) break;
+            const char *attr_val_end = p;
+
+            if ((attr_name_end - attr_name) == 5 &&
+                strncasecmp(attr_name, "Value", 5) == 0) {
+                size_t vlen = (size_t)(attr_val_end - attr_val);
+                if ((vlen == 4 && strncasecmp(attr_val, "true", 4) == 0) ||
+                    (vlen == 1 && attr_val[0] == '1')) {
+                    return true;
+                }
+            }
+
+            p++; /* skip closing quote */
+        }
+    }
+    return false;
+}
+
 /*
  * Check for an ACTIVE motion event in a PullMessages response.
  *
@@ -1292,14 +1768,15 @@ static bool has_motion_event(const char *response, char *label, size_t label_sz)
     if (!copy) return false;
 
     ezxml_t xml = ezxml_parse_str(copy, strlen(copy));
-    if (!xml) {
-        /* Malformed XML from buggy firmware: fall back to substring matching,
-         * but at least require a truthy Value somewhere in the payload so a
-         * plain "motion ended" message doesn't trigger. */
+    const char *parse_error = xml ? ezxml_error(xml) : NULL;
+    if (!xml || (parse_error && parse_error[0] != '\0')) {
+        /* Malformed XML from buggy firmware: accept only an asserted Motion
+         * element, not an unrelated truthy metadata Value. */
         log_debug("ONVIF Detection: failed to parse PullMessages response, using fallback heuristic");
-        bool fallback =
-            (strstr(response, "Value=\"true\"") || strstr(response, "Value='true'") ||
-             strstr(response, "Value=\"1\"")    || strstr(response, "Value='1'"));
+        if (xml) {
+            ezxml_free(xml);
+        }
+        bool fallback = malformed_motion_element_asserted(response);
         if (fallback && label && label_sz > 0) safe_strcpy(label, "motion", label_sz, 0);
         free(copy);
         return fallback;
@@ -1317,12 +1794,17 @@ static bool has_motion_event(const char *response, char *label, size_t label_sz)
  * or placed on the general detection/event path. */
 static void store_lpr_notifications(const char *response, const char *stream_name) {
     if (!response || !stream_name || !stream_name[0]) return;
+    if (!ci_contains(response, "LicensePlate") && !ci_contains(response, "ANPR") &&
+        !ci_contains(response, "ALPR") && !ci_contains(response, "LPR")) return;
 
-    onvif_lpr_event_t events[16] = {0};
-    int count = onvif_parse_lpr_events(response, events,
-                                       sizeof(events) / sizeof(events[0]));
+    enum { MAX_LPR_EVENTS_PER_PULL = 100 };
+    const size_t events_size = MAX_LPR_EVENTS_PER_PULL * sizeof(onvif_lpr_event_t);
+    onvif_lpr_event_t *events = calloc(MAX_LPR_EVENTS_PER_PULL, sizeof(*events));
+    if (!events) return;
+    int count = onvif_parse_lpr_events(response, events, MAX_LPR_EVENTS_PER_PULL);
     if (count <= 0) {
-        secure_clear(events, sizeof(events));
+        secure_clear(events, events_size);
+        free(events);
         return;
     }
 
@@ -1332,7 +1814,8 @@ static void store_lpr_notifications(const char *response, const char *stream_nam
             log_warn("LPR reads are available but protected storage is disabled: "
                      "LIGHTNVR_LPR_MASTER_KEY_HEX is not configured");
         }
-        secure_clear(events, sizeof(events));
+        secure_clear(events, events_size);
+        free(events);
         return;
     }
 
@@ -1340,7 +1823,8 @@ static void store_lpr_notifications(const char *response, const char *stream_nam
     if (get_stream_config_by_name(stream_name, &stream) != 0 ||
         !stream.camera_uuid[0]) {
         log_warn("Cannot associate ONVIF LPR notifications with stream identity");
-        secure_clear(events, sizeof(events));
+        secure_clear(events, events_size);
+        free(events);
         return;
     }
 
@@ -1372,7 +1856,8 @@ static void store_lpr_notifications(const char *response, const char *stream_nam
         secure_clear(&input, sizeof(input));
         secure_clear(read_uuid, sizeof(read_uuid));
     }
-    secure_clear(events, sizeof(events));
+    secure_clear(events, events_size);
+    free(events);
 }
 
 /**
@@ -1506,12 +1991,15 @@ int detect_motion_onvif(const char *onvif_url, const char *username, const char 
         log_debug("ONVIF Detection: Using camera with authentication");
     }
 
-    log_debug("ONVIF Detection: Starting detection with URL: %s", onvif_url);
+    log_debug("ONVIF Detection: Starting detection");
     log_debug("ONVIF Detection: Stream name: %s", stream_name);
 
+    pthread_mutex_t *camera_lock = camera_lock_for_url(onvif_url);
+    pthread_mutex_lock(camera_lock);
     onvif_subscription_t *subscription = get_subscription(onvif_url, username, password);
     if (!subscription) {
-        log_error("Failed to get subscription for %s", onvif_url);
+        pthread_mutex_unlock(camera_lock);
+        log_error("Failed to get subscription");
         return -1;
     }
 
@@ -1528,19 +2016,21 @@ int detect_motion_onvif(const char *onvif_url, const char *username, const char 
     // when the motion window started, not when inference + DB write finished.
     time_t event_timestamp = time(NULL);
 
-    // Use the same origin check and relative-path handling as Renew/Unsubscribe.
+    // Use the same camera-host check and relative-path handling as Renew/Unsubscribe.
     bool transport_dropped = false;
     char *response = send_subscription_request(subscription, request_body,
                                                ONVIF_OPERATION_PULL_MESSAGES,
-                                               &transport_dropped);
+                                               &transport_dropped, onvif_url);
 
     if (!response) {
         if (!transport_dropped) log_error("Failed to pull messages from subscription");
         note_pull_failure(onvif_url);
+        pthread_mutex_unlock(camera_lock);
         return transport_dropped ? ONVIF_DETECT_RETRY : -1;
     }
 
     note_pull_success(onvif_url);
+    pthread_mutex_unlock(camera_lock);
 
     // Check for motion events, capturing the object class (person/vehicle/…)
     // when the camera reports a smart detection rather than plain motion.
@@ -1598,7 +2088,7 @@ int detect_motion_onvif(const char *onvif_url, const char *username, const char 
             log_warn("No stream name provided, skipping database storage");
         }
     } else {
-        log_debug("ONVIF Detection: No motion detected for %s", stream_name);
+        log_debug("ONVIF Detection: No asserted motion event for %s", stream_name);
         result->count = 0;
 
         // Notify motion recording that motion has ended

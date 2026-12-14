@@ -6,8 +6,8 @@ ARG SQLITE_AUTOCONF_VERSION=3540100
 ARG SQLITE_TARBALL_SHA256=926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e
 ARG LIBUV_VERSION=1.53.0
 ARG LIBUV_TARBALL_SHA256=279f3f67a24bb9921fe999ca6cd5e332fade8d515873ef9ba054b70e70a31d9e
-ARG LLHTTP_VERSION=9.4.3
-ARG LLHTTP_TARBALL_SHA256=1eb813c7437b31a87496a1cd3ed79f00746720f5e7e29c79b42c02cb69f36c39
+ARG LLHTTP_VERSION=9.4.4
+ARG LLHTTP_TARBALL_SHA256=5600adb1498f82a9c719b8eb19310021737388e0d92362a6d47be532710d3c96
 ARG NODE_MAJOR=26
 ARG DEB_BUILD=false
 
@@ -22,7 +22,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Keep ARMv7 development packages in a native target sysroot. Installing them
 # into the amd64 builder through Debian multiarch makes sid builds fail whenever
 # the two architectures publish a Multi-Arch: same package at different times.
-RUN if [ "$TARGETARCH/$TARGETVARIANT" = "arm/v7" ]; then \
+RUN mkdir -p /opt/sysroot-export && \
+    if [ "$TARGETARCH/$TARGETVARIANT" = "arm/v7" ]; then \
       apt-get update && \
       apt-get install -y --no-install-recommends \
         systemd-standalone-sysusers ca-certificates && \
@@ -38,6 +39,11 @@ RUN if [ "$TARGETARCH/$TARGETVARIANT" = "arm/v7" ]; then \
         apt-get install -y --no-install-recommends \
           libuv1-dev libsqlite3-dev libllhttp-dev sqlite3; \
       fi && \
+      for d in usr lib lib32 lib64 etc; do \
+        if [ -e "/$d" ]; then cp -a "/$d" /opt/sysroot-export/; fi; \
+      done && \
+      mkdir -p /opt/sysroot-export/var/lib && \
+      cp -a /var/lib/dpkg /opt/sysroot-export/var/lib/ && \
       rm -rf /var/lib/apt/lists/*; \
     fi
 
@@ -60,7 +66,7 @@ ARG TARGETVARIANT
 # Set non-interactive mode
 ENV DEBIAN_FRONTEND=noninteractive
 
-COPY --from=target-sysroot / /opt/target-sysroot/
+COPY --from=target-sysroot /opt/sysroot-export/ /opt/target-sysroot/
 
 # Install build dependencies including Node.js and target FFmpeg dev libraries.
 # Node.js comes from NodeSource so every Debian suite uses the Node 26 LTS
@@ -149,6 +155,7 @@ RUN if [ "$DEB_BUILD" = "true" ]; then \
     fi
 
 # Build upstream SQLite (skipped for .deb builds which use system libsqlite3)
+# Use Debian's SQLite SONAME so the runtime can load either compatible library.
 RUN if [ "$DEB_BUILD" != "true" ]; then \
     cd /tmp && \
     wget -q "https://www.sqlite.org/${SQLITE_YEAR}/sqlite-autoconf-${SQLITE_AUTOCONF_VERSION}.tar.gz" && \
@@ -160,7 +167,8 @@ RUN if [ "$DEB_BUILD" != "true" ]; then \
     else \
       CONFIGURE_TARGET=""; \
     fi && \
-    ./configure $CONFIGURE_TARGET --prefix=/usr --libdir=/usr/lib --disable-static && \
+    ./configure $CONFIGURE_TARGET --prefix=/usr --libdir=/usr/lib \
+      --disable-static --soname=legacy && \
     make -j"$(nproc)" && \
     make install && \
     if [ "$TARGETARCH/$TARGETVARIANT" = "arm/v7" ]; then \
@@ -204,9 +212,9 @@ RUN if [ "$DEB_BUILD" != "true" ]; then \
     else \
       TARGET_CC=cc; \
     fi && \
-    "$TARGET_CC" -fPIC -I/tmp/llhttp -c /tmp/llhttp/llhttp.c -o /tmp/llhttp/llhttp.o && \
-    "$TARGET_CC" -fPIC -I/tmp/llhttp -c /tmp/llhttp/api.c -o /tmp/llhttp/api.o && \
-    "$TARGET_CC" -fPIC -I/tmp/llhttp -c /tmp/llhttp/http.c -o /tmp/llhttp/http.o && \
+    "$TARGET_CC" -O2 -fPIC -I/tmp/llhttp -c /tmp/llhttp/llhttp.c -o /tmp/llhttp/llhttp.o && \
+    "$TARGET_CC" -O2 -fPIC -I/tmp/llhttp -c /tmp/llhttp/api.c -o /tmp/llhttp/api.o && \
+    "$TARGET_CC" -O2 -fPIC -I/tmp/llhttp -c /tmp/llhttp/http.c -o /tmp/llhttp/http.o && \
     "$TARGET_CC" -shared -Wl,-soname,libllhttp.so.9 -o /usr/lib/libllhttp.so.${LLHTTP_VERSION} /tmp/llhttp/llhttp.o /tmp/llhttp/api.o /tmp/llhttp/http.o && \
     ln -sf /usr/lib/libllhttp.so.${LLHTTP_VERSION} /usr/lib/libllhttp.so.9 && \
     ln -sf /usr/lib/libllhttp.so.${LLHTTP_VERSION} /usr/lib/libllhttp.so && \
@@ -255,7 +263,7 @@ ARG GIT_COMMIT
 RUN mkdir -p /usr/lib/pkgconfig && \
     case "$TARGETARCH/$TARGETVARIANT" in \
         amd64/) LIB_DIR="/usr/lib/x86_64-linux-gnu"; MBEDTLS_PACKAGE=libmbedtls-dev ;; \
-        arm64/) LIB_DIR="/usr/lib/aarch64-linux-gnu"; MBEDTLS_PACKAGE=libmbedtls-dev ;; \
+        arm64/*) LIB_DIR="/usr/lib/aarch64-linux-gnu"; MBEDTLS_PACKAGE=libmbedtls-dev ;; \
         arm/v7) LIB_DIR="/usr/lib/arm-linux-gnueabihf"; MBEDTLS_PACKAGE=libmbedtls-dev; \
                 DPKG_ADMINDIR="--admindir=/opt/target-sysroot/var/lib/dpkg" ;; \
         *) echo "Unsupported target architecture: $TARGETARCH/$TARGETVARIANT"; exit 1 ;; \
@@ -267,14 +275,15 @@ RUN mkdir -p /usr/lib/pkgconfig && \
     chmod 644 /usr/lib/pkgconfig/mbedtls.pc /usr/lib/pkgconfig/mbedcrypto.pc /usr/lib/pkgconfig/mbedx509.pc
 
 # Build go2rtc from the opensensor/go2rtc dev submodule, including AlexxIT/dev.
-# Go 1.26 is installed from Debian sid packages
+# GOTOOLCHAIN=auto selects the patched Go toolchain declared in the fork's go.mod.
 RUN mkdir -p /bin /etc/lightnvr/go2rtc && \
     # Build go2rtc from local submodule (already copied by COPY . .)
     cd /opt/go2rtc && \
+    GOTOOLCHAIN=auto go version && \
     GOTOOLCHAIN=auto go mod tidy && \
     case "$TARGETARCH/$TARGETVARIANT" in \
       amd64/) GOARCH=amd64; GOARM= ;; \
-      arm64/) GOARCH=arm64; GOARM= ;; \
+      arm64/*) GOARCH=arm64; GOARM= ;; \
       arm/v7) GOARCH=arm; GOARM=7 ;; \
       *) echo "Unsupported target architecture: $TARGETARCH/$TARGETVARIANT"; exit 1 ;; \
     esac && \
@@ -333,7 +342,7 @@ RUN mkdir -p /etc/lightnvr /var/lib/lightnvr/data /var/log/lightnvr /var/run/lig
     # Determine architecture-specific pkgconfig path
     case "$TARGETARCH/$TARGETVARIANT" in \
         amd64/) PKG_CONFIG_ARCH_PATH="/usr/lib/x86_64-linux-gnu/pkgconfig"; PKG_CONFIG_SYSROOT=""; TOOLCHAIN_FILE="" ;; \
-        arm64/) PKG_CONFIG_ARCH_PATH="/usr/lib/aarch64-linux-gnu/pkgconfig"; PKG_CONFIG_SYSROOT=""; TOOLCHAIN_FILE="" ;; \
+        arm64/*) PKG_CONFIG_ARCH_PATH="/usr/lib/aarch64-linux-gnu/pkgconfig"; PKG_CONFIG_SYSROOT=""; TOOLCHAIN_FILE="" ;; \
         arm/v7) PKG_CONFIG_ARCH_PATH="/opt/target-sysroot/usr/lib/arm-linux-gnueabihf/pkgconfig"; \
                 PKG_CONFIG_SYSROOT="/opt/target-sysroot"; \
                 TOOLCHAIN_FILE="/opt/cmake/toolchains/armv7-linux-gnueabihf.cmake" ;; \
@@ -400,7 +409,6 @@ ARG SENTRY_RELEASE
 ENV SENTRY_RELEASE=${SENTRY_RELEASE}
 
 ARG DEBIAN_SUITE
-ARG SQLITE_YEAR
 ARG SQLITE_AUTOCONF_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -412,7 +420,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libcurl4t64 libmbedtls21 libmbedcrypto16 procps curl ca-certificates \
     libmosquitto1 \
-    libyaml-0-2 tzdata && \
+    libyaml-0-2 tzdata sqlite3 && \
     rm -rf /var/lib/apt/lists/*
 
 # Create directory structure
@@ -435,15 +443,43 @@ RUN dpkg -i /tmp/brotli-security.deb && ldconfig \
 COPY --from=builder /bin/lightnvr /bin/lightnvr
 COPY --from=builder /bin/lightnvr-ffmpeg-guard /bin/lightnvr-ffmpeg-guard
 COPY --from=builder /bin/go2rtc /bin/go2rtc
-COPY --from=builder /usr/bin/sqlite3 /usr/bin/sqlite3
 COPY --from=builder /usr/lib/libuv.so* /usr/lib/
 COPY --from=builder /usr/lib/libllhttp.so* /usr/lib/
 
-# Copy latest upstream SQLite shared library built in the builder stage
-COPY --from=builder /usr/lib/libsqlite3.so* /usr/lib/
-
 # Copy SOD libraries (use /usr/lib/ consistently; on usrmerge systems /lib → /usr/lib)
 COPY --from=builder /usr/lib/libsod.so* /usr/lib/
+
+# Keep Debian's CLI and library together when it meets the bundled SQLite version.
+# Each CLI embeds SQLite, so install both upstream artifacts on older suites.
+ARG DEB_BUILD
+RUN --mount=type=bind,from=builder,source=/usr/lib,target=/mnt/builder-lib \
+    --mount=type=bind,from=builder,source=/usr/bin/sqlite3,target=/mnt/builder-sqlite3 \
+    set -eu; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) multiarch=x86_64-linux-gnu ;; \
+      arm64) multiarch=aarch64-linux-gnu ;; \
+      armhf) multiarch=arm-linux-gnueabihf ;; \
+      *) echo "Unsupported runtime architecture" >&2; exit 1 ;; \
+    esac; \
+    test "$(dpkg-query -W -f='${Version}' sqlite3)" = "$(dpkg-query -W -f='${Version}' libsqlite3-0)"; \
+    expected_sqlite="$(/usr/bin/sqlite3 :memory: 'SELECT sqlite_version();')"; \
+    expected_library="$(readlink -f "/usr/lib/$multiarch/libsqlite3.so.0")"; \
+    bundled_sqlite="$((SQLITE_AUTOCONF_VERSION / 1000000)).$(((SQLITE_AUTOCONF_VERSION / 10000) % 100)).$(((SQLITE_AUTOCONF_VERSION / 100) % 100))"; \
+    if [ "$DEB_BUILD" != "true" ] && dpkg --compare-versions "$expected_sqlite" lt "$bundled_sqlite"; then \
+      expected_sqlite="$bundled_sqlite"; \
+      expected_library="/usr/lib/$multiarch/libsqlite3.so.$bundled_sqlite"; \
+      install -m 644 /mnt/builder-lib/libsqlite3.so.0 "$expected_library"; \
+      install -m 755 /mnt/builder-sqlite3 /usr/local/bin/sqlite3; \
+      ldconfig; \
+    fi; \
+    actual_sqlite="$(sqlite3 :memory: 'SELECT sqlite_version();')"; \
+    sqlite_library="$(ldd /bin/lightnvr | awk '$1 == "libsqlite3.so.0" {print $3}')"; \
+    test -n "$sqlite_library"; \
+    actual_library="$(readlink -f "$sqlite_library")"; \
+    echo "SQLite CLI: $actual_sqlite (expected $expected_sqlite)"; \
+    echo "LightNVR SQLite library: $actual_library (expected $expected_library)"; \
+    test "$actual_sqlite" = "$expected_sqlite"; \
+    test "$actual_library" = "$expected_library"
 
 # Copy web assets (copy CONTENTS of dist into /var/lib/lightnvr/www)
 COPY --from=builder /opt/web/dist/ /var/lib/lightnvr/www/

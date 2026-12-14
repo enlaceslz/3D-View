@@ -75,14 +75,6 @@ unsafe extern "C" {
         deferred_action: deferred_action_handle_t,
         callback: deferred_response_callback_t,
     ) -> ::core::ffi::c_int;
-    unsafe fn _log_message_ctx(
-        level: log_level_t,
-        component: *const ::core::ffi::c_char,
-        stream: *const ::core::ffi::c_char,
-        format: *const ::core::ffi::c_char,
-        ...
-    );
-    unsafe fn ensure_dir(path: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
     unsafe fn libuv_serve_file(
         conn: *mut libuv_connection_t,
         path: *const ::core::ffi::c_char,
@@ -94,6 +86,14 @@ unsafe extern "C" {
         response: *const http_response_t,
         action: write_complete_action_t,
     ) -> ::core::ffi::c_int;
+    unsafe fn _log_message_ctx(
+        level: log_level_t,
+        component: *const ::core::ffi::c_char,
+        stream: *const ::core::ffi::c_char,
+        format: *const ::core::ffi::c_char,
+        ...
+    );
+    unsafe fn ensure_dir(path: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
     unsafe fn get_recording_metadata_by_id(
         id: uint64_t,
         metadata: *mut recording_metadata_t,
@@ -422,6 +422,10 @@ pub struct config_t {
     pub go2rtc_api_port: ::core::ffi::c_int,
     pub go2rtc_rtsp_port: ::core::ffi::c_int,
     pub go2rtc_force_native_hls: bool,
+    pub go2rtc_direct_playback: bool,
+    pub go2rtc_direct_playback_demo: bool,
+    pub go2rtc_playback_http_port: ::core::ffi::c_int,
+    pub go2rtc_playback_rtsp_port: ::core::ffi::c_int,
     pub go2rtc_proxy_max_inflight: ::core::ffi::c_int,
     pub go2rtc_webrtc_enabled: bool,
     pub go2rtc_webrtc_listen_port: ::core::ffi::c_int,
@@ -487,6 +491,7 @@ pub struct http_request_t {
     pub headers: [http_header_t; 50],
     pub num_headers: ::core::ffi::c_int,
     pub client_ip: [::core::ffi::c_char; 64],
+    pub is_tls: bool,
     pub request_id: [::core::ffi::c_char; 65],
     pub user_data: *mut ::core::ffi::c_void,
 }
@@ -563,9 +568,11 @@ pub struct libuv_connection {
     pub settings: llhttp_settings_t,
     pub request: http_request_t,
     pub response: http_response_t,
-    pub body_offset: size_t,
-    pub body_present: bool,
+    pub body_capacity: size_t,
+    pub unread_bytes: size_t,
     pub server: *mut libuv_server_t,
+    pub server_next: *mut libuv_connection,
+    pub server_prev: *mut libuv_connection,
     pub tls_session: *mut ::core::ffi::c_void,
     pub headers_complete: bool,
     pub message_complete: bool,
@@ -574,6 +581,7 @@ pub struct libuv_connection {
     pub keep_alive: bool,
     pub requests_handled: ::core::ffi::c_int,
     pub async_response_pending: bool,
+    pub file_serve_refs: ::core::ffi::c_uint,
     pub handler_on_worker: bool,
     pub close_completed: bool,
     pub go2rtc_websocket: *mut ::core::ffi::c_void,
@@ -600,16 +608,21 @@ pub struct libuv_server {
     pub listener: uv_tcp_t,
     pub stop_async: uv_async_t,
     pub config: http_server_config_t,
-    pub running: bool,
+    pub running: atomic_bool,
     pub owns_loop: bool,
-    pub shutting_down: bool,
+    pub shutting_down: atomic_bool,
     pub handlers: *mut C2Rust_Unnamed,
     pub handler_count: ::core::ffi::c_int,
     pub handler_capacity: ::core::ffi::c_int,
     pub tls_ctx: *mut ::core::ffi::c_void,
     pub thread: uv_thread_t,
-    pub thread_running: bool,
+    pub thread_running: atomic_bool,
+    pub thread_joinable: atomic_bool,
+    pub init_close_pending: ::core::ffi::c_uint,
+    pub connections: *mut libuv_connection,
+    pub destroy_pending: bool,
 }
+pub type atomic_bool = bool;
 pub type uv_thread_t = pthread_t;
 #[derive(Copy, Clone)]
 #[repr(C)]

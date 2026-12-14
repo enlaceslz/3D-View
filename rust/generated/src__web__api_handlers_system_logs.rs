@@ -310,6 +310,10 @@ pub struct config_t {
     pub go2rtc_api_port: ::core::ffi::c_int,
     pub go2rtc_rtsp_port: ::core::ffi::c_int,
     pub go2rtc_force_native_hls: bool,
+    pub go2rtc_direct_playback: bool,
+    pub go2rtc_direct_playback_demo: bool,
+    pub go2rtc_playback_http_port: ::core::ffi::c_int,
+    pub go2rtc_playback_rtsp_port: ::core::ffi::c_int,
     pub go2rtc_proxy_max_inflight: ::core::ffi::c_int,
     pub go2rtc_webrtc_enabled: bool,
     pub go2rtc_webrtc_listen_port: ::core::ffi::c_int,
@@ -375,6 +379,7 @@ pub struct http_request_t {
     pub headers: [http_header_t; 50],
     pub num_headers: ::core::ffi::c_int,
     pub client_ip: [::core::ffi::c_char; 64],
+    pub is_tls: bool,
     pub request_id: [::core::ffi::c_char; 65],
     pub user_data: *mut ::core::ffi::c_void,
 }

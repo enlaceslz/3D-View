@@ -76,14 +76,14 @@ for(const width of [390,1440]) {
    await page.mouse.click(segment.x+segment.width/3,segment.y+segment.height/2,{button:'right'});
    expect(await video.evaluate(v=>(v as HTMLVideoElement).currentTime)).toBeCloseTo(30,0);
    // Continuing from the end frame advances naturally when the user presses Play.
+   if(width===390)await page.locator('#timeline-options-toggle').click();
+   await page.locator('#timeline-player-options').getByRole('button',{name:'4×',exact:true}).click();
+   if(width===390)await page.locator('#timeline-options-toggle').click();
    await page.locator('#play-button').click();
    await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).currentSrc)).toContain('/1001?');
    await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).paused)).toBe(false);
-   // paused flips as soon as play() is requested; the player seeks to the cursor once the
-   // new segment's metadata loads, so only jump near its end after playback is under way.
-   await expect.poll(()=>video.evaluate(v=>{const e=v as HTMLVideoElement;return e.readyState>=2&&e.currentTime>0;})).toBe(true);
-   await video.evaluate(v=>{(v as HTMLVideoElement).currentTime=29.8;});
-   await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).currentSrc)).toContain('/1002?');
+   // Let the middle recording finish at 4× through the native ended event.
+   await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).currentSrc),{timeout:20000}).toContain('/1002?');
    await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).paused)).toBe(false);
    await page.locator('#play-button').click();
    await expect(page.getByText('No recording at that time. Moved to the nearest available footage.',{exact:true})).toBeHidden();
@@ -156,16 +156,27 @@ test('scoped busy-day investigation and interrupted footage remain usable after 
   await expect(page.getByRole('checkbox',{name:'B',exact:true})).toHaveCount(0);
   await page.locator('.investigation-play-button').click();
   await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).paused)).toBe(false);
+  await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  // Record completed native seeks so ordinary playback cannot satisfy these checks.
+  await video.evaluate(v=>{
+   v.addEventListener('seeked',()=>v.setAttribute('data-contract-seek-time',String((v as HTMLVideoElement).currentTime)));
+  });
+  const lastSeekTime=async()=>Number(await video.getAttribute('data-contract-seek-time'));
   const shared=page.locator('.investigation-scrubber');
-  await shared.focus();await shared.press('ArrowRight');
+  await shared.focus();
+  const beforeKeyboardSeek=await video.evaluate(v=>(v as HTMLVideoElement).currentTime);
+  await shared.press('ArrowRight');
+  await expect.poll(lastSeekTime).toBeGreaterThan(beforeKeyboardSeek+0.15);
   await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).paused)).toBe(false);
   const slider=page.locator('.investigation-player-controls input[type="range"]');
   await slider.scrollIntoViewIfNeeded();const rect=(await slider.boundingBox())!,y=rect.y+rect.height/2;
+  await video.evaluate(v=>v.removeAttribute('data-contract-seek-time'));
+  const beforeTouchSeek=await video.evaluate(v=>(v as HTMLVideoElement).currentTime);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/3,y,id:1}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:rect.x+rect.width/2,y,id:1}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).paused)).toBe(false);
-  await expect.poll(()=>video.evaluate(v=>(v as HTMLVideoElement).currentTime)).toBeGreaterThan(10);
+  await expect.poll(lastSeekTime).toBeGreaterThan(Math.max(beforeTouchSeek+0.25,10));
   await page.locator('.investigation-play-button').click();
   await page.setViewportSize({width:844,height:390});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

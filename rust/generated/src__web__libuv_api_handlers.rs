@@ -88,6 +88,7 @@ unsafe extern "C" {
     unsafe fn handle_ptz_get_presets(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_ptz_goto_preset(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_ptz_set_preset(req: *const http_request_t, res: *mut http_response_t);
+    unsafe fn handle_ptz_remove_preset(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_ptz_capabilities(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_imaging_get_settings(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_imaging_put_settings(req: *const http_request_t, res: *mut http_response_t);
@@ -214,6 +215,14 @@ unsafe extern "C" {
     unsafe fn handle_auth_login_totp(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_get_ice_servers(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_go2rtc_proxy(req: *const http_request_t, res: *mut http_response_t);
+    unsafe fn handle_go2rtc_direct_playback_lease(
+        req: *const http_request_t,
+        res: *mut http_response_t,
+    );
+    unsafe fn handle_go2rtc_direct_playback_streams(
+        req: *const http_request_t,
+        res: *mut http_response_t,
+    );
     unsafe fn handle_internal_media_lease(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_get_setup_status(req: *const http_request_t, res: *mut http_response_t);
     unsafe fn handle_post_setup_complete(req: *const http_request_t, res: *mut http_response_t);
@@ -468,6 +477,7 @@ pub struct http_request_t {
     pub headers: [http_header_t; 50],
     pub num_headers: ::core::ffi::c_int,
     pub client_ip: [::core::ffi::c_char; 64],
+    pub is_tls: bool,
     pub request_id: [::core::ffi::c_char; 65],
     pub user_data: *mut ::core::ffi::c_void,
 }
@@ -1228,6 +1238,15 @@ pub unsafe extern "C" fn register_all_libuv_handlers(
         b"PUT\0".as_ptr() as *const ::core::ffi::c_char,
         Some(
             handle_ptz_set_preset
+                as unsafe extern "C" fn(*const http_request_t, *mut http_response_t) -> (),
+        ),
+    );
+    http_server_register_handler(
+        server,
+        b"/api/streams/#/ptz/delete-preset\0".as_ptr() as *const ::core::ffi::c_char,
+        b"POST\0".as_ptr() as *const ::core::ffi::c_char,
+        Some(
+            handle_ptz_remove_preset
                 as unsafe extern "C" fn(*const http_request_t, *mut http_response_t) -> (),
         ),
     );
@@ -2700,10 +2719,37 @@ pub unsafe extern "C" fn register_all_libuv_handlers(
     );
     http_server_register_handler(
         server,
+        b"/api/live/direct-playback/streams\0".as_ptr() as *const ::core::ffi::c_char,
+        b"GET\0".as_ptr() as *const ::core::ffi::c_char,
+        Some(
+            handle_go2rtc_direct_playback_streams
+                as unsafe extern "C" fn(*const http_request_t, *mut http_response_t) -> (),
+        ),
+    );
+    http_server_register_handler(
+        server,
+        b"/api/live/direct-playback/lease\0".as_ptr() as *const ::core::ffi::c_char,
+        b"POST\0".as_ptr() as *const ::core::ffi::c_char,
+        Some(
+            handle_go2rtc_direct_playback_lease
+                as unsafe extern "C" fn(*const http_request_t, *mut http_response_t) -> (),
+        ),
+    );
+    http_server_register_handler(
+        server,
         b"/api/internal/media-lease\0".as_ptr() as *const ::core::ffi::c_char,
         b"GET\0".as_ptr() as *const ::core::ffi::c_char,
         Some(
             handle_internal_media_lease
+                as unsafe extern "C" fn(*const http_request_t, *mut http_response_t) -> (),
+        ),
+    );
+    http_server_register_handler(
+        server,
+        b"/go2rtc/*\0".as_ptr() as *const ::core::ffi::c_char,
+        b"OPTIONS\0".as_ptr() as *const ::core::ffi::c_char,
+        Some(
+            handle_go2rtc_proxy
                 as unsafe extern "C" fn(*const http_request_t, *mut http_response_t) -> (),
         ),
     );

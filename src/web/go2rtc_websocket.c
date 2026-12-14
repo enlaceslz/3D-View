@@ -17,10 +17,15 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+#include <mbedtls/sha1.h>
+#include <mbedtls/base64.h>
 
 #include "web/go2rtc_websocket.h"
+#include "web/go2rtc_media_policy.h"
 #include "web/httpd_utils.h"
 #include "web/libuv_connection.h"
+#define LOG_COMPONENT "go2rtcWebSocket"
+#include "core/logger.h"
 
 #define WS_BUFFER_SIZE (64 * 1024)
 #define WS_HEADER_LIMIT 8192
@@ -77,6 +82,145 @@ static bool header_token(const char *value, const char *token) {
     return false;
 }
 
+static bool upstream_header_value(const char *headers, const char *name,
+                                  const char *value, bool token_list) {
+    const char *line = strstr(headers, "\r\n");
+    if (!line) return false;
+    line += 2;
+    size_t name_len = strlen(name);
+    while (*line && strncmp(line, "\r\n", 2) != 0) {
+        const char *end = strstr(line, "\r\n");
+        if (!end) return false;
+        if ((size_t)(end - line) > name_len && line[name_len] == ':' &&
+            strncasecmp(line, name, name_len) == 0) {
+            const char *field = line + name_len + 1;
+            while (field < end && (*field == ' ' || *field == '\t')) field++;
+            if (token_list) {
+                while (field < end) {
+                    const char *next = memchr(field, ',', (size_t)(end - field));
+                    if (!next) next = end;
+                    const char *trimmed = next;
+                    while (trimmed > field && (trimmed[-1] == ' ' || trimmed[-1] == '\t')) trimmed--;
+                    if ((size_t)(trimmed - field) == strlen(value) &&
+                        strncasecmp(field, value, strlen(value)) == 0) return true;
+                    field = next < end ? next + 1 : end;
+                    while (field < end && (*field == ' ' || *field == '\t')) field++;
+                }
+            } else {
+                const char *value_end = end;
+                while (value_end > field && (value_end[-1] == ' ' || value_end[-1] == '\t')) value_end--;
+                if ((size_t)(value_end - field) == strlen(value) &&
+                    memcmp(field, value, strlen(value)) == 0) return true;
+            }
+        }
+        line = end + 2;
+    }
+    return false;
+}
+
+static bool upstream_accept_matches(const websocket_proxy_t *proxy) {
+    const char *key = single_header(&proxy->conn->request, "Sec-WebSocket-Key");
+    if (!key) return false;
+    char source[64];
+    int length = snprintf(source, sizeof(source), "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key);
+    if (length < 0 || (size_t)length >= sizeof(source)) return false;
+    unsigned char digest[20];
+    if (mbedtls_sha1((const unsigned char *)source, (size_t)length, digest) != 0) return false;
+    unsigned char encoded[32];
+    size_t encoded_len = 0;
+    if (mbedtls_base64_encode(encoded, sizeof(encoded), &encoded_len, digest, sizeof(digest)) != 0) return false;
+    encoded[encoded_len] = '\0';
+    return upstream_header_value(proxy->headers, "Sec-WebSocket-Accept", (const char *)encoded, false);
+}
+
+/* Origin and Host carry authorities, not paths or user credentials. Keep the
+ * bracketed IPv6 literal intact when finding an optional port. */
+static bool parse_authority(const char *value, const char **host, size_t *host_len,
+                            unsigned short *port, bool *has_port) {
+    if (!value || !*value) return false;
+    const char *end = value + strlen(value);
+    for (const char *p = value; p < end; p++) {
+        unsigned char c = (unsigned char)*p;
+        if (c <= ' ' || c == 127 || strchr("/@?#\\%", c)) return false;
+    }
+
+    const char *port_start = NULL;
+    if (*value == '[') {
+        const char *closing = strchr(value, ']');
+        if (!closing || closing == value + 1 ||
+            memchr(value + 1, '[', (size_t)(closing - value - 1))) return false;
+        *host_len = (size_t)(closing + 1 - value);
+        if (closing + 1 < end) {
+            if (closing[1] != ':') return false;
+            port_start = closing + 2;
+        }
+    } else {
+        if (strchr(value, '[') || strchr(value, ']')) return false;
+        const char *colon = strchr(value, ':');
+        *host_len = colon ? (size_t)(colon - value) : (size_t)(end - value);
+        if (colon) port_start = colon + 1;
+    }
+    if (!*host_len) return false;
+    *host = value;
+    *has_port = port_start != NULL;
+    *port = 0;
+    if (!port_start) return true;
+    if (port_start == end || (size_t)(end - port_start) > 5) return false;
+    unsigned number = 0;
+    for (const char *p = port_start; p < end; p++) {
+        if (!isdigit((unsigned char)*p)) return false;
+        number = number * 10 + (unsigned)(*p - '0');
+        if (number > 65535) return false;
+    }
+    if (!number) return false;
+    *port = (unsigned short)number;
+    return true;
+}
+
+static bool origin_matches_host(const char *origin, const char *host, const char *request_scheme) {
+    const char *authority;
+    unsigned short origin_default_port;
+    unsigned short host_default_port;
+    bool req_https;
+
+    if (!request_scheme) return false;
+    if (strcasecmp(request_scheme, "https") == 0) {
+        req_https = true;
+        host_default_port = 443;
+    } else if (strcasecmp(request_scheme, "http") == 0) {
+        req_https = false;
+        host_default_port = 80;
+    } else {
+        return false;
+    }
+
+    if (strncasecmp(origin, "http://", 7) == 0) {
+        if (req_https) return false;
+        authority = origin + 7;
+        origin_default_port = 80;
+    } else if (strncasecmp(origin, "https://", 8) == 0) {
+        if (!req_https) return false;
+        authority = origin + 8;
+        origin_default_port = 443;
+    } else {
+        return false;
+    }
+
+    const char *origin_name = NULL, *host_name = NULL;
+    size_t origin_len = 0, host_len = 0;
+    unsigned short origin_port = 0, host_port = 0;
+    bool origin_has_port = false, host_has_port = false;
+    if (!parse_authority(authority, &origin_name, &origin_len, &origin_port, &origin_has_port) ||
+        !parse_authority(host, &host_name, &host_len, &host_port, &host_has_port)) return false;
+
+    unsigned short origin_effective_port = origin_has_port ? origin_port : origin_default_port;
+    unsigned short host_effective_port = host_has_port ? host_port : host_default_port;
+
+    return origin_len == host_len &&
+           strncasecmp(origin_name, host_name, origin_len) == 0 &&
+           origin_effective_port == host_effective_port;
+}
+
 bool go2rtc_websocket_validate(const http_request_t *req, http_response_t *res) {
     const char *key = single_header(req, "Sec-WebSocket-Key");
     const char *version = single_header(req, "Sec-WebSocket-Version");
@@ -94,12 +238,15 @@ bool go2rtc_websocket_validate(const http_request_t *req, http_response_t *res) 
     // omit it. Reject duplicate Origin/Host headers and cross-site cookies.
     const char *origin = single_header(req, "Origin");
     const char *host = single_header(req, "Host");
+    const char *request_scheme = req->is_tls ? "https" : "http";
+    if (httpd_peer_is_trusted_proxy(req)) {
+        const char *forwarded_scheme = single_header(req, "X-Forwarded-Proto");
+        if (forwarded_scheme) request_scheme = forwarded_scheme;
+    }
     int origin_count = 0;
     for (int i = 0; i < req->num_headers; i++)
         if (strcasecmp(req->headers[i].name, "Origin") == 0) origin_count++;
-    const char *authority = origin && strncmp(origin, "http://", 7) == 0 ? origin + 7 :
-                            origin && strncmp(origin, "https://", 8) == 0 ? origin + 8 : NULL;
-    if (!host || origin_count > 1 || (origin && (!authority || strcasecmp(authority, host) != 0))) {
+    if (!host || origin_count > 1 || (origin && !origin_matches_host(origin, host, request_scheme))) {
         http_response_set_json_error(res, 403, "WebSocket origin denied");
         return false;
     }
@@ -126,6 +273,7 @@ static void close_proxy(websocket_proxy_t *proxy) {
         libuv_connection_t *conn = proxy->conn;
         proxy->conn = NULL;
         conn->go2rtc_websocket = NULL;
+        conn->async_response_pending = false;
         libuv_connection_close(conn);
     }
     uv_read_stop((uv_stream_t *)&proxy->upstream);
@@ -134,16 +282,20 @@ static void close_proxy(websocket_proxy_t *proxy) {
     uv_close((uv_handle_t *)&proxy->timeout, handle_closed);
 }
 
-static void fail_proxy(websocket_proxy_t *proxy) {
+static void fail_proxy_with_error(websocket_proxy_t *proxy, const char *message) {
     if (!proxy->upgraded && proxy->conn && !proxy->closing) {
         libuv_connection_t *conn = proxy->conn;
         proxy->conn = NULL;
         conn->go2rtc_websocket = NULL;
         conn->async_response_pending = false;
-        http_response_set_json_error(&conn->response, 502, "go2rtc WebSocket unavailable");
+        http_response_set_json_error(&conn->response, 502, message);
         libuv_send_response_ex(conn, &conn->response, WRITE_ACTION_CLOSE);
     }
     close_proxy(proxy);
+}
+
+static void fail_proxy(websocket_proxy_t *proxy) {
+    fail_proxy_with_error(proxy, "go2rtc WebSocket unavailable");
 }
 
 /* The client side may be TLS; route its I/O through the connection's
@@ -245,8 +397,20 @@ static void upstream_read(uv_stream_t *stream, ssize_t count, const uv_buf_t *bu
             return;
         }
         if (strncmp(proxy->headers, "HTTP/1.1 101 ", 13) != 0 ||
-            !strcasestr(proxy->headers, "\r\nX-LightNVR-Media-Policy: 1\r\n")) {
+            !upstream_header_value(proxy->headers, "Upgrade", "websocket", true) ||
+            !upstream_header_value(proxy->headers, "Connection", "Upgrade", true)) {
             fail_proxy(proxy);
+            free(buf->base);
+            return;
+        }
+        if (!upstream_accept_matches(proxy)) {
+            fail_proxy(proxy);
+            free(buf->base);
+            return;
+        }
+        if (!strcasestr(proxy->headers, "\r\nX-LightNVR-Media-Policy: 1\r\n")) {
+            log_warn("%s (WebSocket upgrade)", GO2RTC_MEDIA_POLICY_ERROR);
+            fail_proxy_with_error(proxy, GO2RTC_MEDIA_POLICY_ERROR);
             free(buf->base);
             return;
         }
@@ -313,6 +477,7 @@ void go2rtc_websocket_start(libuv_connection_t *conn, const char *url, const cha
     if (uv_timer_init(conn->server->loop, &proxy->timeout) < 0) {
         proxy->closing = true;
         uv_close((uv_handle_t *)&proxy->upstream, handle_closed);
+        conn->async_response_pending = false;
         libuv_connection_close(conn);
         return;
     }
@@ -332,6 +497,7 @@ void go2rtc_websocket_disconnected(libuv_connection_t *conn) {
     websocket_proxy_t *proxy = conn->go2rtc_websocket;
     if (!proxy) return;
     conn->go2rtc_websocket = NULL;
+    conn->async_response_pending = false;
     proxy->conn = NULL;
     close_proxy(proxy);
 }

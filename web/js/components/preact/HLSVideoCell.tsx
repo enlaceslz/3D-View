@@ -4,7 +4,7 @@ import { refreshStream } from '../../api/mediaLifecycle.ts';
  * A self-contained component for displaying an HLS video stream
  */
 
-import { useState, useEffect, useRef } from 'preact/hooks';
+import { useState, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { DetectionOverlay, drawDetectionsOnCanvas } from './DetectionOverlay.tsx';
 import { SnapshotButton } from './SnapshotManager.tsx';
 import { ManualRecordingButton } from './ManualRecordingButton.tsx';
@@ -13,7 +13,7 @@ import { showStatusMessage } from './ToastContainer.tsx';
 import { PTZControls } from './PTZControls.tsx';
 import { DayNightControl } from './DayNightControl.tsx';
 import { ConfirmDialog } from './UI.tsx';
-import { getGo2rtcBaseUrl, isGo2rtcAvailable, isGo2rtcEnabled, isForceNativeHls } from '../../utils/settings-utils.ts';
+import { getGo2rtcPlaybackUrl, isGo2rtcAvailable, isGo2rtcEnabled, isForceNativeHls } from '../../utils/settings-utils.ts';
 import { formatFilenameTimestamp } from '../../utils/date-utils.ts';
 import { forceNavigation } from '../../utils/navigation-utils.ts';
 import { formatUtils } from './recordings/formatUtils.ts';
@@ -34,6 +34,9 @@ import { MobileTileContextMenu, useMobileTileGestures } from './MobileTileGestur
 import { TileAudioButton } from './TileAudioButton.tsx';
 import { FisheyeEptzCanvas } from './FisheyeEptzCanvas.tsx';
 import { isEptzEnabled } from '../../utils/eptz-config.ts';
+import { useLastFrame } from './live/useLastFrame.ts';
+import { lastFrameOverlayBackground } from './live/lastFrame.ts';
+import { LastFrameBackdrop, LastFrameCaption } from './live/LastFrameFallback.tsx';
 import type { DetectionOverlayHandle } from './DetectionOverlay.tsx';
 import type {
   HlsMode,
@@ -41,6 +44,7 @@ import type {
   VendorFullscreenDocument,
 } from '../../types/live-transport.ts';
 import Hls from 'hls.js';
+import type { LoaderContext } from 'hls.js';
 import { clickOnActivationKey } from '../../utils/a11y.ts';
 
 /**
@@ -60,6 +64,7 @@ export function HLSVideoCell({
   showControls = true,
   globalShowDetections = true,
   alwaysFullscreenOnTap = false,
+  showLastImage = true,
   onRequestReorder,
   mobileGesturesDisabled = false,
   audioDisabled = false,
@@ -84,6 +89,52 @@ export function HLSVideoCell({
   const [privacyActive, setPrivacyActive] = useState(!!stream.privacy_mode);
   const [isTogglingEnabled, setIsTogglingEnabled] = useState(false);
   const canControlPrivacy = stream.can_control_privacy !== false;
+  const privacyResumeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const hadPrivacyFocusRef = useRef(false);
+  const previousFocusedElementRef = useRef<HTMLElement | null>(null);
+  const tileContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (privacyActive) {
+      const focused = document.activeElement;
+      const container = tileContainerRef.current;
+      const focusedInTile = focused instanceof Node && !!container?.contains(focused);
+      if (!focusedInTile && focused !== document.body) {
+        hadPrivacyFocusRef.current = false;
+        previousFocusedElementRef.current = null;
+        return;
+      }
+
+      if (!hadPrivacyFocusRef.current) {
+        previousFocusedElementRef.current = focused instanceof HTMLElement && focused !== document.body
+          ? focused : null;
+      }
+      privacyResumeButtonRef.current?.focus();
+      hadPrivacyFocusRef.current = true;
+      return;
+    }
+
+    if (!hadPrivacyFocusRef.current) return;
+    if (document.activeElement !== privacyResumeButtonRef.current &&
+        document.activeElement !== document.body) {
+      hadPrivacyFocusRef.current = false;
+      previousFocusedElementRef.current = null;
+      return;
+    }
+
+    hadPrivacyFocusRef.current = false;
+    const previous = previousFocusedElementRef.current;
+    if (previous && previous.isConnected) {
+      previous.focus();
+    } else {
+      tileContainerRef.current?.focus();
+    }
+    previousFocusedElementRef.current = null;
+  }, [privacyActive]);
+
+  useEffect(() => {
+    setPrivacyActive(!!stream.privacy_mode);
+  }, [streamId, stream.name, stream.privacy_mode]);
 
   // HLS source state: 'go2rtc' (go2rtc's dynamic HLS), 'native' (lightNVR FFmpeg-based HLS), or 'failed'
   // Default to native lightNVR HLS (reliable, always running when streaming enabled)
@@ -91,6 +142,13 @@ export function HLSVideoCell({
   const [hlsMode, setHlsMode] = useState<HlsMode>(() => {
     return stream && stream.go2rtc_hls_available ? 'go2rtc' : 'native';
   });
+
+  // Reset transport mode when stream identity changes.
+  // This avoids carrying over fallback mode between different streams while
+  // preserving runtime fallback decisions within the same stream instance.
+  useEffect(() => {
+    setHlsMode(stream && stream.go2rtc_hls_available ? 'go2rtc' : 'native');
+  }, [streamId, stream?.name, stream?.go2rtc_hls_available]);
 
   // PTZ controls state
   const [showPTZControls, setShowPTZControls] = useState(false);
@@ -113,16 +171,37 @@ export function HLSVideoCell({
   const hlsUrlRef = useRef<string | null>(null);        // Master manifest URL — stored for session-expiry recovery
   const prevStatusRef = useRef(stream.status); // Track previous stream status for transition detection
   const cellAbortRef = useRef<AbortController | null>(null);     // Cancels a queued/in-flight gated preflight on unmount
+  const audioEnabledRef = useRef(false);
+  const audioPlayRequestTokenRef = useRef(0); // Guards against stale play() rejection mutating newer audio/player state
+  const manualPlayRequestTokenRef = useRef(0); // Guards the play overlay across retries and stream changes
+  // Last known image behind the error overlay (#974). Declared before the
+  // effects below so its unmount cleanup runs first.
+  const lastFrame = useLastFrame({ streamName: stream.name, videoRef, hasError: !!error, enabled: showLastImage });
   const handleMobileAudioToggle = () => {
     if (audioDisabled) return;
-    const nextEnabled = !audioEnabled;
+    const nextEnabled = !audioEnabledRef.current;
+    audioEnabledRef.current = nextEnabled;
+    const requestToken = ++audioPlayRequestTokenRef.current;
     setAudioEnabled(nextEnabled);
-    if (videoRef.current) {
-      videoRef.current.muted = !nextEnabled;
-      if (nextEnabled) videoRef.current.play().catch(() => {
-        if (videoRef.current) videoRef.current.muted = true;
-        setAudioEnabled(false);
-      });
+    const videoEl = videoRef.current;
+    if (videoEl) {
+      videoEl.muted = !nextEnabled;
+      if (nextEnabled) {
+        videoEl.play().catch(() => {
+          // Only rollback if this rejection still matches the latest request
+          // and the same video element is still active.
+          if (
+            requestToken !== audioPlayRequestTokenRef.current ||
+            videoRef.current !== videoEl ||
+            !audioEnabledRef.current
+          ) {
+            return;
+          }
+          videoEl.muted = true;
+          audioEnabledRef.current = false;
+          setAudioEnabled(false);
+        });
+      }
     }
     if (nextEnabled) {
       window.dispatchEvent(new CustomEvent('lightnvr:tile-audio-enabled', {
@@ -142,6 +221,8 @@ export function HLSVideoCell({
 
   useEffect(() => {
     if (!audioDisabled) return;
+    audioPlayRequestTokenRef.current++;
+    audioEnabledRef.current = false;
     setAudioEnabled(false);
     if (videoRef.current) videoRef.current.muted = true;
   }, [audioDisabled]);
@@ -169,6 +250,14 @@ export function HLSVideoCell({
 
   // Initialize HLS player when component mounts or retry is triggered
   useEffect(() => {
+    if (privacyActive) {
+      console.log(`[HLS ${stream?.name ?? 'unknown'}] Skipping init - privacy mode active`);
+      setIsPlaying(false);
+      setIsLoading(false);
+      setError(null);
+      return;
+    }
+
     if (!stream || !stream.name) {
       console.warn(`[HLS] Skipping init - no stream data`);
       return;
@@ -185,14 +274,30 @@ export function HLSVideoCell({
 
     // Store event listener references for cleanup (native HLS case)
     let nativeLoadedHandler: (() => void) | null = null;
+    let nativePlayingHandler: (() => void) | null = null;
     let nativeErrorHandler: (() => void) | null = null;
+    let playbackProgressCleanup: (() => void) | null = null;
 
     // Async initialization function - MUST be defined before doInit to avoid TDZ errors
     const initHls = async () => {
-      let hlsStreamUrl;
+      let hlsStreamUrl: string;
       let usingGo2rtc = false;
       // Recovery callbacks also run for the force-native branch below.
       let go2rtcEnabled = false;
+      // Direct-playback lease for the current go2rtc session. Tracked outside
+      // the manifest URL so HTTP requests authenticate with a header instead
+      // of leaking the lease into URLs (browser history, proxy logs). The
+      // hls.js loader and the manifest preflight read this at request time,
+      // so a lease refreshed during recovery is picked up automatically.
+      let playbackLease: string | null = null;
+
+      const go2rtcManifestUrl = async () => {
+        const query = new URLSearchParams({ src: effectiveName, mp4: 'flac' });
+        if (audioDisabled) query.set('video', '');
+        const playback = await getGo2rtcPlaybackUrl('stream.m3u8', query, cellAbortRef.current?.signal);
+        playbackLease = playback.lease;
+        return playback.url.toString();
+      };
 
       // Check if force native HLS is enabled in settings.
       // When enabled, always use lightNVR's native FFmpeg-based HLS regardless of go2rtc state.
@@ -225,24 +330,8 @@ export function HLSVideoCell({
         if (!isMounted) return;
 
         if (go2rtcReady) {
-          // Get go2rtc base URL for HLS streaming
-          let go2rtcBaseUrl;
-          try {
-            go2rtcBaseUrl = await getGo2rtcBaseUrl();
-            console.log(`Using go2rtc base URL for HLS: ${go2rtcBaseUrl}`);
-          } catch (err) {
-            console.warn('Failed to get go2rtc URL from settings, using origin proxy:', err);
-            go2rtcBaseUrl = `${window.location.origin}/go2rtc`;
-          }
-
-          if (!isMounted) return;
-
-          // Build the HLS stream URL using go2rtc's dynamic HLS endpoint
-          // Using &mp4=flac for best codec compatibility (H264/H265 + AAC/PCMA/PCMU/PCM)
-          hlsStreamUrl = `${go2rtcBaseUrl}/api/stream.m3u8?src=${encodeURIComponent(effectiveName)}&mp4=flac${audioDisabled ? '&video' : ''}`;
+          hlsStreamUrl = await go2rtcManifestUrl();
           usingGo2rtc = true;
-          console.log(`[HLS ${stream.name}] Using go2rtc HLS: ${hlsStreamUrl}`);
-          console.log(`[HLS ${stream.name}] go2rtc base URL: ${go2rtcBaseUrl}`);
 
           if (!isMounted) return;
         } else if (go2rtcEnabled) {
@@ -275,6 +364,7 @@ export function HLSVideoCell({
       // (go2rtc sessions expire after 5 s of inactivity; reloading the master
       // manifest creates a fresh session instead of retrying the stale one).
       hlsUrlRef.current = hlsStreamUrl;
+      let corsPreflightSucceeded = false;
 
       // Preflight the manifest through the shared connection gate before
       // spinning up a player. go2rtc holds this request open while it dials
@@ -286,17 +376,27 @@ export function HLSVideoCell({
       // hls.js, whose own retry policy handles them.
       try {
         const preflight = await streamConnectionGate.run(
-          (signal) => fetch(hlsStreamUrl, { signal }),
+          async (signal) => {
+            const headers: Record<string, string> = playbackLease
+              ? { Authorization: `Bearer ${playbackLease}` }
+              : {};
+            const response = await fetch(hlsStreamUrl, { signal, headers });
+            // fetch resolves at headers; keep the gate slot and timeout until
+            // the manifest or error response body has finished arriving.
+            const bodyText = await response.text();
+            return { ok: response.ok, status: response.status, bodyText };
+          },
           {
             priority: priorityForStreamStatus(stream.status),
             signal: cellAbortRef.current ? cellAbortRef.current.signal : undefined
           }
         );
+        // A successful cross-origin fetch proves the endpoint permits anonymous CORS.
+        corsPreflightSucceeded = true;
         if (!preflight.ok) {
-          const bodyText = await preflight.text().catch(() => '');
-          const isSourceUnreachable = /dial tcp|no route to host|connection refused|connect:/i.test(bodyText);
+          const isSourceUnreachable = /dial tcp|no route to host|connection refused|connect:/i.test(preflight.bodyText);
           if (isSourceUnreachable) {
-            console.error(`[HLS ${stream.name}] Manifest preflight: source unreachable (${preflight.status}): ${bodyText}`);
+            console.error(`[HLS ${stream.name}] Manifest preflight: source unreachable (${preflight.status}): ${preflight.bodyText}`);
             if (isMounted) {
               setError(t('live.cannotConnectToSource'));
               setIsLoading(false);
@@ -326,8 +426,8 @@ export function HLSVideoCell({
         console.log(`Using HLS.js for stream ${stream.name} (mode: ${usingGo2rtc ? 'go2rtc' : 'native'})`);
 
         // Shared low-memory budget: keep only a small forward buffer and zero back-buffer.
-        // backBufferLength: 0 is the single biggest win — HLS.js default keeps decoded
-        // frames forever for seeking, which multiplies by stream count and crashes the tab.
+        // backBufferLength: 0 removes played media from the buffer as playback advances,
+        // which helps reduce memory pressure across many concurrent streams.
         const sharedMemoryConfig = {
           maxBufferLength: 4,        // seconds of forward buffer (default: 30)
           maxMaxBufferLength: 8,     // hard ceiling (default: 600)
@@ -339,9 +439,34 @@ export function HLSVideoCell({
         };
 
         // go2rtc mode: low-latency live source, keep latency tight
-        // Native mode: FFmpeg file-based segments, slightly more tolerant retry settings
+        // Native mode: FFmpeg file-based segments, slightly more tolerant retry settings.
+        const directRequest = (source: string) => {
+          const url = new URL(source, window.location.href);
+          if (url.origin !== window.location.origin || !url.pathname.startsWith('/go2rtc-playback/api/')) {
+            return null;
+          }
+          // The fork includes the session lease in child playlist and segment
+          // URLs for clients such as native HLS. Send it in the header instead.
+          const lease = url.searchParams.get('lease') ?? playbackLease;
+          if (!lease) return null;
+          url.searchParams.delete('lease');
+          return { url, authorization: `Bearer ${lease}` };
+        };
         const hlsConfig = usingGo2rtc ? {
           ...sharedMemoryConfig,
+          fetchSetup: (context: LoaderContext, initParams: RequestInit) => {
+            const request = directRequest(context.url);
+            if (!request) return new Request(context.url, initParams);
+            const headers = new Headers(initParams.headers);
+            headers.set('Authorization', request.authorization);
+            return new Request(request.url, { ...initParams, headers });
+          },
+          xhrSetup: (xhr: XMLHttpRequest, url: string) => {
+            const request = directRequest(url);
+            if (!request) return;
+            xhr.open('GET', request.url, true);
+            xhr.setRequestHeader('Authorization', request.authorization);
+          },
           liveSyncDurationCount: 2,
           liveMaxLatencyDurationCount: 6,
           liveDurationInfinity: true,
@@ -366,30 +491,59 @@ export function HLSVideoCell({
         hls.loadSource(hlsStreamUrl);
         hls.attachMedia(videoRef.current!);
 
+        const playbackVideo = videoRef.current!;
+        let lastPlaybackTime = playbackVideo.currentTime;
+        let playbackStopSequence = 0;
+        const handlePlaybackProgress = () => {
+          if (!isMounted) return;
+          const currentTime = playbackVideo.currentTime;
+          if (recoveringRef.current && currentTime > lastPlaybackTime && !playbackVideo.paused && !playbackVideo.ended) {
+            console.log(`[HLS ${stream.name}] Recovery successful - playback progressed`);
+            recoveringRef.current = false;
+            fatalErrorCountRef.current = 0;
+          }
+          lastPlaybackTime = currentTime;
+        };
+        const handlePlaying = () => {
+          if (isMounted) setIsPlaying(true);
+        };
+        const handlePlaybackStopped = () => {
+          playbackStopSequence++;
+          if (isMounted) setIsPlaying(false);
+        };
+        playbackVideo.addEventListener('timeupdate', handlePlaybackProgress);
+        playbackVideo.addEventListener('playing', handlePlaying);
+        playbackVideo.addEventListener('pause', handlePlaybackStopped);
+        playbackVideo.addEventListener('ended', handlePlaybackStopped);
+        playbackProgressCleanup = () => {
+          playbackVideo.removeEventListener('timeupdate', handlePlaybackProgress);
+          playbackVideo.removeEventListener('playing', handlePlaying);
+          playbackVideo.removeEventListener('pause', handlePlaybackStopped);
+          playbackVideo.removeEventListener('ended', handlePlaybackStopped);
+        };
+
         hls.on(Hls.Events.MANIFEST_PARSED, function() {
           if (!isMounted) return;
           if (!recoveringRef.current) {
             fatalErrorCountRef.current = 0;
           }
           setIsLoading(false);
-          setIsPlaying(true);
-
           if (videoRef.current) {
-            videoRef.current.play().catch(error => {
-              console.warn('Auto-play prevented:', error);
-            });
+            const stopSequenceAtPlay = playbackStopSequence;
+            videoRef.current.play()
+              .then(() => {
+                if (!isMounted || playbackStopSequence !== stopSequenceAtPlay) return;
+                setIsPlaying(true);
+              })
+              .catch(error => {
+                if (!isMounted) return;
+                setIsPlaying(false);
+                console.warn('Auto-play prevented:', error);
+              });
           }
         });
 
-        // Reset fatal error counter after successful fragment buffering (real recovery signal)
-        hls.on(Hls.Events.FRAG_BUFFERED, function() {
-          if (!isMounted) return;
-          if (recoveringRef.current) {
-            console.log(`[HLS ${stream.name}] Recovery successful - fragment buffered`);
-            recoveringRef.current = false;
-            fatalErrorCountRef.current = 0;
-          }
-        });
+        // FRAG_BUFFERED only confirms append-to-buffer; recovery reset now happens on playback progress.
 
         hls.on(Hls.Events.ERROR, function(event, data) {
           if (!isMounted) return;
@@ -410,6 +564,7 @@ export function HLSVideoCell({
             // Exhausted recovery attempts - give up
             console.error(`[HLS ${stream.name}] Exhausted ${MAX_RECOVERY} recovery attempts`);
             recoveringRef.current = false;
+            lastFrame.capture(); // before destroy() detaches the video (#974)
             if (hlsPlayerRef.current) {
               hlsPlayerRef.current.destroy();
               hlsPlayerRef.current = null;
@@ -437,16 +592,34 @@ export function HLSVideoCell({
 
           if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
             console.warn(`[HLS ${stream.name}] Network error recovery attempt ${attemptNum}/${MAX_RECOVERY}`);
-            setTimeout(() => {
+            setTimeout(async () => {
               if (isMounted && hlsPlayerRef.current) {
-                if (usingGo2rtc && hlsUrlRef.current) {
+                const isManifestLoadFailure =
+                  data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR ||
+                  data.details === Hls.ErrorDetails.MANIFEST_LOAD_TIMEOUT;
+
+                if ((usingGo2rtc || isManifestLoadFailure) && hlsUrlRef.current) {
                   // go2rtc sessions expire after 5 s of inactivity. Simply
                   // calling startLoad() retries the same (now-expired) session
                   // ID and keeps 404-ing. Re-fetching the master manifest via
                   // loadSource() creates a brand-new go2rtc session.
-                  console.log(`[HLS ${stream.name}] Reloading master manifest to create fresh go2rtc session`);
-                  hlsPlayerRef.current.loadSource(hlsUrlRef.current);
-                  hlsPlayerRef.current.startLoad();
+                  // For native HLS, manifest load failures/timeouts can also
+                  // require reloading the source URL before startLoad().
+                  console.log(`[HLS ${stream.name}] Reloading master manifest for network recovery`);
+                  const player = hlsPlayerRef.current;
+                  try {
+                    const manifest = usingGo2rtc ? await go2rtcManifestUrl() : hlsUrlRef.current;
+                    if (!isMounted || hlsPlayerRef.current !== player) return;
+                    hlsUrlRef.current = manifest;
+                    player.loadSource(manifest);
+                    player.startLoad();
+                  } catch {
+                    if (!isMounted || hlsPlayerRef.current !== player) return;
+                    recoveringRef.current = false;
+                    setError(t('live.go2rtcHlsFailedRetry'));
+                    setIsLoading(false);
+                    setIsPlaying(false);
+                  }
                 } else {
                   hlsPlayerRef.current.startLoad();
                 }
@@ -456,6 +629,7 @@ export function HLSVideoCell({
             console.warn(`[HLS ${stream.name}] Media error recovery attempt ${attemptNum}/${MAX_RECOVERY}`);
             setTimeout(() => {
               if (isMounted && hlsPlayerRef.current) {
+                lastFrame.capture(); // capture before recoverMediaError() detaches/reattaches media
                 hlsPlayerRef.current.recoverMediaError();
               }
             }, delay);
@@ -463,6 +637,7 @@ export function HLSVideoCell({
             // Unrecoverable error type - destroy immediately
             console.error(`[HLS ${stream.name}] Unrecoverable error type`);
             recoveringRef.current = false;
+            lastFrame.capture(); // before destroy() detaches the video (#974)
             if (hlsPlayerRef.current) {
               hlsPlayerRef.current.destroy();
               hlsPlayerRef.current = null;
@@ -479,15 +654,30 @@ export function HLSVideoCell({
             }
           }
         });
+
       }
       // Check if HLS is supported natively (Safari)
       else if (videoRef.current!.canPlayType('application/vnd.apple.mpegurl')) {
         console.log(`Using native HLS support for stream ${stream.name}`);
         // Native HLS support (Safari)
+        // Request CORS media only after the endpoint has passed the fetch preflight.
+        // Otherwise keep playback available even if snapshots cannot be exported.
+        videoRef.current!.crossOrigin = corsPreflightSucceeded ? 'anonymous' : null;
+        // Native HLS cannot send headers, so a direct-playback lease rides in the query.
+        if (playbackLease) {
+          const url = new URL(hlsStreamUrl);
+          url.searchParams.set('lease', playbackLease);
+          hlsStreamUrl = url.toString();
+        }
         videoRef.current!.src = hlsStreamUrl;
 
         // Store handlers for cleanup
         nativeLoadedHandler = function() {
+          if (!isMounted) return;
+          setIsLoading(false);
+        };
+
+        nativePlayingHandler = function() {
           if (!isMounted) return;
           setIsLoading(false);
           setIsPlaying(true);
@@ -513,6 +703,7 @@ export function HLSVideoCell({
         };
 
         videoRef.current!.addEventListener('loadedmetadata', nativeLoadedHandler);
+        videoRef.current!.addEventListener('playing', nativePlayingHandler);
         videoRef.current!.addEventListener('error', nativeErrorHandler);
       } else {
         // Fallback for truly unsupported browsers
@@ -539,8 +730,17 @@ export function HLSVideoCell({
       console.log(`[HLS ${stream.name}] Initializing HLS player...`);
       setIsLoading(true);
       setError(null);
+      setIsPlaying(false);
 
-      await initHls();
+      try {
+        await initHls();
+      } catch (err) {
+        if (!isMounted) return;
+        console.error(`[HLS ${stream.name}] Failed to initialize player:`, err);
+        setError(err instanceof Error ? err.message : 'Failed to initialize video stream');
+        setIsLoading(false);
+        setIsPlaying(false);
+      }
     };
 
     // Connection concurrency is bounded by the shared stream connection gate
@@ -549,9 +749,14 @@ export function HLSVideoCell({
     doInit();
 
     // Cleanup function
+    const videoEl = videoRef.current;
+
     return () => {
       console.log(`[HLS ${stream.name}] Cleaning up HLS player`);
+      audioPlayRequestTokenRef.current++;
+      manualPlayRequestTokenRef.current++;
       isMounted = false;
+      playbackProgressCleanup?.();
 
       // Cancel any queued/in-flight gated preflight
       if (cellAbortRef.current) {
@@ -567,40 +772,45 @@ export function HLSVideoCell({
 
       // Destroy HLS.js instance
       recoveringRef.current = false;
+      fatalErrorCountRef.current = 0;
       if (hlsPlayerRef.current) {
         hlsPlayerRef.current.destroy();
         hlsPlayerRef.current = null;
       }
 
       // Remove native HLS event listeners (Safari)
-      if (videoRef.current) {
+      if (videoEl) {
         if (nativeLoadedHandler) {
-          videoRef.current.removeEventListener('loadedmetadata', nativeLoadedHandler);
+          videoEl.removeEventListener('loadedmetadata', nativeLoadedHandler);
           nativeLoadedHandler = null;
         }
+        if (nativePlayingHandler) {
+          videoEl.removeEventListener('playing', nativePlayingHandler);
+          nativePlayingHandler = null;
+        }
         if (nativeErrorHandler) {
-          videoRef.current.removeEventListener('error', nativeErrorHandler);
+          videoEl.removeEventListener('error', nativeErrorHandler);
           nativeErrorHandler = null;
         }
 
         // Reset video element
-        videoRef.current.pause();
-        videoRef.current.removeAttribute('src');
-        videoRef.current.load();
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.load();
       }
     };
     // Note: depend on stream?.name (not the stream object) so the periodic
     // /api/streams status refetch doesn't tear down healthy players when it
     // produces new object identities every poll cycle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream?.name, retryCount, hlsMode, useSubStream, audioDisabled, t]);
+  }, [stream?.name, retryCount, hlsMode, useSubStream, audioDisabled, privacyActive, t]);
 
   // Auto-retry when stream status transitions back to 'Running' while the
   // error overlay is visible (e.g. camera came back online after an outage).
   useEffect(() => {
     const prev = prevStatusRef.current;
     prevStatusRef.current = stream.status;
-    if (error && stream.status === 'Running' && prev !== 'Running') {
+    if (!privacyActive && error && stream.status === 'Running' && prev !== 'Running') {
       console.log(`[HLS ${stream.name}] Status changed to Running — auto-retrying after error`);
       fatalErrorCountRef.current = 0;
       recoveringRef.current = false;
@@ -609,7 +819,7 @@ export function HLSVideoCell({
       setIsPlaying(false);
       setRetryCount(c => c + 1);
     }
-  }, [stream.status, error]);
+  }, [stream.status, error, privacyActive]);
 
   // Retry only this browser player. Shared-source refresh is reserved for the
   // explicitly labelled force-refresh control (#457).
@@ -640,13 +850,49 @@ export function HLSVideoCell({
   };
 
   const handleForceRefresh = async () => {
+    const generationAtStart = privacyRequestGenerationRef.current;
+    const streamNameAtStart = stream.name;
+    const streamIdAtStart = streamId;
+
     await refreshStreamRegistration();
+
+    if (
+      privacyRequestGenerationRef.current !== generationAtStart ||
+      streamIdentityRef.current !== streamNameAtStart ||
+      stream.name !== streamNameAtStart ||
+      streamId !== streamIdAtStart
+    ) {
+      return;
+    }
+
     await new Promise(resolve => setTimeout(resolve, 500));
+
+    if (
+      privacyRequestGenerationRef.current !== generationAtStart ||
+      streamIdentityRef.current !== streamNameAtStart ||
+      stream.name !== streamNameAtStart ||
+      streamId !== streamIdAtStart
+    ) {
+      return;
+    }
+
     handleRetry();
   };
 
   // Auto-retry while the error overlay is visible — see WebRTCVideoCell for rationale.
-  const autoRetryCountdown = useAutoRetry(error, handleRetry);
+  const autoRetryCountdown = useAutoRetry(privacyActive ? null : error, handleRetry);
+
+  const privacyRequestGenerationRef = useRef(0);
+  const streamIdentityRef = useRef(stream.name);
+
+  useLayoutEffect(() => {
+    streamIdentityRef.current = stream.name;
+    privacyRequestGenerationRef.current += 1;
+    setIsTogglingEnabled(false);
+    setShowPrivacyConfirm(false);
+    setShowRefreshConfirm(false);
+    return () => { privacyRequestGenerationRef.current += 1; };
+  }, [stream.name, streamId]);
 
   useEffect(() => {
     if (error && onTransportFailure) onTransportFailure(error);
@@ -657,22 +903,41 @@ export function HLSVideoCell({
    * The stream stays in the Live View grid under a privacy overlay.
    */
   const handlePauseForPrivacy = async () => {
+    const requestStreamIdentity = stream.name;
+    const requestGeneration = ++privacyRequestGenerationRef.current;
     setIsTogglingEnabled(true);
     try {
-      const res = await fetch(`/api/streams/${encodeURIComponent(stream.name)}`, {
+      const res = await fetch(`/api/streams/${encodeURIComponent(requestStreamIdentity)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ set_privacy_mode: true }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (
+        privacyRequestGenerationRef.current !== requestGeneration ||
+        streamIdentityRef.current !== requestStreamIdentity
+      ) {
+        return;
+      }
       setPrivacyActive(true);
       setShowPrivacyConfirm(false);
       queryClient.invalidateQueries({ queryKey: ['streams'] });
     } catch (err) {
+      if (
+        privacyRequestGenerationRef.current !== requestGeneration ||
+        streamIdentityRef.current !== requestStreamIdentity
+      ) {
+        return;
+      }
       showStatusMessage(`${t('live.pauseForPrivacy')}: ${(err as Error).message}`, 'error', 5000);
       setShowPrivacyConfirm(false);
     } finally {
-      setIsTogglingEnabled(false);
+      if (
+        privacyRequestGenerationRef.current === requestGeneration &&
+        streamIdentityRef.current === requestStreamIdentity
+      ) {
+        setIsTogglingEnabled(false);
+      }
     }
   };
 
@@ -680,20 +945,39 @@ export function HLSVideoCell({
    * Resume stream from privacy mode — sets privacy_mode=false and re-starts the stream.
    */
   const handleResumeFromPrivacy = async () => {
+    const requestStreamIdentity = stream.name;
+    const requestGeneration = ++privacyRequestGenerationRef.current;
     setIsTogglingEnabled(true);
     try {
-      const res = await fetch(`/api/streams/${encodeURIComponent(stream.name)}`, {
+      const res = await fetch(`/api/streams/${encodeURIComponent(requestStreamIdentity)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ set_privacy_mode: false }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (
+        privacyRequestGenerationRef.current !== requestGeneration ||
+        streamIdentityRef.current !== requestStreamIdentity
+      ) {
+        return;
+      }
       setPrivacyActive(false);
       queryClient.invalidateQueries({ queryKey: ['streams'] });
     } catch (err) {
+      if (
+        privacyRequestGenerationRef.current !== requestGeneration ||
+        streamIdentityRef.current !== requestStreamIdentity
+      ) {
+        return;
+      }
       showStatusMessage(`${t('live.resumeStream')}: ${(err as Error).message}`, 'error', 5000);
     } finally {
-      setIsTogglingEnabled(false);
+      if (
+        privacyRequestGenerationRef.current === requestGeneration &&
+        streamIdentityRef.current === requestStreamIdentity
+      ) {
+        setIsTogglingEnabled(false);
+      }
     }
   };
 
@@ -723,6 +1007,7 @@ export function HLSVideoCell({
   return (
     <div /* eslint-disable-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer shortcut; the tile toolbar has a keyboard-reachable fullscreen button */
       className="video-cell"
+      tabIndex={-1}
       data-stream-name={stream.name}
       data-stream-id={streamId}
       data-sub-stream={useSubStream ? 'true' : 'false'}
@@ -734,6 +1019,7 @@ export function HLSVideoCell({
       onPointerCancel={mobileGestures.onPointerCancel}
       onContextMenu={mobileGestures.onContextMenu}
       onClick={(event) => {
+        if (privacyActive) return;
         if (mobileGestures.onClick(event)) return;
         if (shouldToggleFullscreenFromTap(event, alwaysFullscreenOnTap, zoom.isZoomed,
           cellRef.current, getNativeFullscreenElement())) {
@@ -741,6 +1027,7 @@ export function HLSVideoCell({
         }
       }}
       onDblClick={(event) => {
+        if (privacyActive) return;
         if (shouldToggleFullscreenFromDoubleClick(
           event,
           alwaysFullscreenOnTap,
@@ -755,6 +1042,7 @@ export function HLSVideoCell({
         // the overlays beside it stay put.
         cellRef.current = el;
         zoom.containerRef.current = el;
+        tileContainerRef.current = el;
       }}
       style={{
         position: 'relative',
@@ -764,6 +1052,8 @@ export function HLSVideoCell({
         touchAction: zoom.touchAction
       }}
     >
+      <div inert={privacyActive} aria-hidden={privacyActive}
+        style={{ position: 'relative', width: '100%', height: '100%' }}>
       {/* Video element */}
       <video /* eslint-disable-line jsx-a11y/media-has-caption -- camera footage has no caption source */
         id={`video-${streamId.replace(/\s+/g, '-')}`}
@@ -819,7 +1109,7 @@ export function HLSVideoCell({
           aria-label={t('live.resetZoom')}
           style={{
             position: 'absolute',
-            bottom: '10px',
+            top: '10px',
             insetInlineEnd: '10px',
             padding: '4px 8px',
             backgroundColor: 'rgba(0, 0, 0, 0.6)',
@@ -929,43 +1219,47 @@ export function HLSVideoCell({
               canvas.height = videoElement.videoHeight;
               const ctx = canvas.getContext('2d')!;
 
-              // Draw video frame at native resolution
-              ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+              try {
+                // Draw video frame at native resolution
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
 
-              // Draw detections at native resolution if available (fixes boundary shift)
-              if (detectionOverlayRef.current && typeof detectionOverlayRef.current.getDetections === 'function') {
-                const detections = detectionOverlayRef.current.getDetections();
-                if (detections && detections.length > 0) {
-                  drawDetectionsOnCanvas(ctx, canvas.width, canvas.height, detections);
-                }
-              }
-
-              // Auto-download for rapid-fire capability (also works in fullscreen)
-              const timestamp = formatFilenameTimestamp();
-              const fileName = `snapshot-${stream.name.replace(/\s+/g, '-')}-${timestamp}.jpg`;
-
-              canvas.toBlob((blob) => {
-                if (!blob) {
-                  showStatusMessage(t('timeline.failedToCreateSnapshot'), 'error');
-                  return;
-                }
-
-                const blobUrl = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = blobUrl;
-                link.download = fileName;
-                document.body.appendChild(link);
-                link.click();
-
-                setTimeout(() => {
-                  if (document.body.contains(link)) {
-                    document.body.removeChild(link);
+                // Draw detections at native resolution if available (fixes boundary shift)
+                if (detectionOverlayRef.current && typeof detectionOverlayRef.current.getDetections === 'function') {
+                  const detections = detectionOverlayRef.current.getDetections();
+                  if (detections && detections.length > 0) {
+                    drawDetectionsOnCanvas(ctx, canvas.width, canvas.height, detections);
                   }
-                  URL.revokeObjectURL(blobUrl);
-                }, 1000);
+                }
 
-                showStatusMessage(t('live.snapshotSaved', { fileName }), 'success', 2000);
-              }, 'image/jpeg', 0.95);
+                // Auto-download for rapid-fire capability (also works in fullscreen)
+                const timestamp = formatFilenameTimestamp();
+                const fileName = `snapshot-${stream.name.replace(/\s+/g, '-')}-${timestamp}.jpg`;
+
+                canvas.toBlob((blob) => {
+                  if (!blob) {
+                    showStatusMessage(t('timeline.failedToCreateSnapshot'), 'error');
+                    return;
+                  }
+
+                  const blobUrl = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = blobUrl;
+                  link.download = fileName;
+                  document.body.appendChild(link);
+                  link.click();
+
+                  setTimeout(() => {
+                    if (document.body.contains(link)) {
+                      document.body.removeChild(link);
+                    }
+                    URL.revokeObjectURL(blobUrl);
+                  }, 1000);
+
+                  showStatusMessage(t('live.snapshotSaved', { fileName }), 'success', 2000);
+                }, 'image/jpeg', 0.95);
+              } catch (_error) {
+                showStatusMessage(t('timeline.failedToCreateSnapshot'), 'error');
+              }
           }}
         />
         {/* Pause for privacy button */}
@@ -1180,13 +1474,14 @@ export function HLSVideoCell({
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backgroundColor: lastFrameOverlayBackground(lastFrame.image, 'rgba(0, 0, 0, 0.7)'),
             color: 'white',
             zIndex: 5,
             textAlign: 'center',
             transform: 'none'
           }}
         >
+          <LastFrameBackdrop image={lastFrame.image} />
           <div
             className="error-content"
             style={{
@@ -1250,12 +1545,13 @@ export function HLSVideoCell({
                 ? t('live.autoRetryingIn', { seconds: autoRetryCountdown })
                 : t('common.retry')}
             </button>
+            <LastFrameCaption image={lastFrame.image} />
           </div>
         </div>
       )}
 
       {/* Play button overlay (for browsers that block autoplay) */}
-      {!isPlaying && !isLoading && !error && (
+      {!isPlaying && !isLoading && !error && !privacyActive && (
         <div role="button" tabIndex={0} onKeyDown={clickOnActivationKey} aria-label={t('recordings.play')}
           className="play-overlay"
           style={{
@@ -1272,15 +1568,23 @@ export function HLSVideoCell({
             cursor: 'pointer'
           }}
           onClick={() => {
-            if (videoRef.current) {
-              videoRef.current.play()
-                .then(() => {
-                  setIsPlaying(true);
-                })
-                .catch(error => {
-                  console.error('Play failed:', error);
-                });
+            const videoEl = videoRef.current;
+            if (!videoEl) {
+              return;
             }
+
+            const requestToken = ++manualPlayRequestTokenRef.current;
+
+            videoEl.play()
+              .then(() => {
+                if (videoRef.current !== videoEl || manualPlayRequestTokenRef.current !== requestToken) {
+                  return;
+                }
+                setIsPlaying(true);
+              })
+              .catch(error => {
+                console.error('Play failed:', error);
+              });
           }}
         >
           <div className="play-button">
@@ -1299,47 +1603,21 @@ export function HLSVideoCell({
         confirmLabel={t('common.refresh')}
       />
 
-      {/* Inline pause-for-privacy confirmation overlay */}
-      {canControlPrivacy && showPrivacyConfirm && (
-        <div style={{
-          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 20,
-          display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', gap: '12px',
-          padding: '16px', textAlign: 'center'
-        }}>
-          <p style={{ color: 'white', fontSize: '14px', maxWidth: '240px', lineHeight: '1.4' }}>
-            {t('live.pauseForPrivacyConfirm')}
-          </p>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={handlePauseForPrivacy}
-              disabled={isTogglingEnabled}
-              style={{
-                padding: '6px 16px', backgroundColor: '#7c3aed', color: 'white',
-                border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px'
-              }}
-            >
-              {t('live.pauseForPrivacy')}
-            </button>
-            <button
-              onClick={() => setShowPrivacyConfirm(false)}
-              style={{
-                padding: '6px 16px', backgroundColor: 'rgba(255,255,255,0.2)', color: 'white',
-                border: '1px solid rgba(255,255,255,0.4)', borderRadius: '4px', cursor: 'pointer', fontSize: '13px'
-              }}
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={canControlPrivacy && showPrivacyConfirm}
+        onClose={() => setShowPrivacyConfirm(false)}
+        onConfirm={handlePauseForPrivacy}
+        title={t('live.pauseForPrivacy')}
+        message={t('live.pauseForPrivacyConfirm')}
+        confirmLabel={t('live.pauseForPrivacy')}
+      />
+      </div>
 
       {/* Privacy mode overlay — shown when the stream is paused for privacy */}
       {privacyActive && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 15,
+          backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 40,
           display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', gap: '12px'
         }}>
@@ -1351,6 +1629,9 @@ export function HLSVideoCell({
           </svg>
           <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '14px' }}>{t('live.streamPausedForPrivacy')}</p>
           {canControlPrivacy && <button
+            type="button"
+            ref={privacyResumeButtonRef}
+            aria-label={t('live.resumeStream')}
             onClick={handleResumeFromPrivacy}
             disabled={isTogglingEnabled}
             style={{

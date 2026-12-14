@@ -48,13 +48,15 @@ function mount(name) {
     'i18n.ts': { useI18n: () => ({ t }) },
     'query-client.ts': { useQueryClient: () => ({}) },
     'settings-utils.ts': {
-      getGo2rtcBaseUrl: async () => '/go2rtc',
+      getGo2rtcPlaybackUrl: async (endpoint, query) =>
+        ({ url: new URL(`/go2rtc/api/${endpoint}?${query}`, 'http://fixture.invalid'), lease: null }),
       getWebRTCTimeouts: async () => ({ connectionMs, iceRecoveryMs: 5000 }),
     },
     'stream-connection-gate.ts': { ...gateModule, streamConnectionGate: gate },
     'useVideoZoom.ts': { useVideoZoom: () => ({}) },
     'MobileTileGestures.tsx': { useMobileTileGestures: () => ({}) },
     'useAutoRetry.ts': { useAutoRetry: noop },
+    'useLastFrame.ts': { useLastFrame: () => ({ image: null, capture: () => false }) },
     'player-telemetry.ts': { createPlayerTelemetry: () => ({ destroy: noop }) },
   };
   const loaded = { exports: {} };
@@ -227,4 +229,18 @@ test('the startup deadline leaves an established peer connected', async () => {
   await jest.advanceTimersByTimeAsync(31000);
   expect(peers[0].signalingState).toBe('stable');
   expect(cell.state.some(state => state.value === 'live.connectionTimeoutCheckNetwork')).toBe(false);
+});
+
+test('an ICE disconnect past the grace period retries WebRTC before reporting a transport failure', async () => {
+  const cell = mount('recovering');
+  await jest.advanceTimersByTimeAsync(0);
+  respond(requests[0]);
+  await jest.advanceTimersByTimeAsync(0);
+  peers[0].iceConnectionState = 'connected';
+  peers[0].oniceconnectionstatechange();
+  peers[0].iceConnectionState = 'disconnected';
+  peers[0].oniceconnectionstatechange();
+  await jest.advanceTimersByTimeAsync(5000);
+  expect(cell.state[4].value).toBe(1); // retryCount triggers a fresh peer
+  expect(cell.state[1].value).toBeNull(); // no error reaches transport fallback
 });

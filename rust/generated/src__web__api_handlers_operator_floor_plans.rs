@@ -249,6 +249,7 @@ unsafe extern "C" {
         __n: size_t,
     ) -> ::core::ffi::c_int;
     unsafe fn calloc(__nmemb: size_t, __size: size_t) -> *mut ::core::ffi::c_void;
+    unsafe fn realloc(__ptr: *mut ::core::ffi::c_void, __size: size_t) -> *mut ::core::ffi::c_void;
     unsafe fn free(__ptr: *mut ::core::ffi::c_void);
     unsafe fn mkdtemp(__template: *mut ::core::ffi::c_char) -> *mut ::core::ffi::c_char;
 }
@@ -527,6 +528,10 @@ pub struct config_t {
     pub go2rtc_api_port: ::core::ffi::c_int,
     pub go2rtc_rtsp_port: ::core::ffi::c_int,
     pub go2rtc_force_native_hls: bool,
+    pub go2rtc_direct_playback: bool,
+    pub go2rtc_direct_playback_demo: bool,
+    pub go2rtc_playback_http_port: ::core::ffi::c_int,
+    pub go2rtc_playback_rtsp_port: ::core::ffi::c_int,
     pub go2rtc_proxy_max_inflight: ::core::ffi::c_int,
     pub go2rtc_webrtc_enabled: bool,
     pub go2rtc_webrtc_listen_port: ::core::ffi::c_int,
@@ -592,6 +597,7 @@ pub struct http_request_t {
     pub headers: [http_header_t; 50],
     pub num_headers: ::core::ffi::c_int,
     pub client_ip: [::core::ffi::c_char; 64],
+    pub is_tls: bool,
     pub request_id: [::core::ffi::c_char; 65],
     pub user_data: *mut ::core::ffi::c_void,
 }
@@ -672,6 +678,8 @@ pub struct operator_floor_plan_t {
     pub name: [::core::ffi::c_char; 128],
     pub location_uuid: [::core::ffi::c_char; 37],
     pub parent_plan_uuid: [::core::ffi::c_char; 37],
+    pub parent_x: ::core::ffi::c_double,
+    pub parent_y: ::core::ffi::c_double,
     pub canvas_width: ::core::ffi::c_int,
     pub canvas_height: ::core::ffi::c_int,
     pub background_mime: [::core::ffi::c_char; 16],
@@ -874,7 +882,6 @@ impl C2Rust_Unnamed_0 {
     pub const PTHREAD_MUTEX_DEFAULT: Self = Self(0);
     pub const PTHREAD_MUTEX_FAST_NP: Self = Self(0);
 }
-pub const INT64_MAX: ::core::ffi::c_long = 9223372036854775807 as ::core::ffi::c_long;
 pub const O_RDONLY: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const O_WRONLY: ::core::ffi::c_int = 0o1 as ::core::ffi::c_int;
 pub const O_CREAT: ::core::ffi::c_int = 0o100 as ::core::ffi::c_int;
@@ -1103,7 +1110,7 @@ unsafe extern "C" fn parse_revision(mut body: *const cJSON, mut revision: *mut i
         || (*item).valuedouble.is_finite() as ::core::ffi::c_int == 0
         || floor((*item).valuedouble) != (*item).valuedouble
         || (*item).valuedouble < 1 as ::core::ffi::c_int as ::core::ffi::c_double
-        || (*item).valuedouble > INT64_MAX as ::core::ffi::c_double
+        || (*item).valuedouble >= 9223372036854776000.0f64
     {
         return r#false != 0;
     }
@@ -1480,6 +1487,22 @@ unsafe extern "C" fn parse_sketch(
     } else {
         ::core::ptr::null_mut::<cJSON>()
     };
+    let mut version: *const cJSON = if cJSON_IsObject(sketch) != 0 {
+        cJSON_GetObjectItemCaseSensitive(
+            sketch,
+            b"version\0".as_ptr() as *const ::core::ffi::c_char,
+        )
+    } else {
+        ::core::ptr::null_mut::<cJSON>()
+    };
+    if !version.is_null() && (cJSON_IsNumber(version) == 0 || (*version).valuedouble != 1.0f64) {
+        http_response_set_json_error(
+            res,
+            400 as ::core::ffi::c_int,
+            b"Invalid floor plan sketch\0".as_ptr() as *const ::core::ffi::c_char,
+        );
+        return r#false != 0;
+    }
     if cJSON_IsNull(sketch) != 0
         || cJSON_IsObject(sketch) != 0 && shapes.is_null()
         || cJSON_IsArray(shapes) != 0 && cJSON_GetArraySize(shapes) == 0 as ::core::ffi::c_int
@@ -1495,18 +1518,7 @@ unsafe extern "C" fn parse_sketch(
         }
         return r#true != 0;
     }
-    let mut version: *const cJSON = if cJSON_IsObject(sketch) != 0 {
-        cJSON_GetObjectItemCaseSensitive(
-            sketch,
-            b"version\0".as_ptr() as *const ::core::ffi::c_char,
-        )
-    } else {
-        ::core::ptr::null_mut::<cJSON>()
-    };
-    if cJSON_IsArray(shapes) == 0
-        || !version.is_null()
-            && (cJSON_IsNumber(version) == 0 || (*version).valueint != 1 as ::core::ffi::c_int)
-    {
+    if cJSON_IsArray(shapes) == 0 {
         http_response_set_json_error(
             res,
             400 as ::core::ffi::c_int,
@@ -1639,6 +1651,22 @@ unsafe extern "C" fn parse_plan(
             b"parent_plan_uuid\0".as_ptr() as *const ::core::ffi::c_char,
             &raw mut (*plan).parent_plan_uuid as *mut ::core::ffi::c_char,
             ::core::mem::size_of::<[::core::ffi::c_char; 37]>(),
+        )
+        || !number_field(
+            body,
+            b"parent_x\0".as_ptr() as *const ::core::ffi::c_char,
+            0.0f64,
+            1.0f64,
+            0.5f64,
+            &raw mut (*plan).parent_x,
+        )
+        || !number_field(
+            body,
+            b"parent_y\0".as_ptr() as *const ::core::ffi::c_char,
+            0.0f64,
+            1.0f64,
+            0.5f64,
+            &raw mut (*plan).parent_y,
         )
         || !integer_field(
             body,
@@ -1851,6 +1879,16 @@ unsafe extern "C" fn plan_json(
     }
     cJSON_AddNumberToObject(
         root,
+        b"parent_x\0".as_ptr() as *const ::core::ffi::c_char,
+        (*plan).parent_x,
+    );
+    cJSON_AddNumberToObject(
+        root,
+        b"parent_y\0".as_ptr() as *const ::core::ffi::c_char,
+        (*plan).parent_y,
+    );
+    cJSON_AddNumberToObject(
+        root,
         b"canvas_width\0".as_ptr() as *const ::core::ffi::c_char,
         (*plan).canvas_width as ::core::ffi::c_double,
     );
@@ -2060,6 +2098,8 @@ unsafe extern "C" fn load_one_json(
         name: [0; 128],
         location_uuid: [0; 37],
         parent_plan_uuid: [0; 37],
+        parent_x: 0.,
+        parent_y: 0.,
         canvas_width: 0,
         canvas_height: 0,
         background_mime: [0; 16],
@@ -2198,42 +2238,51 @@ pub unsafe extern "C" fn handle_get_operator_floor_plans(
         return;
     }
     let mut index: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-    while index < plan_count {
-        let mut placement_count: ::core::ffi::c_int = db_operator_floor_plan_camera_list(
-            &raw mut (*plans.offset(index as isize)).uuid as *mut ::core::ffi::c_char,
-            placements,
-            OPERATOR_FLOOR_PLAN_MAX_CAMERAS,
-        );
-        if placement_count >= 0 as ::core::ffi::c_int {
-            let mut sketch_json: *mut ::core::ffi::c_char =
-                ::core::ptr::null_mut::<::core::ffi::c_char>();
-            if (*plans.offset(index as isize)).sketch_bytes > 0 as ::core::ffi::c_int {
-                db_operator_floor_plan_sketch_load(
-                    &raw mut (*plans.offset(index as isize)).uuid as *mut ::core::ffi::c_char,
-                    &raw mut sketch_json,
-                );
-            }
-            let mut item: *mut cJSON = plan_json(
-                plans.offset(index as isize),
+    '_cleanup: {
+        while index < plan_count {
+            let mut placement_count: ::core::ffi::c_int = db_operator_floor_plan_camera_list(
+                &raw mut (*plans.offset(index as isize)).uuid as *mut ::core::ffi::c_char,
                 placements,
-                placement_count,
-                authorized,
-                authorized_count,
-                sketch_json,
+                OPERATOR_FLOOR_PLAN_MAX_CAMERAS,
             );
-            free(sketch_json as *mut ::core::ffi::c_void);
-            if !item.is_null() {
-                cJSON_AddItemToArray(items, item);
+            if placement_count < 0 as ::core::ffi::c_int {
+                http_response_set_json_error(
+                    res,
+                    500 as ::core::ffi::c_int,
+                    b"Failed to list floor plans\0".as_ptr() as *const ::core::ffi::c_char,
+                );
+                break '_cleanup;
+            } else {
+                let mut sketch_json: *mut ::core::ffi::c_char =
+                    ::core::ptr::null_mut::<::core::ffi::c_char>();
+                if (*plans.offset(index as isize)).sketch_bytes > 0 as ::core::ffi::c_int {
+                    db_operator_floor_plan_sketch_load(
+                        &raw mut (*plans.offset(index as isize)).uuid as *mut ::core::ffi::c_char,
+                        &raw mut sketch_json,
+                    );
+                }
+                let mut item: *mut cJSON = plan_json(
+                    plans.offset(index as isize),
+                    placements,
+                    placement_count,
+                    authorized,
+                    authorized_count,
+                    sketch_json,
+                );
+                free(sketch_json as *mut ::core::ffi::c_void);
+                if !item.is_null() {
+                    cJSON_AddItemToArray(items, item);
+                }
+                index += 1;
             }
         }
-        index += 1;
+        cJSON_AddBoolToObject(
+            root,
+            b"can_modify\0".as_ptr() as *const ::core::ffi::c_char,
+            can_modify(&raw mut user) as cJSON_bool,
+        );
+        send_json(res, 200 as ::core::ffi::c_int, root);
     }
-    cJSON_AddBoolToObject(
-        root,
-        b"can_modify\0".as_ptr() as *const ::core::ffi::c_char,
-        can_modify(&raw mut user) as cJSON_bool,
-    );
-    send_json(res, 200 as ::core::ffi::c_int, root);
     cJSON_Delete(root);
     free(placements as *mut ::core::ffi::c_void);
     free(plans as *mut ::core::ffi::c_void);
@@ -2338,6 +2387,111 @@ unsafe extern "C" fn placements_allowed(
     }
     return allowed;
 }
+unsafe extern "C" fn preserve_hidden_placements(
+    mut user: *const user_t,
+    mut plan_uuid: *const ::core::ffi::c_char,
+    mut placements: *mut *mut operator_floor_plan_camera_t,
+    mut placement_count: *mut ::core::ffi::c_int,
+    mut res: *mut http_response_t,
+) -> bool {
+    let mut stored: *mut operator_floor_plan_camera_t = calloc(
+        OPERATOR_FLOOR_PLAN_MAX_CAMERAS as size_t,
+        ::core::mem::size_of::<operator_floor_plan_camera_t>(),
+    ) as *mut operator_floor_plan_camera_t;
+    let mut visible: *mut fleet_camera_t = ::core::ptr::null_mut::<fleet_camera_t>();
+    let mut visible_count: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    let mut stored_count: ::core::ffi::c_int = if !stored.is_null() {
+        db_operator_floor_plan_camera_list(plan_uuid, stored, OPERATOR_FLOOR_PLAN_MAX_CAMERAS)
+    } else {
+        -1 as ::core::ffi::c_int
+    };
+    if stored_count < 0 as ::core::ffi::c_int
+        || !load_authorized_cameras(
+            user,
+            authorization_action_t::AUTHZ_LIVE_VIEW,
+            &raw mut visible,
+            &raw mut visible_count,
+        )
+    {
+        free(stored as *mut ::core::ffi::c_void);
+        free(visible as *mut ::core::ffi::c_void);
+        http_response_set_json_error(
+            res,
+            500 as ::core::ffi::c_int,
+            b"Failed to load floor plan cameras\0".as_ptr() as *const ::core::ffi::c_char,
+        );
+        return r#false != 0;
+    }
+    let mut hidden_count: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    let mut index: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    while index < stored_count {
+        if !camera_allowed(
+            &raw mut (*stored.offset(index as isize)).camera_uuid as *mut ::core::ffi::c_char,
+            visible,
+            visible_count,
+        ) {
+            let mut submitted: bool = r#false != 0;
+            let mut placement: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+            while placement < *placement_count {
+                if strcmp(
+                    &raw mut (*stored.offset(index as isize)).camera_uuid
+                        as *mut ::core::ffi::c_char,
+                    &raw mut (*(*placements).offset(placement as isize)).camera_uuid
+                        as *mut ::core::ffi::c_char,
+                ) == 0 as ::core::ffi::c_int
+                {
+                    submitted = r#true != 0;
+                    break;
+                } else {
+                    placement += 1;
+                }
+            }
+            if !submitted {
+                let c2rust_fresh0 = hidden_count;
+                hidden_count += 1;
+                *stored.offset(c2rust_fresh0 as isize) = *stored.offset(index as isize);
+            }
+        }
+        index += 1;
+    }
+    free(visible as *mut ::core::ffi::c_void);
+    if *placement_count + hidden_count > OPERATOR_FLOOR_PLAN_MAX_CAMERAS {
+        free(stored as *mut ::core::ffi::c_void);
+        http_response_set_json_error(
+            res,
+            400 as ::core::ffi::c_int,
+            b"Too many floor plan cameras\0".as_ptr() as *const ::core::ffi::c_char,
+        );
+        return r#false != 0;
+    }
+    if hidden_count > 0 as ::core::ffi::c_int {
+        let mut combined: *mut operator_floor_plan_camera_t = realloc(
+            *placements as *mut ::core::ffi::c_void,
+            ((*placement_count + hidden_count) as size_t)
+                .wrapping_mul(::core::mem::size_of::<operator_floor_plan_camera_t>()),
+        )
+            as *mut operator_floor_plan_camera_t;
+        if combined.is_null() {
+            free(stored as *mut ::core::ffi::c_void);
+            http_response_set_json_error(
+                res,
+                500 as ::core::ffi::c_int,
+                b"Memory allocation failed\0".as_ptr() as *const ::core::ffi::c_char,
+            );
+            return r#false != 0;
+        }
+        *placements = combined;
+        memcpy(
+            combined.offset(*placement_count as isize) as *mut ::core::ffi::c_void,
+            stored as *const ::core::ffi::c_void,
+            (hidden_count as size_t)
+                .wrapping_mul(::core::mem::size_of::<operator_floor_plan_camera_t>()),
+        );
+        *placement_count += hidden_count;
+    }
+    free(stored as *mut ::core::ffi::c_void);
+    return r#true != 0;
+}
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn handle_post_operator_floor_plan(
     mut req: *const http_request_t,
@@ -2373,6 +2527,8 @@ pub unsafe extern "C" fn handle_post_operator_floor_plan(
         name: [0; 128],
         location_uuid: [0; 37],
         parent_plan_uuid: [0; 37],
+        parent_x: 0.,
+        parent_y: 0.,
         canvas_width: 0,
         canvas_height: 0,
         background_mime: [0; 16],
@@ -2463,6 +2619,8 @@ pub unsafe extern "C" fn handle_put_operator_floor_plan(
         name: [0; 128],
         location_uuid: [0; 37],
         parent_plan_uuid: [0; 37],
+        parent_x: 0.,
+        parent_y: 0.,
         canvas_width: 0,
         canvas_height: 0,
         background_mime: [0; 16],
@@ -2505,6 +2663,18 @@ pub unsafe extern "C" fn handle_put_operator_floor_plan(
         ::core::mem::size_of::<[::core::ffi::c_char; 37]>(),
         0 as size_t,
     );
+    if !preserve_hidden_placements(
+        &raw mut user,
+        &raw mut uuid as *mut ::core::ffi::c_char,
+        &raw mut placements,
+        &raw mut placement_count,
+        res,
+    ) {
+        free(sketch_json as *mut ::core::ffi::c_void);
+        free(placements as *mut ::core::ffi::c_void);
+        cJSON_Delete(body);
+        return;
+    }
     let mut result: db_operator_floor_plan_result_t = db_operator_floor_plan_update(
         &raw mut plan,
         placements,
@@ -3564,6 +3734,8 @@ pub unsafe extern "C" fn handle_get_operator_floor_plan_background(
         name: [0; 128],
         location_uuid: [0; 37],
         parent_plan_uuid: [0; 37],
+        parent_x: 0.,
+        parent_y: 0.,
         canvas_width: 0,
         canvas_height: 0,
         background_mime: [0; 16],
@@ -3761,6 +3933,8 @@ pub unsafe extern "C" fn handle_put_operator_floor_plan_background(
         name: [0; 128],
         location_uuid: [0; 37],
         parent_plan_uuid: [0; 37],
+        parent_x: 0.,
+        parent_y: 0.,
         canvas_width: 0,
         canvas_height: 0,
         background_mime: [0; 16],
@@ -4061,6 +4235,8 @@ pub unsafe extern "C" fn handle_delete_operator_floor_plan_background(
         name: [0; 128],
         location_uuid: [0; 37],
         parent_plan_uuid: [0; 37],
+        parent_x: 0.,
+        parent_y: 0.,
         canvas_width: 0,
         canvas_height: 0,
         background_mime: [0; 16],

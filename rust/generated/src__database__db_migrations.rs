@@ -1388,12 +1388,12 @@ static mut migration_0094_down: [::core::ffi::c_char; 323] = unsafe {
         *b"-- Pending challenges must not survive removal of replay protection.\nDELETE FROM sessions WHERE mfa_pending = 1;\nALTER TABLE users DROP COLUMN totp_setup_expires_at;\nALTER TABLE users DROP COLUMN totp_window_started_at;\nALTER TABLE users DROP COLUMN totp_failed_attempts;\nALTER TABLE users DROP COLUMN totp_last_used_step;\0",
     )
 };
-static mut migration_0095_up: [::core::ffi::c_char; 6453] = unsafe {
+static mut migration_0095_up: [::core::ffi::c_char; 6478] = unsafe {
     ::core::mem::transmute::<
-        [u8; 6453],
-        [::core::ffi::c_char; 6453],
+        [u8; 6478],
+        [::core::ffi::c_char; 6478],
     >(
-        *b"CREATE TABLE observation_assets (\n    uuid TEXT PRIMARY KEY,\n    camera_uuid TEXT NOT NULL,\n    state TEXT NOT NULL CHECK (state IN ('pending', 'ready', 'unavailable', 'expired')),\n    reason TEXT CHECK (reason IS NULL OR length(reason) BETWEEN 1 AND 32),\n    origin TEXT CHECK (origin IS NULL OR origin IN ('inference_input', 'submitted_image')),\n    media_type TEXT,\n    path TEXT,\n    bytes INTEGER CHECK (bytes IS NULL OR bytes >= 0),\n    width INTEGER CHECK (width IS NULL OR width > 0),\n    height INTEGER CHECK (height IS NULL OR height > 0),\n    captured_at_ms INTEGER,\n    transform_json TEXT,\n    protected INTEGER NOT NULL DEFAULT 0 CHECK (protected IN (0, 1)),\n    expires_at_ms INTEGER,\n    created_at_ms INTEGER NOT NULL,\n    updated_at_ms INTEGER NOT NULL,\n    CHECK ((state IN ('pending', 'ready')) = (reason IS NULL))\n);\n\n-- Reconciliation scans by state; retention walks one camera's ready assets\n-- oldest first.\nCREATE INDEX idx_observation_assets_state_camera\nON observation_assets(state, camera_uuid, created_at_ms);\n\nCREATE TABLE object_observations (\n    uuid TEXT PRIMARY KEY,\n    camera_uuid TEXT NOT NULL,\n    stream_name_at_capture TEXT NOT NULL,\n    batch_id TEXT NOT NULL,\n    object_index INTEGER NOT NULL CHECK (object_index BETWEEN 0 AND 19),\n    observed_at_ms INTEGER NOT NULL,\n    created_at_ms INTEGER NOT NULL,\n    engine_key TEXT NOT NULL,\n    engine_type TEXT NOT NULL CHECK (engine_type IN ('object', 'api', 'onvif', 'external')),\n    model TEXT,\n    model_version TEXT,\n    label TEXT NOT NULL CHECK (length(label) BETWEEN 1 AND 31),\n    confidence REAL NOT NULL CHECK (confidence >= 0.0 AND confidence <= 1.0),\n    box_x REAL,\n    box_y REAL,\n    box_width REAL,\n    box_height REAL,\n    track_id TEXT,\n    track_namespace TEXT,\n    track_session TEXT,\n    recording_id INTEGER REFERENCES recordings(id) ON DELETE SET NULL,\n    asset_uuid TEXT REFERENCES observation_assets(uuid),\n    revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),\n    UNIQUE(batch_id, object_index),\n    -- Normalized xywh relative to the stored evidence image; all or nothing.\n    -- The 1e-6 slack absorbs rounding to 6 decimals. IS NOT NULL is explicit\n    -- because a CHECK that evaluates to NULL passes.\n    CHECK ((box_x IS NULL AND box_y IS NULL AND box_width IS NULL AND box_height IS NULL)\n        OR (box_x IS NOT NULL AND box_y IS NOT NULL\n            AND box_width IS NOT NULL AND box_height IS NOT NULL\n            AND box_x >= 0.0 AND box_y >= 0.0\n            AND box_width > 0.0 AND box_height > 0.0\n            AND box_x + box_width <= 1.000001 AND box_y + box_height <= 1.000001)),\n    CHECK ((track_id IS NULL AND track_namespace IS NULL AND track_session IS NULL)\n        OR (length(track_id) BETWEEN 1 AND 64\n            AND track_namespace IS NOT NULL AND track_session IS NOT NULL))\n);\n\nCREATE INDEX idx_object_observations_camera_time\nON object_observations(camera_uuid, observed_at_ms);\n\nCREATE INDEX idx_object_observations_label_time\nON object_observations(label, observed_at_ms);\n\nCREATE INDEX idx_object_observations_created\nON object_observations(created_at_ms);\n\n-- Asset transitions bump every referencing observation; refcount is derived.\nCREATE INDEX idx_object_observations_asset\nON object_observations(asset_uuid);\n\n-- Keeps the ON DELETE SET NULL action cheap on every recording delete.\nCREATE INDEX idx_object_observations_recording\nON object_observations(recording_id);\n\n-- seq is the history cursor: monotonic persistence order, never reused.\nCREATE TABLE observation_changes (\n    seq INTEGER PRIMARY KEY AUTOINCREMENT,\n    observation_uuid TEXT NOT NULL REFERENCES object_observations(uuid) ON DELETE CASCADE,\n    revision INTEGER NOT NULL CHECK (revision >= 1),\n    cause TEXT NOT NULL CHECK (cause IN ('created', 'evidence', 'classification')),\n    evidence_state TEXT NOT NULL CHECK (evidence_state IN ('pending', 'ready', 'unavailable', 'expired')),\n    evidence_reason TEXT CHECK (evidence_reason IS NULL OR length(evidence_reason) BETWEEN 1 AND 32),\n    created_at_ms INTEGER NOT NULL,\n    UNIQUE(observation_uuid, revision),\n    CHECK ((evidence_state IN ('pending', 'ready')) = (evidence_reason IS NULL)),\n    CHECK ((cause = 'created') = (revision = 1))\n);\n\nCREATE TABLE observation_publications (\n    change_seq INTEGER PRIMARY KEY REFERENCES observation_changes(seq) ON DELETE CASCADE,\n    message_id TEXT NOT NULL UNIQUE,\n    state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN (\n        'pending', 'relayed', 'relayed_no_route', 'expired', 'failed'\n    )),\n    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),\n    last_error TEXT,\n    updated_at_ms INTEGER NOT NULL\n);\n\n-- The relay reads pending rows in seq order.\nCREATE INDEX idx_observation_publications_pending\nON observation_publications(change_seq) WHERE state = 'pending';\n\n-- One row. epoch_uuid identifies this DB generation for cursors (contract\n-- D9); oldest_seq is the lowest seq that may still be retained (prune\n-- boundary, initially 1). Kept out of system_settings so it can be written\n-- inside observation transactions.\nCREATE TABLE observation_meta (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    epoch_uuid TEXT NOT NULL CHECK (length(epoch_uuid) = 36),\n    oldest_seq INTEGER NOT NULL DEFAULT 1 CHECK (oldest_seq >= 1)\n);\n\nINSERT INTO observation_meta (id, epoch_uuid, oldest_seq)\nVALUES (\n    1,\n    lower(\n        hex(randomblob(4)) || '-' ||\n        hex(randomblob(2)) || '-4' ||\n        substr(hex(randomblob(2)), 2) || '-' ||\n        substr('89ab', (abs(random()) % 4) + 1, 1) ||\n        substr(hex(randomblob(2)), 2) || '-' ||\n        hex(randomblob(6))\n    ),\n    1\n);\n\n-- Per-camera evidence settings (contract section 13). Evidence is off by\n-- default; an empty label list means every object label.\nALTER TABLE streams ADD COLUMN observation_evidence_enabled INTEGER NOT NULL DEFAULT 0\n    CHECK (observation_evidence_enabled IN (0, 1));\nALTER TABLE streams ADD COLUMN observation_labels TEXT NOT NULL DEFAULT '';\nALTER TABLE streams ADD COLUMN observation_max_age_days INTEGER NOT NULL DEFAULT 7\n    CHECK (observation_max_age_days > 0);\nALTER TABLE streams ADD COLUMN observation_max_bytes INTEGER NOT NULL DEFAULT 2147483648\n    CHECK (observation_max_bytes > 0);\n\nINSERT OR IGNORE INTO system_settings (key, value)\nVALUES ('observation_history_retention_days', '30');\n\nINSERT OR IGNORE INTO system_settings (key, value)\nVALUES ('observation_global_queue_bytes', '33554432');\0",
+        *b"CREATE TABLE observation_assets (\n    uuid TEXT PRIMARY KEY,\n    camera_uuid TEXT NOT NULL,\n    state TEXT NOT NULL CHECK (state IN ('pending', 'ready', 'unavailable', 'expired')),\n    reason TEXT CHECK (reason IS NULL OR length(reason) BETWEEN 1 AND 32),\n    origin TEXT CHECK (origin IS NULL OR origin IN ('inference_input', 'submitted_image')),\n    media_type TEXT,\n    path TEXT,\n    bytes INTEGER CHECK (bytes IS NULL OR bytes >= 0),\n    width INTEGER CHECK (width IS NULL OR width > 0),\n    height INTEGER CHECK (height IS NULL OR height > 0),\n    captured_at_ms INTEGER,\n    transform_json TEXT,\n    protected INTEGER NOT NULL DEFAULT 0 CHECK (protected IN (0, 1)),\n    expires_at_ms INTEGER,\n    created_at_ms INTEGER NOT NULL,\n    updated_at_ms INTEGER NOT NULL,\n    CHECK ((state IN ('pending', 'ready')) = (reason IS NULL))\n);\n\n-- Reconciliation scans by state; retention walks one camera's ready assets\n-- oldest first.\nCREATE INDEX idx_observation_assets_state_camera\nON observation_assets(state, camera_uuid, created_at_ms);\n\nCREATE TABLE object_observations (\n    uuid TEXT PRIMARY KEY,\n    camera_uuid TEXT NOT NULL,\n    stream_name_at_capture TEXT NOT NULL,\n    batch_id TEXT NOT NULL,\n    object_index INTEGER NOT NULL CHECK (object_index BETWEEN 0 AND 19),\n    observed_at_ms INTEGER NOT NULL,\n    created_at_ms INTEGER NOT NULL,\n    engine_key TEXT NOT NULL,\n    engine_type TEXT NOT NULL CHECK (engine_type IN ('object', 'api', 'onvif', 'external')),\n    model TEXT,\n    model_version TEXT,\n    label TEXT NOT NULL CHECK (length(label) BETWEEN 1 AND 31),\n    confidence REAL NOT NULL CHECK (confidence >= 0.0 AND confidence <= 1.0),\n    box_x REAL,\n    box_y REAL,\n    box_width REAL,\n    box_height REAL,\n    track_id TEXT,\n    track_namespace TEXT,\n    track_session TEXT,\n    recording_id INTEGER REFERENCES recordings(id) ON DELETE SET NULL,\n    asset_uuid TEXT REFERENCES observation_assets(uuid),\n    revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),\n    UNIQUE(batch_id, object_index),\n    -- Normalized xywh relative to the stored evidence image; all or nothing.\n    -- The 1e-6 slack absorbs rounding to 6 decimals. IS NOT NULL is explicit\n    -- because a CHECK that evaluates to NULL passes.\n    CHECK ((box_x IS NULL AND box_y IS NULL AND box_width IS NULL AND box_height IS NULL)\n        OR (box_x IS NOT NULL AND box_y IS NOT NULL\n            AND box_width IS NOT NULL AND box_height IS NOT NULL\n            AND box_x >= 0.0 AND box_y >= 0.0\n            AND box_width > 0.0 AND box_height > 0.0\n            AND box_x + box_width <= 1.000001 AND box_y + box_height <= 1.000001)),\n    CHECK ((track_id IS NULL AND track_namespace IS NULL AND track_session IS NULL)\n        OR (track_id IS NOT NULL AND length(track_id) BETWEEN 1 AND 64\n            AND track_namespace IS NOT NULL AND track_session IS NOT NULL))\n);\n\nCREATE INDEX idx_object_observations_camera_time\nON object_observations(camera_uuid, observed_at_ms);\n\nCREATE INDEX idx_object_observations_label_time\nON object_observations(label, observed_at_ms);\n\nCREATE INDEX idx_object_observations_created\nON object_observations(created_at_ms);\n\n-- Asset transitions bump every referencing observation; refcount is derived.\nCREATE INDEX idx_object_observations_asset\nON object_observations(asset_uuid);\n\n-- Keeps the ON DELETE SET NULL action cheap on every recording delete.\nCREATE INDEX idx_object_observations_recording\nON object_observations(recording_id);\n\n-- seq is the history cursor: monotonic persistence order, never reused.\nCREATE TABLE observation_changes (\n    seq INTEGER PRIMARY KEY AUTOINCREMENT,\n    observation_uuid TEXT NOT NULL REFERENCES object_observations(uuid) ON DELETE CASCADE,\n    revision INTEGER NOT NULL CHECK (revision >= 1),\n    cause TEXT NOT NULL CHECK (cause IN ('created', 'evidence', 'classification')),\n    evidence_state TEXT NOT NULL CHECK (evidence_state IN ('pending', 'ready', 'unavailable', 'expired')),\n    evidence_reason TEXT CHECK (evidence_reason IS NULL OR length(evidence_reason) BETWEEN 1 AND 32),\n    created_at_ms INTEGER NOT NULL,\n    UNIQUE(observation_uuid, revision),\n    CHECK ((evidence_state IN ('pending', 'ready')) = (evidence_reason IS NULL)),\n    CHECK ((cause = 'created') = (revision = 1))\n);\n\nCREATE TABLE observation_publications (\n    change_seq INTEGER PRIMARY KEY REFERENCES observation_changes(seq) ON DELETE CASCADE,\n    message_id TEXT NOT NULL UNIQUE,\n    state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN (\n        'pending', 'relayed', 'relayed_no_route', 'expired', 'failed'\n    )),\n    attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),\n    last_error TEXT,\n    updated_at_ms INTEGER NOT NULL\n);\n\n-- The relay reads pending rows in seq order.\nCREATE INDEX idx_observation_publications_pending\nON observation_publications(change_seq) WHERE state = 'pending';\n\n-- One row. epoch_uuid identifies this DB generation for cursors (contract\n-- D9); oldest_seq is the lowest seq that may still be retained (prune\n-- boundary, initially 1). Kept out of system_settings so it can be written\n-- inside observation transactions.\nCREATE TABLE observation_meta (\n    id INTEGER PRIMARY KEY CHECK (id = 1),\n    epoch_uuid TEXT NOT NULL CHECK (length(epoch_uuid) = 36),\n    oldest_seq INTEGER NOT NULL DEFAULT 1 CHECK (oldest_seq >= 1)\n);\n\nINSERT INTO observation_meta (id, epoch_uuid, oldest_seq)\nVALUES (\n    1,\n    lower(\n        hex(randomblob(4)) || '-' ||\n        hex(randomblob(2)) || '-4' ||\n        substr(hex(randomblob(2)), 2) || '-' ||\n        substr('89ab', (abs(random()) % 4) + 1, 1) ||\n        substr(hex(randomblob(2)), 2) || '-' ||\n        hex(randomblob(6))\n    ),\n    1\n);\n\n-- Per-camera evidence settings (contract section 13). Evidence is off by\n-- default; an empty label list means every object label.\nALTER TABLE streams ADD COLUMN observation_evidence_enabled INTEGER NOT NULL DEFAULT 0\n    CHECK (observation_evidence_enabled IN (0, 1));\nALTER TABLE streams ADD COLUMN observation_labels TEXT NOT NULL DEFAULT '';\nALTER TABLE streams ADD COLUMN observation_max_age_days INTEGER NOT NULL DEFAULT 7\n    CHECK (observation_max_age_days > 0);\nALTER TABLE streams ADD COLUMN observation_max_bytes INTEGER NOT NULL DEFAULT 2147483648\n    CHECK (observation_max_bytes > 0);\n\nINSERT OR IGNORE INTO system_settings (key, value)\nVALUES ('observation_history_retention_days', '30');\n\nINSERT OR IGNORE INTO system_settings (key, value)\nVALUES ('observation_global_queue_bytes', '33554432');\0",
     )
 };
 static mut migration_0095_down: [::core::ffi::c_char; 1100] = unsafe {
@@ -1420,7 +1420,116 @@ static mut migration_0096_down: [::core::ffi::c_char; 257] = unsafe {
         *b"-- Drops all classification annotations; take a backup first.\nDELETE FROM authz_role_actions WHERE action_key = 'observations.annotate';\nDELETE FROM authz_actions WHERE action_key = 'observations.annotate';\nDROP TABLE IF EXISTS observation_classifications;\0",
     )
 };
-static mut embedded_migrations_data: [migration_t; 96] = unsafe {
+static mut migration_0097_up: [::core::ffi::c_char; 288] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 288],
+        [::core::ffi::c_char; 288],
+    >(
+        *b"CREATE INDEX IF NOT EXISTS idx_detections_retention_end\nON detections(event_end_time)\nWHERE event_end_time IS NOT NULL;\n\nCREATE INDEX IF NOT EXISTS idx_detections_retention_point\nON detections(timestamp)\nWHERE event_end_time IS NULL\n  AND (source IS NULL OR source != 'external_motion');\0",
+    )
+};
+static mut migration_0097_down: [::core::ffi::c_char; 104] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 104],
+        [::core::ffi::c_char; 104],
+    >(
+        *b"DROP INDEX IF EXISTS idx_detections_retention_point;\nDROP INDEX IF EXISTS idx_detections_retention_end;\0",
+    )
+};
+static mut migration_0098_up: [::core::ffi::c_char; 449] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 449],
+        [::core::ffi::c_char; 449],
+    >(
+        *b"ALTER TABLE storage_migration_jobs ADD COLUMN source_identity_known INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN source_dev INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN source_ino INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN source_ctime_sec INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN source_ctime_nsec INTEGER NOT NULL DEFAULT 0;\0",
+    )
+};
+static mut migration_0098_down: [::core::ffi::c_char; 319] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 319],
+        [::core::ffi::c_char; 319],
+    >(
+        *b"ALTER TABLE storage_migration_jobs DROP COLUMN source_ctime_nsec;\nALTER TABLE storage_migration_jobs DROP COLUMN source_ctime_sec;\nALTER TABLE storage_migration_jobs DROP COLUMN source_ino;\nALTER TABLE storage_migration_jobs DROP COLUMN source_dev;\nALTER TABLE storage_migration_jobs DROP COLUMN source_identity_known;\0",
+    )
+};
+static mut migration_0099_up: [::core::ffi::c_char; 813] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 813],
+        [::core::ffi::c_char; 813],
+    >(
+        *b"ALTER TABLE storage_deletion_objects ADD COLUMN deletion_kind TEXT NOT NULL DEFAULT 'ordinary'\n    CHECK (deletion_kind IN ('ordinary','verified_source','abort_upload'));\nALTER TABLE storage_deletion_objects ADD COLUMN migration_job_uuid TEXT NOT NULL DEFAULT '';\nALTER TABLE storage_deletion_objects ADD COLUMN source_checksum TEXT NOT NULL DEFAULT '';\nALTER TABLE storage_deletion_objects ADD COLUMN source_identity_known INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_deletion_objects ADD COLUMN source_dev INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_deletion_objects ADD COLUMN source_ino INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_deletion_objects ADD COLUMN source_ctime_sec INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_deletion_objects ADD COLUMN source_ctime_nsec INTEGER NOT NULL DEFAULT 0;\0",
+    )
+};
+static mut migration_0099_down: [::core::ffi::c_char; 528] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 528],
+        [::core::ffi::c_char; 528],
+    >(
+        *b"ALTER TABLE storage_deletion_objects DROP COLUMN source_ctime_nsec;\nALTER TABLE storage_deletion_objects DROP COLUMN source_ctime_sec;\nALTER TABLE storage_deletion_objects DROP COLUMN source_ino;\nALTER TABLE storage_deletion_objects DROP COLUMN source_dev;\nALTER TABLE storage_deletion_objects DROP COLUMN source_identity_known;\nALTER TABLE storage_deletion_objects DROP COLUMN source_checksum;\nALTER TABLE storage_deletion_objects DROP COLUMN migration_job_uuid;\nALTER TABLE storage_deletion_objects DROP COLUMN deletion_kind;\0",
+    )
+};
+static mut migration_0100_up: [::core::ffi::c_char; 427] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 427],
+        [::core::ffi::c_char; 427],
+    >(
+        *b"ALTER TABLE storage_migration_jobs ADD COLUMN source_etag TEXT NOT NULL DEFAULT '';\nALTER TABLE storage_migration_jobs ADD COLUMN staging_path TEXT NOT NULL DEFAULT '';\nALTER TABLE storage_migration_jobs ADD COLUMN staging_dev INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN staging_ino INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_deletion_objects ADD COLUMN source_etag TEXT NOT NULL DEFAULT '';\0",
+    )
+};
+static mut migration_0100_down: [::core::ffi::c_char; 303] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 303],
+        [::core::ffi::c_char; 303],
+    >(
+        *b"ALTER TABLE storage_deletion_objects DROP COLUMN source_etag;\nALTER TABLE storage_migration_jobs DROP COLUMN staging_ino;\nALTER TABLE storage_migration_jobs DROP COLUMN staging_dev;\nALTER TABLE storage_migration_jobs DROP COLUMN staging_path;\nALTER TABLE storage_migration_jobs DROP COLUMN source_etag;\0",
+    )
+};
+static mut migration_0101_up: [::core::ffi::c_char; 474] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 474],
+        [::core::ffi::c_char; 474],
+    >(
+        *b"ALTER TABLE storage_migration_jobs ADD COLUMN destination_identity_known INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN destination_dev INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN destination_ino INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN destination_ctime_sec INTEGER NOT NULL DEFAULT 0;\nALTER TABLE storage_migration_jobs ADD COLUMN destination_ctime_nsec INTEGER NOT NULL DEFAULT 0;\0",
+    )
+};
+static mut migration_0101_down: [::core::ffi::c_char; 344] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 344],
+        [::core::ffi::c_char; 344],
+    >(
+        *b"ALTER TABLE storage_migration_jobs DROP COLUMN destination_ctime_nsec;\nALTER TABLE storage_migration_jobs DROP COLUMN destination_ctime_sec;\nALTER TABLE storage_migration_jobs DROP COLUMN destination_ino;\nALTER TABLE storage_migration_jobs DROP COLUMN destination_dev;\nALTER TABLE storage_migration_jobs DROP COLUMN destination_identity_known;\0",
+    )
+};
+static mut migration_0102_up: [::core::ffi::c_char; 103] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 103],
+        [::core::ffi::c_char; 103],
+    >(
+        *b"ALTER TABLE storage_migration_jobs\n    ADD COLUMN legacy_staging_scan_cursor TEXT NOT NULL DEFAULT '';\0",
+    )
+};
+static mut migration_0102_down: [::core::ffi::c_char; 75] = unsafe {
+    ::core::mem::transmute::<[u8; 75], [::core::ffi::c_char; 75]>(
+        *b"ALTER TABLE storage_migration_jobs DROP COLUMN legacy_staging_scan_cursor;\0",
+    )
+};
+static mut migration_0103_up: [::core::ffi::c_char; 249] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 249],
+        [::core::ffi::c_char; 249],
+    >(
+        *b"ALTER TABLE operator_floor_plans\nADD COLUMN parent_x REAL NOT NULL DEFAULT 0.5\nCHECK (parent_x >= 0.0 AND parent_x <= 1.0);\n\nALTER TABLE operator_floor_plans\nADD COLUMN parent_y REAL NOT NULL DEFAULT 0.5\nCHECK (parent_y >= 0.0 AND parent_y <= 1.0);\0",
+    )
+};
+static mut migration_0103_down: [::core::ffi::c_char; 110] = unsafe {
+    ::core::mem::transmute::<
+        [u8; 110],
+        [::core::ffi::c_char; 110],
+    >(
+        *b"ALTER TABLE operator_floor_plans DROP COLUMN parent_y;\nALTER TABLE operator_floor_plans DROP COLUMN parent_x;\0",
+    )
+};
+static mut embedded_migrations_data: [migration_t; 103] = unsafe {
     [
         migration_t {
             version: ::core::mem::transmute::<
@@ -3054,9 +3163,128 @@ static mut embedded_migrations_data: [migration_t; 96] = unsafe {
             status: migrate_status_t::MIGRATE_STATUS_PENDING,
             is_embedded: r#true != 0,
         },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0097\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"index_detection_retention\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0097_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0097_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0098\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"storage_migration_source_identity\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0098_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0098_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0099\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"storage_deletion_object_ownership\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0099_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0099_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0100\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"storage_migration_source_etag\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0100_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0100_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0101\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"storage_migration_destination_identity\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0101_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0101_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0102\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"storage_migration_legacy_scan_cursor\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0102_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0102_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
+        migration_t {
+            version: ::core::mem::transmute::<
+                [u8; 32],
+                [::core::ffi::c_char; 32],
+            >(*b"0103\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"),
+            description: ::core::mem::transmute::<
+                [u8; 256],
+                [::core::ffi::c_char; 256],
+            >(
+                *b"add_floor_plan_parent_position\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+            ),
+            filepath: [0; 512],
+            sql_up: &raw const migration_0103_up as *const ::core::ffi::c_char,
+            sql_down: &raw const migration_0103_down as *const ::core::ffi::c_char,
+            status: migrate_status_t::MIGRATE_STATUS_PENDING,
+            is_embedded: r#true != 0,
+        },
     ]
 };
-pub const EMBEDDED_MIGRATIONS_COUNT: ::core::ffi::c_int = 96 as ::core::ffi::c_int;
+pub const EMBEDDED_MIGRATIONS_COUNT: ::core::ffi::c_int = 103 as ::core::ffi::c_int;
 pub const LOG_COMPONENT: *const ::core::ffi::c_char = NULL as *const ::core::ffi::c_char;
 pub const _log_stream_name: *const ::core::ffi::c_char = NULL as *const ::core::ffi::c_char;
 pub const DEFAULT_MIGRATIONS_DIR: [::core::ffi::c_char; 31] = unsafe {

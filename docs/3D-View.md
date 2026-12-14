@@ -4,9 +4,10 @@
 [LightNVR](https://github.com/opensensor/lightNVR). Este é o fork mantido
 em [enlaceslz/3D-View](https://github.com/enlaceslz/3D-View).
 
-A implantação inicial usa a imagem oficial LightNVR **0.48.2**. Este ramo
-parte do tag `v0.48.2` para manter a correspondência com a versão implantada.
-O painel exibe a marca 3D-View e aponta o link do GitHub para este fork.
+A implantação usa a imagem oficial LightNVR **0.51.0**. Este ramo parte
+do tag `v0.51.0` para manter a correspondência com a versão implantada,
+depois de passar pela `0.48.2`. O painel exibe a marca 3D-View e aponta
+o link do GitHub para este fork.
 O backend continua sendo o LightNVR oficial.
 
 ## Interface e idioma

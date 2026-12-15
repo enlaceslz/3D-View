@@ -22,7 +22,6 @@ import { useI18n } from '../../i18n.ts';
 import { useQueryClient } from '../../query-client.ts';
 import { createPlayerTelemetry } from '../../utils/player-telemetry.ts';
 import { useAutoRetry } from './useAutoRetry.ts';
-import { subscribeGo2rtcRecovery } from './go2rtcRecovery.ts';
 import { useVideoZoom } from './useVideoZoom.ts';
 import { streamConnectionGate, priorityForStreamStatus, isGateTimeout, isGateAbort } from '../../utils/stream-connection-gate.ts';
 import {
@@ -219,6 +218,9 @@ export function WebRTCVideoCell({
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioLevelIntervalRef = useRef<number | null>(null);
   const disconnectRecoveryTimeoutRef = useRef<number | null>(null);
+  const stallMonitorRef = useRef<number | null>(null);
+  const lastMediaTimeRef = useRef(-1);
+  const lastMediaProgressAtRef = useRef(0);
   // Track previous stream status so we can detect transitions to 'Running'
   const prevStatusRef = useRef(stream.status);
   // Last known image behind the error overlay (#974). Declared before the
@@ -757,6 +759,7 @@ export function WebRTCVideoCell({
           disconnectRecoveryTimeoutRef.current = null;
         }
         startConnectionMonitoring();
+        startStallMonitoring();
         if (error) {
           console.log(`WebRTC connection restored for stream ${stream.name}`);
           setError(null);
@@ -950,6 +953,16 @@ export function WebRTCVideoCell({
             // An unreachable source won't recover within the retry window, so
             // fail fast and let the auto-retry backoff handle it.
             const failure = classifyLiveVideoError(bodyText);
+            // 502/503 mean the local proxy could not reach go2rtc at all — for
+            // example while the backend restarts it after a crash. Polling a
+            // status endpoint would need admin rights and logs denials for
+            // viewer accounts, so retry the offer itself, once per second,
+            // until signaling works or the short window closes.
+            if ((response.status === 502 || response.status === 503) && attempt < MAX_OFFER_RETRIES + 8) {
+              console.warn(`go2rtc unavailable (${response.status}) for stream ${stream.name}; retrying in 1s (attempt ${attempt + 1}/${MAX_OFFER_RETRIES + 8})...`);
+              await new Promise(resolve => setTimeout(resolve, 1000));
+              return sendOfferWithRetry(attempt + 1);
+            }
             if (failure.retryable && (response.status === 404 || response.status === 500) && attempt < MAX_OFFER_RETRIES) {
               const delay = BASE_RETRY_DELAY_MS * Math.pow(2, attempt);
               console.warn(`go2rtc returned ${response.status} for stream ${stream.name} (attempt ${attempt + 1}/${MAX_OFFER_RETRIES + 1}), retrying in ${delay}ms...`);
@@ -1000,6 +1013,49 @@ export function WebRTCVideoCell({
       });
 
     // Set up connection quality monitoring
+    // A dead go2rtc does not always take ICE to `failed` quickly: the browser
+    // may sit in `disconnected` for the whole recovery grace window while the
+    // picture is frozen. Watch the media clock itself and retry as soon as the
+    // picture stops advancing, so the offer reaches go2rtc while it is still
+    // restarting (the proxy answers 502 at once and the 1 s retry takes over).
+    // Four seconds is well above the largest gap seen on a healthy camera
+    // (about 1 s during the 5 min run) and avoids retrying on a normal hiccup.
+    const startStallMonitoring = () => {
+      if (stallMonitorRef.current) clearInterval(stallMonitorRef.current);
+      lastMediaTimeRef.current = -1;
+      lastMediaProgressAtRef.current = performance.now();
+      console.log(`Monitoring media progress for stream ${stream.name}`);
+      stallMonitorRef.current = setInterval(() => {
+        const video = videoRef.current;
+        if (!video || !peerConnectionRef.current) return;
+        // The media clock can keep ticking over a frozen WebRTC picture, so
+        // count rendered frames instead. totalVideoFrames only grows when a
+        // frame is actually presented.
+        const quality = video.getVideoPlaybackQuality?.();
+        const frames = quality ? quality.totalVideoFrames
+          : ((video as unknown as { webkitDecodedFrameCount?: number }).webkitDecodedFrameCount || 0);
+        if (lastMediaTimeRef.current < 0) {
+          lastMediaTimeRef.current = frames;
+          lastMediaProgressAtRef.current = performance.now();
+          return;
+        }
+        if (frames > lastMediaTimeRef.current) {
+          lastMediaTimeRef.current = frames;
+          lastMediaProgressAtRef.current = performance.now();
+          return;
+        }
+        const stalledMs = performance.now() - lastMediaProgressAtRef.current;
+        if (stalledMs >= 4000) {
+          lastMediaProgressAtRef.current = performance.now();
+          console.warn(
+            `No video progress for ${(stalledMs / 1000).toFixed(1)}s on stream ` +
+            `${stream.name}; retrying this player`
+          );
+          retryLocalIceConnection();
+        }
+      }, 1000);
+    };
+
     const startConnectionMonitoring = () => {
       // Clear any existing monitor
       if (connectionMonitorRef.current) {
@@ -1120,6 +1176,12 @@ export function WebRTCVideoCell({
       if (connectionMonitorRef.current) {
         clearInterval(connectionMonitorRef.current);
         connectionMonitorRef.current = null;
+      }
+
+      // Stop the media-clock stall monitor
+      if (stallMonitorRef.current) {
+        clearInterval(stallMonitorRef.current);
+        stallMonitorRef.current = null;
       }
 
       // Abort any pending fetch requests
@@ -1252,14 +1314,6 @@ export function WebRTCVideoCell({
   // pending. Clicking the button manually cancels the timer (handleRetry
   // clears `error` which unmounts the effect).
   const autoRetryCountdown = useAutoRetry(error, handleRetry);
-
-  // Retry as soon as the shared go2rtc API returns, instead of waiting for
-  // the backoff ladder. A go2rtc restart closes every peer connection, so a
-  // confirmed down→up transition always needs a fresh offer, even before the
-  // cell has painted its error state.
-  const handleRetryRef = useRef(handleRetry);
-  handleRetryRef.current = handleRetry;
-  useEffect(() => subscribeGo2rtcRecovery(() => handleRetryRef.current()), []);
 
   useEffect(() => {
     if (error && onTransportFailure) onTransportFailure(error);

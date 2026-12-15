@@ -48,12 +48,14 @@ descreve a instalação do backend e as opções de configuração.
 - **Gravações:** na instalação ao vivo, o SSD é reservado ao sistema.
   A gravação exige um disco dedicado montado; sem ele, a visualização
   continua e o destino de gravação fica somente leitura.
-- **Recuperação do Mural:** se o go2rtc cair, os players consultam
-  `/go2rtc/api/streams` a cada segundo e tentam de novo assim que ele
-  volta, sem esperar a escada longa de novas tentativas. A escada começa
-  em 2 s. Em fluxos com fonte própria, o backend reinicia o go2rtc ao
-  receber `POST /api/streams/<nome>/refresh`; um vigia do host faz essa
-  chamada em cerca de 1 s e usa o reinício do contêiner só como reserva.
+- **Recuperação do Mural:** cada player conta os quadros apresentados e,
+  após 4 s sem avanço, refaz a oferta só para si. Enquanto o go2rtc
+  reinicia, o proxy responde 502 de imediato e a nova tentativa é feita a
+  cada 1 s; a escada normal começa em 2 s. Não é usada rota administrativa
+  nem a API interna do go2rtc. Em fluxos com fonte própria, o backend
+  reinicia o go2rtc ao receber `POST /api/streams/<nome>/refresh`; um vigia
+  do host faz essa chamada em cerca de 1 s e usa o reinício do contêiner só
+  como reserva.
 
 ## Inventário físico e recursos
 

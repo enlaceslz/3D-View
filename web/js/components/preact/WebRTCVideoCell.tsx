@@ -22,6 +22,7 @@ import { useI18n } from '../../i18n.ts';
 import { useQueryClient } from '../../query-client.ts';
 import { createPlayerTelemetry } from '../../utils/player-telemetry.ts';
 import { useAutoRetry } from './useAutoRetry.ts';
+import { subscribeGo2rtcRecovery } from './go2rtcRecovery.ts';
 import { useVideoZoom } from './useVideoZoom.ts';
 import { streamConnectionGate, priorityForStreamStatus, isGateTimeout, isGateAbort } from '../../utils/stream-connection-gate.ts';
 import {
@@ -1251,6 +1252,14 @@ export function WebRTCVideoCell({
   // pending. Clicking the button manually cancels the timer (handleRetry
   // clears `error` which unmounts the effect).
   const autoRetryCountdown = useAutoRetry(error, handleRetry);
+
+  // Retry as soon as the shared go2rtc API returns, instead of waiting for
+  // the backoff ladder. A go2rtc restart closes every peer connection, so a
+  // confirmed down→up transition always needs a fresh offer, even before the
+  // cell has painted its error state.
+  const handleRetryRef = useRef(handleRetry);
+  handleRetryRef.current = handleRetry;
+  useEffect(() => subscribeGo2rtcRecovery(() => handleRetryRef.current()), []);
 
   useEffect(() => {
     if (error && onTransportFailure) onTransportFailure(error);

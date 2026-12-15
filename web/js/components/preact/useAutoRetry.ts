@@ -7,7 +7,7 @@
  *   - When `error` becomes truthy, schedule `onRetry()` to fire after a
  *     backoff delay + a small per-camera jitter.  The jitter desyncs
  *     simultaneous local player retries across a grid of cells.
- *   - The delay escalates with consecutive failures (5s, 10s, 20s, 40s,
+ *   - The delay escalates with consecutive failures (2s, 4s, 8s, 16s,
  *     capped at 60s) so a persistently offline camera settles into a slow
  *     poll instead of hammering go2rtc — and hogging shared connection-gate
  *     slots — every few seconds forever.  The ladder resets once the error
@@ -27,9 +27,9 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-const AUTO_RETRY_BASE_DELAY_MS = 5000;
+const AUTO_RETRY_BASE_DELAY_MS = 2000;
 const AUTO_RETRY_MAX_DELAY_MS = 60000;
-const AUTO_RETRY_JITTER_MS = 1000;
+const AUTO_RETRY_JITTER_MS = 500;
 const AUTO_RETRY_RESET_AFTER_MS = 30000;
 const COUNTDOWN_TICK_MS = 250;
 
